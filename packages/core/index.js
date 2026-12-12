@@ -3,4 +3,4 @@ export { seconds, CueError } from './time.js';
 export { parse } from './parser.js';
 export { compile, hash, pick, kindOf } from './compiler.js';
 export { buildTimeline, compileTimeline, seedFor, TIMELINE_FORMAT, TIMELINE_VERSION } from './timeline.js';
-export { evaluate, clipLevels } from './evaluator.js';
+export { evaluate, clipLevels, mediaPosition } from './evaluator.js';

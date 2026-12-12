@@ -27,10 +27,12 @@ export function clipLevels(clip, t) {
   // Visual crossfade: the outgoing clip stays opaque underneath while the incoming one fades in on top
   // (a true dissolve). Audio crossfade ramps both sides.
   const visOut = outT?.type === 'crossfade' ? 1 : gOut;
+  // Audio gain follows `curve`: linear ramps, or equal-power (sine/cosine) so a crossfade keeps constant loudness.
+  const g = x => p.curve === 'equal-power' ? Math.sin(x * Math.PI / 2) : x;
   const out = { opacity: 0, volume: 0 };
   if (type !== 'audio') out.opacity = p.opacity * L * gIn * visOut;
-  if (type === 'audio') out.volume = L * gIn * gOut;
-  if (type === 'video') out.volume = p.volume * L * gIn * gOut;
+  if (type === 'audio') out.volume = L * g(gIn) * g(gOut);
+  if (type === 'video') out.volume = p.volume * L * g(gIn) * g(gOut);
   return out;
 }
 
@@ -59,4 +61,20 @@ export function evaluate(timeline, t) {
     layers.sort((a, b) => a.z - b.z || a.start - b.start);
   }
   return { time, duration, ended, layers };
+}
+
+/**
+ * Where in its media file a clip should be at `localTime` seconds into the clip: honours `from` (in-point),
+ * `rate` and `loop`. `mediaDuration` may be unknown (NaN/undefined) before metadata loads.
+ * Returns { position, finished } with position in media seconds.
+ */
+export function mediaPosition(props, localTime, mediaDuration) {
+  const from = props.from ?? 0, rate = props.rate ?? 1;
+  let pos = from + localTime * rate;
+  const known = Number.isFinite(mediaDuration) && mediaDuration > 0;
+  if (!known) return { position: pos, finished: false };
+  const span = mediaDuration - from;
+  if (props.loop && span > 0) return { position: from + ((pos - from) % span), finished: false };
+  if (pos >= mediaDuration) return { position: mediaDuration, finished: true };
+  return { position: pos, finished: false };
 }

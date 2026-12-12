@@ -92,7 +92,7 @@ export function compile(doc, { seed = 'demo', horizon = doc.duration } = {}) {
       else {
         if (n.choose) item.source = pick(doc.pools[n.source], seed, id);
         if (n.op === 'text' && n.choose) { item.value = item.source; item.source = null; }
-        for (const k of ['span', 'fadeIn', 'fadeOut', 'crossfade']) if (n[k] != null) item[k] = sec(n[k]);
+        for (const k of ['span', 'fadeIn', 'fadeOut', 'crossfade', 'from']) if (n[k] != null) item[k] = sec(n[k]);
         item.kind = kindOf(item);
         item.track ??= DEFAULT_TRACK[item.kind];
       }

@@ -9,10 +9,10 @@ export const TIMELINE_VERSION = '0.2';
 const EPS = 1e-9;
 
 const DEFAULTS = {
-  audio: { volume: 1, loop: false },
-  video: { volume: 1, loop: false, opacity: 1, fit: 'cover', position: 'center', width: null, height: null },
+  audio: { volume: 1, loop: false, from: 0, rate: 1, pan: 0, curve: 'linear' },
+  video: { volume: 1, loop: false, from: 0, rate: 1, curve: 'linear', opacity: 1, fit: 'cover', position: 'center', width: null, height: null },
   image: { opacity: 1, fit: 'contain', position: 'center', width: null, height: null },
-  text: { opacity: 1, size: 48, color: '#ffffff', position: 'center' },
+  text: { opacity: 1, size: 48, color: '#ffffff', position: 'center', font: null, weight: 700, italic: false, outline: null },
 };
 
 /** Resolve the pool-selection seed. `opts.seed` wins; `seed daily` uses the (injectable) date. */

@@ -72,17 +72,25 @@ Options may be written inline, as indented property lines under the command, or 
 |---|---|---|
 | `on track NAME` | all | target track. Defaults: video `background`, audio `music`, image `overlay`, text `text` |
 | `as NAME` | all | name for relative timing |
-| `duration T` (alias `for T`) | all | clip length; omitted = until replaced, `stop`, or the end |
+| `duration T` | all | clip length; omitted = until replaced, `stop`, or the end |
 | `volume 0..1` | audio, video | base volume (default 1) |
 | `loop` | audio, video | loop the media for the clip's lifetime |
 | `opacity 0..1` | visuals | base opacity (default 1) |
-| `fade in T [out T]`, `fade out T`, `fade T` | all | fade-in / fade-out ramps (`fade T` = `fade in T`) |
+| `fade in T [out T]`, `fade out T` | all | fade-in / fade-out ramps |
 | `crossfade T` | all | overlap with the clip being replaced (4.5); cannot combine with `fade in` |
 | `position P` | visuals | `center top bottom left right top-left top-right bottom-left bottom-right`, or `X% Y%` |
 | `width N`, `height N` | video, image | px (composition space) or `%` of the frame |
 | `fit contain\|cover\|fill` | video, image | how media fills its box (video default `cover`, image `contain`) |
 | `size N` | text | font size in px |
 | `color C` | text | CSS color (`"#fff"`, `red`, `"rgb(0 0 0)"`) |
+| `font "Family"` | text | font family (letters, digits, space and `. , ' -`); falls back to the system UI font |
+| `weight normal\|bold\|100..900` | text | font weight (default 700) |
+| `italic` | text | italic style |
+| `outline C [W]` | text | text outline of colour `C` and width `W` px (default 2); replaces the soft shadow |
+| `from T` | audio, video | media in-point: the clip starts `T` into the file |
+| `rate N` | audio, video | playback rate 0.25..4 (default 1). The clip still lasts `duration` on the timeline |
+| `pan -1..1` | audio | stereo position (needs the Web Audio mixer, 6.1) |
+| `curve linear\|equal-power` | audio, video | gain curve of fades and crossfades on the sound (default `linear`) |
 
 ### 2.5 Other commands
 
@@ -143,7 +151,8 @@ and the product applies. At `t = start` the fade-in value is exactly 0.
 * `P` is kept alive until `min(P.end, S + D)` — if `P` had no explicit end it is **extended** past `S` by `D`.
 * The incoming clip ramps in over `[S, S+D]` (its `transitions.in` is `crossfade`).
 * **Visuals:** `P` stays fully opaque underneath while the incoming clip fades in above it (a true dissolve, with no dip
-  through the background). **Audio** (and a video's sound): both sides ramp linearly, out `1 → 0` and in `0 → 1`.
+  through the background). **Audio** (and a video's sound): both sides ramp linearly, out `1 → 0` and in `0 → 1`; with `curve equal-power` on both
+  clips the gains follow `sin`/`cos` so total power stays constant through the fade.
 * `P` leaves exactly at `S + D`, where the incoming clip reaches gain 1.
 * `D` longer than the incoming clip is clamped (warning). If `P` ends before `S + D` by its own `duration`, it ends
   there and the crossfade is shortened (warning). With nothing to cross, `crossfade D` acts as `fade in D`.
@@ -159,11 +168,11 @@ ends. It never carries over to a later clip. A fade with no active clip is dropp
 ### 4.7 Levels
 
 ```
-audio : volume  = L(t) · gIn(t) · gOut(t)                 L starts at props.volume
-video : opacity = props.opacity · L(t) · gIn · gOutVis    L starts at 1;  volume = props.volume · L · gIn · gOut
-image, text, scene : opacity = props.opacity · L(t) · gIn · gOutVis
+audio : volume  = L(t) · g(gIn) · g(gOut)                 L starts at props.volume
+video : opacity = props.opacity · L(t) · gIn · gOutVis    L starts at 1;  volume = props.volume · L · g(gIn) · g(gOut)
+image, text : opacity = props.opacity · L(t) · gIn · gOutVis
 ```
-`gOutVis` is 1 for a crossfading outgoing visual, otherwise `gOut`.
+`gOutVis` is 1 for a crossfading outgoing visual, otherwise `gOut`. `g` is the identity, or `x → sin(x·π/2)` for `curve equal-power`.
 
 ## 5. The Timeline IR (Implemented)
 
@@ -175,10 +184,11 @@ Plain JSON, `format: "cue-timeline"`, `version: "0.2"`:
   "composition": { "title", "width", "height", "fps", "duration", "bpm", "key", "stopAt": null },
   "tracks": [ { "id": "background", "layer": 0, "kind": "visual|audio|mixed" } ],   // bottom to top
   "clips": [                                                                         // sorted by start
-    { "id", "line", "name?", "track", "type": "video|audio|image|text|scene",
+    { "id", "line", "name?", "track", "type": "video|audio|image|text",
       "source": "path as written|null", "text": "string|null",
       "start": 0, "end": 8,
-      "props": { "volume", "loop", "opacity", "fit", "position", "width", "height", "size", "color" },
+      "props": { "volume", "loop", "from", "rate", "pan", "curve", "opacity", "fit", "position", "width", "height",
+                 "size", "color", "font", "weight", "italic", "outline" },   // only those that apply to the type
       "transitions": { "in": null | {"type": "fade|crossfade", "duration"}, "out": null | {...} },
       "automation": [ { "property": "volume|opacity", "to", "start", "end", "line" } ] } ],
   "warnings": [ { "line", "message" } ]
@@ -196,10 +206,14 @@ a fixed-size stage scaled to its container (composition px stay meaningful). Beh
 
 * Each frame (requestAnimationFrame): `t = base + (now - wallStart)`, `evaluate`, then update opacity, z-order,
   volume, mount/unmount elements. No state is accumulated between frames, which is why seeking is exact.
-* Seeking sets each active media element to `localTime` (looped media: `mod duration`); media within 20 ms is untouched.
+* Seeking sets each active media element to its media position (`mediaPosition()`: `from + localTime · rate`; looped media
+  wrap within `[from, duration)`); media within 20 ms is untouched.
   While playing, drift under 0.3 s is tolerated and larger drift is corrected. Finished non-looping media hold the last frame.
 * Media starting within 3 s is preloaded. Finished clips release their element and source.
 * At the end: `ended` fires once, playback stops at `duration`, the stage empties. `play()` after the end restarts.
+* **Stalls:** if an active media element has `readyState < 3` while playing, the clock holds (other media pause) and the
+  player emits `stalled`; when data arrives it emits `resumed` and continues from the same time. After `stallTimeout`
+  (8 s) a clip that still has not loaded is skipped so a dead file cannot freeze the show; `error`/`mediaerror` clips never stall.
 * Autoplay blocked: the player pauses and reports `autoplayblocked`; `<cue-player>` shows a play button.
 
 ## 7. Export and embedding (Implemented)

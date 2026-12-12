@@ -1,7 +1,7 @@
 // Cue Web Runtime: plays a normalized Cue timeline with plain HTML5 elements.
 // Depends only on Cue Core's evaluator and the DOM. All timeline decisions come from evaluate(); this
 // file only maps that state onto <video>/<audio>/<img>/<div> elements and keeps media in sync.
-import { evaluate } from '../core/evaluator.js';
+import { evaluate, mediaPosition } from '../core/evaluator.js';
 import { clamp } from '../core/time.js';
 
 const ANCHORS = { // [x%, y%, text-align]
@@ -18,17 +18,19 @@ export class CuePlayer {
    * @param {Object<string,string>} [opts.assets] map of file name or path -> URL (e.g. blob: URLs of local files)
    * @param {number} [opts.lookahead=3]  seconds before a clip starts at which its media is preloaded
    * @param {number} [opts.driftTolerance=0.3] seconds of media/timeline drift tolerated while playing
+   * @param {number} [opts.stallTimeout=8] seconds to wait for stalled media before giving up on it and playing on
    * @param {function} [opts.now] clock in ms (default performance.now)
    * @param {function|null} [opts.raf] frame scheduler; null = manual, call update() yourself
    */
   constructor(container, timeline, opts = {}) {
     this.container = container;
-    this.opts = { lookahead: 3, driftTolerance: 0.3, now: () => performance.now(), raf: globalThis.requestAnimationFrame?.bind(globalThis) ?? null, caf: globalThis.cancelAnimationFrame?.bind(globalThis), ...opts };
+    this.opts = { lookahead: 3, driftTolerance: 0.3, stallTimeout: 8, now: () => performance.now(), raf: globalThis.requestAnimationFrame?.bind(globalThis) ?? null, caf: globalThis.cancelAnimationFrame?.bind(globalThis), ...opts };
     this.doc = container.ownerDocument;
     this.listeners = {};
     this.entries = new Map();
     this.time = 0; this.playing = false; this.ended = false; this.volume = 1; this.muted = false;
     this._wall = 0; this._base = 0; this._frame = 0; this._lastTop = -1;
+    this.stalled = false; this._stallSince = 0; this._waiting = false;
     this._build();
     this.load(timeline);
   }
@@ -64,7 +66,7 @@ export class CuePlayer {
   pause() {
     if (!this.playing) return;
     this.update(); // capture the exact time first
-    this.playing = false;
+    this.playing = false; this.stalled = false; this._waiting = false;
     this._cancel();
     this._render();
     this.emit('pause', { time: this.time });
@@ -85,11 +87,20 @@ export class CuePlayer {
 
   /** Advance the clock (when playing) and draw. Called by the frame loop; call manually if raf is null. */
   update() {
+    const now = this.opts.now();
     if (this.playing) {
-      this.time = Math.min(this.duration, this._base + (this.opts.now() - this._wall) / 1000);
+      // While media is buffering the clock holds; it resumes (from the same time) once data arrives.
+      if (this.stalled) { this._wall = now; this._base = this.time; }
+      else this.time = Math.min(this.duration, this._base + (now - this._wall) / 1000);
     }
     this._render();
     if (this.playing) {
+      if (this._waiting !== this.stalled) {
+        this.stalled = this._waiting; this._wall = now; this._base = this.time; this._stallSince = now;
+        this.emit(this.stalled ? 'stalled' : 'resumed', { time: this.time });
+      } else if (this.stalled && now - this._stallSince > this.opts.stallTimeout * 1000) {
+        for (const e of this.entries.values()) if (e.mounted && e.media && !(e.media.readyState >= 3)) e.gaveUp = true; // stop waiting for it
+      }
       this.emit('timeupdate', { time: this.time });
       if (this.time >= this.duration) {
         this.playing = false; this.ended = true; this._cancel();
@@ -139,11 +150,12 @@ export class CuePlayer {
   _create(clip) {
     const d = this.doc, p = clip.props, type = clip.type;
     let el, media = null;
+    const entry = { clip, el: null, media: null };
     if (type === 'video' || type === 'audio') {
       el = d.createElement(type);
       el.preload = 'auto'; el.loop = !!p.loop; el.playsInline = true;
       el.src = this._url(clip.source);
-      el.addEventListener?.('error', () => this.emit('mediaerror', { clip: clip.id, line: clip.line, source: clip.source, url: el.src }));
+      el.addEventListener?.('error', () => { entry.failed = true; this.emit('mediaerror', { clip: clip.id, line: clip.line, source: clip.source, url: el.src }); });
       media = el;
     } else if (type === 'image') {
       el = d.createElement('img'); el.src = this._url(clip.source); el.draggable = false;
@@ -153,7 +165,8 @@ export class CuePlayer {
       el.textContent = clip.text;
     }
     if (type !== 'audio') this._style(el, clip);
-    return { clip, el, media };
+    entry.el = el; entry.media = media;
+    return entry;
   }
 
   _style(el, clip) {
@@ -171,7 +184,8 @@ export class CuePlayer {
     s.transform = `translate(${-ax}%, ${-ay}%)`; // anchor the element's own matching point
     const dim = v => v == null ? 'auto' : /%$/.test(v) ? v : `${v}px`;
     if (clip.type === 'text') {
-      Object.assign(s, { fontSize: `${p.size}px`, color: p.color, textAlign: align, whiteSpace: 'pre-wrap', maxWidth: '90%', fontFamily: 'system-ui, sans-serif', fontWeight: '700', lineHeight: '1.1', textShadow: '0 2px 14px rgba(0,0,0,.55)' });
+      Object.assign(s, { fontSize: `${p.size}px`, color: p.color, textAlign: align, whiteSpace: 'pre-wrap', maxWidth: '90%', fontFamily: p.font ? `${JSON.stringify(p.font)}, system-ui, sans-serif` : 'system-ui, sans-serif', fontWeight: String(p.weight ?? 700), fontStyle: p.italic ? 'italic' : 'normal', lineHeight: '1.1', textShadow: p.outline ? 'none' : '0 2px 14px rgba(0,0,0,.55)' });
+      if (p.outline) { s.webkitTextStroke = `${p.outline.width * 2}px ${p.outline.color}`; s.paintOrder = 'stroke fill'; }
     } else {
       Object.assign(s, { width: dim(p.width), height: dim(p.height), objectFit: p.fit });
     }
@@ -179,20 +193,20 @@ export class CuePlayer {
 
   _sync(entry, layer, strict) {
     const m = entry.media; if (!m) return;
-    const clip = entry.clip, dur = m.duration, known = Number.isFinite(dur) && dur > 0;
-    let want = layer.localTime;
-    let finished = false;
-    if (known) {
-      if (clip.props.loop) want %= dur;
-      else if (want >= dur) { want = dur; finished = true; }
-    }
+    const clip = entry.clip, dur = m.duration, props = clip.props;
+    const { position: want, finished } = mediaPosition(props, layer.localTime, dur);
+    const known = Number.isFinite(dur) && dur > 0;
+    if (m.playbackRate !== props.rate) m.playbackRate = props.rate;
     m.volume = this.muted ? 0 : clamp(layer.volume * this.volume, 0, 1);
-    let cur = m.currentTime, diff = Math.abs(cur - want);
-    if (known && clip.props.loop) diff = Math.min(diff, dur - diff);
+    const cur = m.currentTime;
+    let diff = Math.abs(cur - want);
+    if (known && props.loop) { const span = dur - props.from; if (span > 0) diff = Math.min(diff, span - diff); }
     const tol = this.playing && !entry.fresh && !strict ? this.opts.driftTolerance : 0.02;
     if (diff > tol) { try { m.currentTime = want; } catch { /* metadata not ready yet; retried next frame */ } }
     entry.fresh = false;
-    if (this.playing && !finished) {
+    const buffering = typeof m.readyState === 'number' && m.readyState < 3 && !entry.failed && !entry.gaveUp && !finished;
+    if (this.playing && buffering) this._waiting = true;
+    if (this.playing && !finished && !(this.stalled && !buffering)) {
       if (m.paused) Promise.resolve(m.play()).catch(err => this.emit('autoplayblocked', { clip: clip.id, error: err }));
     } else if (!m.paused) m.pause();
   }
@@ -200,6 +214,7 @@ export class CuePlayer {
   _render(strict = false) {
     const state = evaluate(this.timeline, this.time);
     const alive = new Set();
+    this._waiting = false;
     for (const layer of state.layers) {
       alive.add(layer.id);
       let e = this.entries.get(layer.id);

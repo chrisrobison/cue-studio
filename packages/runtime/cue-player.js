@@ -151,7 +151,7 @@ export class CuePlayerElement extends HTMLElement {
     const p = this._player = new CuePlayer(this._stage, timeline, { baseUrl: base, assets });
     p.setMuted(this.muted); if (this._vol != null) p.setVolume(this._vol);
     const fwd = type => p.on(type, d => { this._updateUi(); this.dispatchEvent(new CustomEvent(type, { detail: d })); });
-    ['play', 'pause', 'seeked', 'timeupdate'].forEach(fwd);
+    ['play', 'pause', 'seeked', 'timeupdate', 'stalled', 'resumed'].forEach(fwd);
     p.on('ended', d => {
       this._updateUi();
       this.dispatchEvent(new CustomEvent('ended', { detail: d }));

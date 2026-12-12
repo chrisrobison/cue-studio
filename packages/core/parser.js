@@ -43,8 +43,10 @@ const APPLIES = {
   fit: ['video', 'image'], width: ['video', 'image'], height: ['video', 'image'],
   size: ['text'], color: ['text'],
   position: ['video', 'image', 'text'], opacity: ['video', 'image', 'text'],
+  from: ['audio', 'video'], rate: ['audio', 'video'], pan: ['audio'], curve: ['audio', 'video'],
+  font: ['text'], weight: ['text'], italic: ['text'], outline: ['text'],
 };
-const OPTIONS = new Set(['on', 'as', 'duration', 'volume', 'loop', 'fade', 'crossfade', 'position', 'size', 'width', 'height', 'color', 'opacity', 'fit']);
+const OPTIONS = new Set(['on', 'as', 'duration', 'volume', 'loop', 'fade', 'crossfade', 'position', 'size', 'width', 'height', 'color', 'opacity', 'fit', 'from', 'rate', 'pan', 'curve', 'font', 'weight', 'italic', 'outline']);
 
 function parseOptions(node, args, line) {
   const set = (key, v, label = key) => {
@@ -70,6 +72,35 @@ function parseOptions(node, args, line) {
       case 'opacity': set('opacity', num(args[i++], line, w, 0, 1)); break;
       case 'size': set('size', num(args[i++], line, w, 1)); break;
       case 'loop': set('loop', true); break;
+      case 'italic': set('italic', true); break;
+      case 'from': set('from', time(args[i++], line, w)); break;
+      case 'rate': set('rate', num(args[i++], line, w, 0.25, 4)); break;
+      case 'pan': set('pan', num(args[i++], line, w, -1, 1)); break;
+      case 'curve':
+        if (!['linear', 'equal-power'].includes(args[i])) fail(line, "expected linear or equal-power after 'curve'");
+        set('curve', args[i++]);
+        break;
+      case 'font': {
+        const f = str(args[i++], line);
+        if (!f || !/^[\w .,'-]+$/.test(f)) fail(line, "expected a font family name after 'font'");
+        set('font', f);
+        break;
+      }
+      case 'weight': {
+        const v = args[i++];
+        if (v === 'normal' || v === 'bold') set('weight', v === 'bold' ? 700 : 400);
+        else if (/^[1-9]00$/.test(v ?? '')) set('weight', +v);
+        else fail(line, "expected normal, bold or 100-900 after 'weight'");
+        break;
+      }
+      case 'outline': {
+        const c = str(args[i++], line);
+        if (!c || !/^[#\w(),.%\s-]+$/.test(c)) fail(line, "expected a color after 'outline'");
+        let width = 2;
+        if (NUM.test(args[i] ?? '')) width = num(args[i++], line, 'outline width', 0);
+        set('outline', { color: c, width });
+        break;
+      }
       case 'crossfade': set('crossfade', time(args[i++], line, w)); break;
       case 'color': {
         const c = str(args[i++], line);
