@@ -91,6 +91,7 @@ export class CuePlayerElement extends HTMLElement {
   get controls() { return this.hasAttribute('controls'); } set controls(v) { this.toggleAttribute('controls', !!v); }
   get autoplay() { return this.hasAttribute('autoplay'); } set autoplay(v) { this.toggleAttribute('autoplay', !!v); }
   get loop() { return this.hasAttribute('loop'); } set loop(v) { this.toggleAttribute('loop', !!v); }
+  get webaudio() { return this.hasAttribute('webaudio'); } set webaudio(v) { this.toggleAttribute('webaudio', !!v); }
   get muted() { return this.hasAttribute('muted'); } set muted(v) { this.toggleAttribute('muted', !!v); }
   get currentTime() { return this._player?.currentTime ?? 0; } set currentTime(t) { this.seek(t); }
   get duration() { return this._timeline?.composition.duration ?? 0; }
@@ -125,7 +126,7 @@ export class CuePlayerElement extends HTMLElement {
       } else timeline = input;
       if (gen !== this._gen) return;
       if (timeline?.format !== 'cue-timeline') throw new Error('Not a Cue timeline (expected format "cue-timeline")');
-      if (!String(timeline.version).startsWith('0.2')) throw new Error(`Unsupported timeline version ${timeline.version}`);
+      if (!/^0\.[23]/.test(String(timeline.version))) throw new Error(`Unsupported timeline version ${timeline.version}`);
       const fresh = await this._resolveAssets(this._assets);
       if (gen !== this._gen) { fresh.urls.forEach(u => URL.revokeObjectURL(u)); return; }
       this._teardown(); // releases the previous load's blob URLs, so adopt ours afterwards
@@ -148,7 +149,7 @@ export class CuePlayerElement extends HTMLElement {
 
   // --- internals -------------------------------------------------------------------------------
   _mount(timeline, base, assets) {
-    const p = this._player = new CuePlayer(this._stage, timeline, { baseUrl: base, assets });
+    const p = this._player = new CuePlayer(this._stage, timeline, { baseUrl: base, assets, webAudio: this.hasAttribute('webaudio') });
     p.setMuted(this.muted); if (this._vol != null) p.setVolume(this._vol);
     const fwd = type => p.on(type, d => { this._updateUi(); this.dispatchEvent(new CustomEvent(type, { detail: d })); });
     ['play', 'pause', 'seeked', 'timeupdate', 'stalled', 'resumed'].forEach(fwd);

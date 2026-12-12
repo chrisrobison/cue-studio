@@ -5,7 +5,7 @@ import { parse } from './parser.js';
 import { compile } from './compiler.js';
 
 export const TIMELINE_FORMAT = 'cue-timeline';
-export const TIMELINE_VERSION = '0.2';
+export const TIMELINE_VERSION = '0.3';
 const EPS = 1e-9;
 
 const DEFAULTS = {

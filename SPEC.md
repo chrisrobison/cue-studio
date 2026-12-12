@@ -176,11 +176,11 @@ image, text : opacity = props.opacity · L(t) · gIn · gOutVis
 
 ## 5. The Timeline IR (Implemented)
 
-Plain JSON, `format: "cue-timeline"`, `version: "0.2"`:
+Plain JSON, `format: "cue-timeline"`, `version: "0.3"`:
 
 ```jsonc
 {
-  "format": "cue-timeline", "version": "0.2",
+  "format": "cue-timeline", "version": "0.3",
   "composition": { "title", "width", "height", "fps", "duration", "bpm", "key", "stopAt": null },
   "tracks": [ { "id": "background", "layer": 0, "kind": "visual|audio|mixed" } ],   // bottom to top
   "clips": [                                                                         // sorted by start

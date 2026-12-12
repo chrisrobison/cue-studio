@@ -97,6 +97,33 @@ test('browser: component, Studio and both export modes', { skip: SKIP, timeout: 
     assert.deepEqual(r, { ended: 1, paused: true, t: 20, layers: 0 });
     await page.close();
   });
+  await t.test('Web Audio mixer: decodes, loops from an in-point, pans, and falls back on failure', async () => {
+    const page = await chrome.page(`${project.url}/examples/embed.html`);
+    const r = await page.eval(`(async () => {
+      const { compileTimeline } = await import('/packages/core/index.js');
+      const { CuePlayer } = await import('/packages/runtime/player.js');
+      const host = document.createElement('div'); host.style.width = '320px'; document.body.append(host);
+      const tl = compileTimeline('duration 30s\\nat 0s\\n  audio "music.mp3" on track m loop from 2s pan -0.5\\nat 0s\\n  audio "nope.mp3" on track n');
+      const p = new CuePlayer(host, tl, { webAudio: true, baseUrl: location.origin + '/examples/media/' });
+      const errors = []; p.on('mediaerror', e => errors.push(e.source));
+      p.seek(1); await p.play();
+      for (let i = 0; i < 100 && !p.mixer.voices.size; i++) await new Promise(r => setTimeout(r, 50));
+      await new Promise(r => setTimeout(r, 1200));
+      const v = [...p.mixer.voices.values()][0];
+      const dur = [...p.mixer.buffers.values()].find(b => b.buffer).buffer.duration;
+      const out = { voices: p.mixer.voices.size, running: p.mixer.running, pan: v.pan.pan.value, loop: v.source.loop, loopStart: v.source.loopStart,
+        dur: +dur.toFixed(2), time: +p.currentTime.toFixed(1), stalled: p.stalled, errors };
+      p.destroy();
+      return out;
+    })()`);
+    assert.equal(r.voices, 1);
+    assert.equal(r.running, true);
+    assert.deepEqual([r.pan, r.loop, r.loopStart], [-0.5, true, 2]);
+    assert.ok(r.time >= 2 && r.time < 4, `time ${r.time}`);
+    assert.equal(r.stalled, false);
+    assert.ok(r.errors.includes('nope.mp3'), r.errors.join());
+    await page.close();
+  });
   await t.test('Studio compiles, previews, seeks and shows the inspector', async () => {
     const page = await chrome.page(`${project.url}/packages/studio/index.html`);
     await page.eval(`new Promise(r => { const f = () => window.cueStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);

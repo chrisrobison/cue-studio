@@ -3,6 +3,7 @@
 // file only maps that state onto <video>/<audio>/<img>/<div> elements and keeps media in sync.
 import { evaluate, mediaPosition } from '../core/evaluator.js';
 import { clamp } from '../core/time.js';
+import { WebAudioMixer } from './mixer.js';
 
 const ANCHORS = { // [x%, y%, text-align]
   center: [50, 50, 'center'], top: [50, 0, 'center'], bottom: [50, 100, 'center'], left: [0, 50, 'left'], right: [100, 50, 'right'],
@@ -18,13 +19,14 @@ export class CuePlayer {
    * @param {Object<string,string>} [opts.assets] map of file name or path -> URL (e.g. blob: URLs of local files)
    * @param {number} [opts.lookahead=3]  seconds before a clip starts at which its media is preloaded
    * @param {number} [opts.driftTolerance=0.3] seconds of media/timeline drift tolerated while playing
+   * @param {boolean} [opts.webAudio=false] play `audio` clips through the Web Audio mixer (sample-accurate loops, in-points, pan)
    * @param {number} [opts.stallTimeout=8] seconds to wait for stalled media before giving up on it and playing on
    * @param {function} [opts.now] clock in ms (default performance.now)
    * @param {function|null} [opts.raf] frame scheduler; null = manual, call update() yourself
    */
   constructor(container, timeline, opts = {}) {
     this.container = container;
-    this.opts = { lookahead: 3, driftTolerance: 0.3, stallTimeout: 8, now: () => performance.now(), raf: globalThis.requestAnimationFrame?.bind(globalThis) ?? null, caf: globalThis.cancelAnimationFrame?.bind(globalThis), ...opts };
+    this.opts = { lookahead: 3, driftTolerance: 0.3, stallTimeout: 8, webAudio: false, now: () => performance.now(), raf: globalThis.requestAnimationFrame?.bind(globalThis) ?? null, caf: globalThis.cancelAnimationFrame?.bind(globalThis), ...opts };
     this.doc = container.ownerDocument;
     this.listeners = {};
     this.entries = new Map();
@@ -32,6 +34,13 @@ export class CuePlayer {
     this._wall = 0; this._base = 0; this._frame = 0; this._lastTop = -1;
     this.stalled = false; this._stallSince = 0; this._waiting = false;
     this._build();
+    this.mixer = null;
+    if (this.opts.webAudio && (globalThis.AudioContext || globalThis.webkitAudioContext)) {
+      try {
+        this.mixer = new WebAudioMixer({ resolve: src => this._url(src) });
+        this.mixer.onerror = (clip, err) => this.emit('mediaerror', { clip: clip.id, line: clip.line, source: clip.source, url: this._url(clip.source), error: String(err?.message ?? err) });
+      } catch { this.mixer = null; }
+    }
     this.load(timeline);
   }
 
@@ -43,6 +52,7 @@ export class CuePlayer {
 
   load(timeline) {
     this._disposeAll();
+    this.mixer?.stopAll();
     this.timeline = timeline;
     this.order = new Map(timeline.clips.map((c, i) => [c.id, i]));
     const { width, height } = timeline.composition;
@@ -58,6 +68,7 @@ export class CuePlayer {
     if (this.time >= this.duration) this.time = 0;
     this.ended = false; this.playing = true;
     this._wall = this.opts.now(); this._base = this.time;
+    if (this.mixer) { await this.mixer.resume(); if (!this.mixer.running) this.emit('autoplayblocked', { error: new Error('AudioContext is suspended') }); this._wall = this.opts.now(); this._base = this.time; }
     this._render();
     this.emit('play', { time: this.time });
     this._schedule();
@@ -99,6 +110,7 @@ export class CuePlayer {
         this.stalled = this._waiting; this._wall = now; this._base = this.time; this._stallSince = now;
         this.emit(this.stalled ? 'stalled' : 'resumed', { time: this.time });
       } else if (this.stalled && now - this._stallSince > this.opts.stallTimeout * 1000) {
+        this.mixer?.failLoading();
         for (const e of this.entries.values()) if (e.mounted && e.media && !(e.media.readyState >= 3)) e.gaveUp = true; // stop waiting for it
       }
       this.emit('timeupdate', { time: this.time });
@@ -112,6 +124,7 @@ export class CuePlayer {
   destroy() {
     this._cancel(); this.playing = false;
     this._disposeAll();
+    this.mixer?.destroy();
     this.ro?.disconnect();
     this.viewport.remove();
   }
@@ -215,7 +228,15 @@ export class CuePlayer {
     const state = evaluate(this.timeline, this.time);
     const alive = new Set();
     this._waiting = false;
+    const mixed = [];
     for (const layer of state.layers) {
+      if (this.mixer && layer.type === 'audio') {
+        const st = this.mixer.state(this.timeline.clips[this.order.get(layer.id)]);
+        if (st !== 'failed') { // 'loading' holds the clock like buffering media; 'failed' falls through to an <audio> element
+          if (st === 'ready') mixed.push(layer); else if (this.playing) this._waiting = true;
+          continue;
+        }
+      }
       alive.add(layer.id);
       let e = this.entries.get(layer.id);
       if (!e) { e = this._create(this.timeline.clips[this.order.get(layer.id)]); this.entries.set(layer.id, e); }
@@ -226,6 +247,7 @@ export class CuePlayer {
       }
       this._sync(e, layer, strict);
     }
+    this.mixer?.update(mixed, { playing: this.playing && !this.stalled, volume: this.volume, muted: this.muted });
     for (const [id, e] of this.entries) {
       if (alive.has(id)) continue;
       if (e.mounted) { e.mounted = false; if (e.media && !e.media.paused) e.media.pause(); if (e.clip.type !== 'audio') e.el.remove(); }
@@ -234,7 +256,9 @@ export class CuePlayer {
     // preload clips about to start
     for (const c of this.timeline.clips) {
       if (c.start > this.time + this.opts.lookahead) break;
-      if (c.start > this.time && !this.entries.has(c.id) && c.type !== 'text') this.entries.set(c.id, this._create(c));
+      if (c.start <= this.time || c.type === 'text') continue;
+      if (this.mixer && c.type === 'audio') { this.mixer.state(c); continue; } // starts decoding now
+      if (!this.entries.has(c.id)) this.entries.set(c.id, this._create(c));
     }
   }
 
