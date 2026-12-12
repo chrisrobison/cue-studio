@@ -1,0 +1,237 @@
+// Cue Web Runtime: plays a normalized Cue timeline with plain HTML5 elements.
+// Depends only on Cue Core's evaluator and the DOM. All timeline decisions come from evaluate(); this
+// file only maps that state onto <video>/<audio>/<img>/<div> elements and keeps media in sync.
+import { evaluate } from '../core/evaluator.js';
+import { clamp } from '../core/time.js';
+
+const ANCHORS = { // [x%, y%, text-align]
+  center: [50, 50, 'center'], top: [50, 0, 'center'], bottom: [50, 100, 'center'], left: [0, 50, 'left'], right: [100, 50, 'right'],
+  'top-left': [0, 0, 'left'], 'top-right': [100, 0, 'right'], 'bottom-left': [0, 100, 'left'], 'bottom-right': [100, 100, 'right'],
+};
+
+export class CuePlayer {
+  /**
+   * @param {HTMLElement} container  element to render into
+   * @param {object} timeline        output of compileTimeline()
+   * @param {object} [opts]
+   * @param {string} [opts.baseUrl]  base for relative media paths (default: the page)
+   * @param {Object<string,string>} [opts.assets] map of file name or path -> URL (e.g. blob: URLs of local files)
+   * @param {number} [opts.lookahead=3]  seconds before a clip starts at which its media is preloaded
+   * @param {number} [opts.driftTolerance=0.3] seconds of media/timeline drift tolerated while playing
+   * @param {function} [opts.now] clock in ms (default performance.now)
+   * @param {function|null} [opts.raf] frame scheduler; null = manual, call update() yourself
+   */
+  constructor(container, timeline, opts = {}) {
+    this.container = container;
+    this.opts = { lookahead: 3, driftTolerance: 0.3, now: () => performance.now(), raf: globalThis.requestAnimationFrame?.bind(globalThis) ?? null, caf: globalThis.cancelAnimationFrame?.bind(globalThis), ...opts };
+    this.doc = container.ownerDocument;
+    this.listeners = {};
+    this.entries = new Map();
+    this.time = 0; this.playing = false; this.ended = false; this.volume = 1; this.muted = false;
+    this._wall = 0; this._base = 0; this._frame = 0; this._lastTop = -1;
+    this._build();
+    this.load(timeline);
+  }
+
+  // --- public API -----------------------------------------------------------------------------
+  get duration() { return this.timeline.composition.duration; }
+  get currentTime() { return this.time; }
+  on(type, fn) { (this.listeners[type] ??= new Set()).add(fn); return () => this.listeners[type].delete(fn); }
+  emit(type, detail) { for (const fn of this.listeners[type] ?? []) fn(detail); }
+
+  load(timeline) {
+    this._disposeAll();
+    this.timeline = timeline;
+    this.order = new Map(timeline.clips.map((c, i) => [c.id, i]));
+    const { width, height } = timeline.composition;
+    this.stage.style.width = `${width}px`; this.stage.style.height = `${height}px`;
+    this.viewport.style.aspectRatio = `${width} / ${height}`;
+    this.time = Math.min(this.time, this.duration); this.ended = false;
+    this.layout();
+    this._render();
+  }
+
+  async play() {
+    if (this.playing) return;
+    if (this.time >= this.duration) this.time = 0;
+    this.ended = false; this.playing = true;
+    this._wall = this.opts.now(); this._base = this.time;
+    this._render();
+    this.emit('play', { time: this.time });
+    this._schedule();
+  }
+
+  pause() {
+    if (!this.playing) return;
+    this.update(); // capture the exact time first
+    this.playing = false;
+    this._cancel();
+    this._render();
+    this.emit('pause', { time: this.time });
+  }
+
+  /** Jump to t. Reproduces the exact state of the timeline at t, playing or paused. */
+  seek(t) {
+    this.time = clamp(+t || 0, 0, this.duration);
+    this.ended = false;
+    this._wall = this.opts.now(); this._base = this.time;
+    this._render(true);
+    this.emit('seeked', { time: this.time });
+    this.emit('timeupdate', { time: this.time });
+  }
+
+  setVolume(v) { this.volume = clamp(v, 0, 1); this._render(); }
+  setMuted(m) { this.muted = !!m; this._render(); }
+
+  /** Advance the clock (when playing) and draw. Called by the frame loop; call manually if raf is null. */
+  update() {
+    if (this.playing) {
+      this.time = Math.min(this.duration, this._base + (this.opts.now() - this._wall) / 1000);
+    }
+    this._render();
+    if (this.playing) {
+      this.emit('timeupdate', { time: this.time });
+      if (this.time >= this.duration) {
+        this.playing = false; this.ended = true; this._cancel();
+        this.emit('ended', { time: this.time });
+      }
+    }
+  }
+
+  destroy() {
+    this._cancel(); this.playing = false;
+    this._disposeAll();
+    this.ro?.disconnect();
+    this.viewport.remove();
+  }
+
+  /** Fit the fixed-size composition stage to the container width. */
+  layout() {
+    const w = this.viewport.clientWidth;
+    if (w) this.stage.style.transform = `scale(${w / this.timeline.composition.width})`;
+  }
+
+  // --- internals ------------------------------------------------------------------------------
+  _build() {
+    const d = this.doc;
+    this.viewport = d.createElement('div');
+    Object.assign(this.viewport.style, { position: 'relative', width: '100%', overflow: 'hidden', background: '#000' });
+    this.stage = d.createElement('div');
+    Object.assign(this.stage.style, { position: 'absolute', left: '0', top: '0', transformOrigin: '0 0' });
+    this.viewport.append(this.stage);
+    this.container.append(this.viewport);
+    if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(this.viewport); }
+  }
+  _schedule() { if (this.opts.raf) this._frame = this.opts.raf(() => { this.update(); if (this.playing) this._schedule(); }); }
+  _cancel() { if (this._frame && this.opts.caf) this.opts.caf(this._frame); this._frame = 0; }
+
+  _url(src) {
+    const a = this.opts.assets;
+    if (a) {
+      const base = src.split('/').pop();
+      if (a[src]) return a[src];
+      if (a[base]) return a[base];
+    }
+    if (/^\s*javascript:/i.test(src)) return '';
+    try { return new URL(src, this.opts.baseUrl ?? this.doc.baseURI ?? undefined).href; } catch { return src; }
+  }
+
+  _create(clip) {
+    const d = this.doc, p = clip.props, type = clip.type;
+    let el, media = null;
+    if (type === 'video' || type === 'audio') {
+      el = d.createElement(type);
+      el.preload = 'auto'; el.loop = !!p.loop; el.playsInline = true;
+      el.src = this._url(clip.source);
+      el.addEventListener?.('error', () => this.emit('mediaerror', { clip: clip.id, line: clip.line, source: clip.source, url: el.src }));
+      media = el;
+    } else if (type === 'image') {
+      el = d.createElement('img'); el.src = this._url(clip.source); el.draggable = false;
+      el.addEventListener?.('error', () => this.emit('mediaerror', { clip: clip.id, line: clip.line, source: clip.source, url: el.src }));
+    } else {
+      el = d.createElement('div');
+      if (type === 'text') el.textContent = clip.text;
+      else { // named scene preset from v0.1: a stable gradient derived from the name
+        let h = 0; for (const c of clip.source) h = (h * 31 + c.charCodeAt(0)) % 360;
+        el.style.background = `linear-gradient(130deg, hsl(${h} 45% 12%), hsl(${(h + 50) % 360} 40% 28%))`;
+      }
+    }
+    if (type !== 'audio') this._style(el, clip);
+    return { clip, el, media };
+  }
+
+  _style(el, clip) {
+    const p = clip.props, s = el.style, full = clip.type !== 'text' && p.width == null && p.height == null;
+    s.position = 'absolute'; s.pointerEvents = 'none'; s.margin = '0';
+    const [ax, ay, align] = typeof p.position === 'string' ? ANCHORS[p.position] : [p.position.x, p.position.y, 'center'];
+    if (full) {
+      Object.assign(s, { left: '0', top: '0', width: '100%', height: '100%', objectFit: p.fit });
+      if (typeof p.position === 'string') s.objectPosition = `${ax}% ${ay}%`;
+      return;
+    }
+    const { width: W, height: H } = this.timeline.composition, m = Math.round(Math.min(W, H) * 0.03);
+    const inset = (pct, margin) => pct === 0 ? `${margin}px` : pct === 100 ? `calc(100% - ${margin}px)` : `${pct}%`;
+    s.left = inset(ax, m); s.top = inset(ay, m);
+    s.transform = `translate(${-ax}%, ${-ay}%)`; // anchor the element's own matching point
+    const dim = v => v == null ? 'auto' : /%$/.test(v) ? v : `${v}px`;
+    if (clip.type === 'text') {
+      Object.assign(s, { fontSize: `${p.size}px`, color: p.color, textAlign: align, whiteSpace: 'pre-wrap', maxWidth: '90%', fontFamily: 'system-ui, sans-serif', fontWeight: '700', lineHeight: '1.1', textShadow: '0 2px 14px rgba(0,0,0,.55)' });
+    } else {
+      Object.assign(s, { width: dim(p.width), height: dim(p.height), objectFit: p.fit });
+    }
+  }
+
+  _sync(entry, layer, strict) {
+    const m = entry.media; if (!m) return;
+    const clip = entry.clip, dur = m.duration, known = Number.isFinite(dur) && dur > 0;
+    let want = layer.localTime;
+    let finished = false;
+    if (known) {
+      if (clip.props.loop) want %= dur;
+      else if (want >= dur) { want = dur; finished = true; }
+    }
+    m.volume = this.muted ? 0 : clamp(layer.volume * this.volume, 0, 1);
+    let cur = m.currentTime, diff = Math.abs(cur - want);
+    if (known && clip.props.loop) diff = Math.min(diff, dur - diff);
+    const tol = this.playing && !entry.fresh && !strict ? this.opts.driftTolerance : 0.02;
+    if (diff > tol) { try { m.currentTime = want; } catch { /* metadata not ready yet; retried next frame */ } }
+    entry.fresh = false;
+    if (this.playing && !finished) {
+      if (m.paused) Promise.resolve(m.play()).catch(err => this.emit('autoplayblocked', { clip: clip.id, error: err }));
+    } else if (!m.paused) m.pause();
+  }
+
+  _render(strict = false) {
+    const state = evaluate(this.timeline, this.time);
+    const alive = new Set();
+    for (const layer of state.layers) {
+      alive.add(layer.id);
+      let e = this.entries.get(layer.id);
+      if (!e) { e = this._create(this.timeline.clips[this.order.get(layer.id)]); this.entries.set(layer.id, e); }
+      if (!e.mounted) { e.mounted = true; e.fresh = true; if (e.clip.type !== 'audio') this.stage.append(e.el); }
+      if (e.clip.type !== 'audio') {
+        e.el.style.opacity = String(layer.opacity);
+        e.el.style.zIndex = String(this.order.get(layer.id));
+      }
+      this._sync(e, layer, strict);
+    }
+    for (const [id, e] of this.entries) {
+      if (alive.has(id)) continue;
+      if (e.mounted) { e.mounted = false; if (e.media && !e.media.paused) e.media.pause(); if (e.clip.type !== 'audio') e.el.remove(); }
+      if (e.clip.end <= this.time || e.clip.start > this.time + this.opts.lookahead * 4) this._dispose(id); // finished or far ahead
+    }
+    // preload clips about to start
+    for (const c of this.timeline.clips) {
+      if (c.start > this.time + this.opts.lookahead) break;
+      if (c.start > this.time && !this.entries.has(c.id) && c.type !== 'text') this.entries.set(c.id, this._create(c));
+    }
+  }
+
+  _dispose(id) {
+    const e = this.entries.get(id); if (!e) return;
+    if (e.media) { e.media.pause(); e.media.removeAttribute?.('src'); e.media.load?.(); }
+    e.el.remove?.();
+    this.entries.delete(id);
+  }
+  _disposeAll() { for (const id of [...this.entries.keys()]) this._dispose(id); }
+}

@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cue web component</title>
+<style>body{font:16px system-ui;max-width:900px;margin:2rem auto;padding:0 1rem}cue-player{margin:1rem 0;border-radius:8px;overflow:hidden}</style>
+<h1>&lt;cue-player&gt;</h1>
+<p>External source (media paths resolve relative to the .cue file):</p>
+<cue-player id="a" src="first-cue.cue" controls></cue-player>
+<p>Inline source (media paths resolve relative to this page); a second, independent player:</p>
+<cue-player id="b" controls loop>
+  <script type="text/cue">
+    show "Hello Cue"
+    size 640x360
+    duration 10s
+
+    at 0s
+      text "Hello World"
+        position center
+        size 64
+        duration 5s
+        fade in 1s
+  </script>
+</cue-player>
+<script type="module" src="../packages/runtime/cue-player.js"></script>

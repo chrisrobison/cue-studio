@@ -1,0 +1,62 @@
+// Cue Core: deterministic evaluation of a normalized timeline at time t. Pure; no state, no clock.
+import { clamp } from './time.js';
+
+const ramp = (x, d) => d > 0 ? clamp(x / d, 0, 1) : 1;
+
+/** Level of fade automation at t: each fade ramps linearly from the value the previous one left. */
+function level(clip, t) {
+  const autos = clip.automation;
+  const at = (k, time) => {
+    if (k < 0) return clip.type === 'audio' ? clip.props.volume : 1;
+    const a = autos[k];
+    if (time >= a.end) return a.to;
+    const from = at(k - 1, a.start);
+    return from + (a.to - from) * ramp(time - a.start, a.end - a.start);
+  };
+  let k = -1;
+  while (k + 1 < autos.length && autos[k + 1].start <= t) k++;
+  return at(k, t);
+}
+
+/** Opacity and volume of one clip at t. Assumes start <= t < end. */
+export function clipLevels(clip, t) {
+  const inT = clip.transitions.in, outT = clip.transitions.out;
+  const gIn = inT ? ramp(t - clip.start, inT.duration) : 1;
+  const gOut = outT ? ramp(clip.end - t, outT.duration) : 1;
+  const L = level(clip, t), p = clip.props, type = clip.type;
+  // Visual crossfade: the outgoing clip stays opaque underneath while the incoming one fades in on top
+  // (a true dissolve). Audio crossfade ramps both sides.
+  const visOut = outT?.type === 'crossfade' ? 1 : gOut;
+  const out = { opacity: 0, volume: 0 };
+  if (type !== 'audio') out.opacity = p.opacity * L * gIn * visOut;
+  if (type === 'audio') out.volume = L * gIn * gOut;
+  if (type === 'video') out.volume = p.volume * L * gIn * gOut;
+  return out;
+}
+
+/**
+ * The complete state of the composition at time t (seconds).
+ * A clip is active on the half-open interval [start, end). At t >= duration the composition has ended.
+ * `layers` are in paint order (lowest first); audio-only clips are included (opacity 0).
+ */
+export function evaluate(timeline, t) {
+  const { duration } = timeline.composition;
+  const time = clamp(Number.isFinite(t) ? t : 0, 0, duration);
+  const ended = time >= duration;
+  const z = new Map(timeline.tracks.map((tr, i) => [tr.id, i]));
+  const layers = [];
+  if (!ended) {
+    for (const c of timeline.clips) {
+      if (c.start > time) break; // clips are sorted by start
+      if (time >= c.end) continue;
+      const { opacity, volume } = clipLevels(c, time);
+      layers.push({
+        id: c.id, name: c.name, line: c.line, track: c.track, type: c.type, source: c.source, text: c.text,
+        start: c.start, end: c.end, localTime: time - c.start, remaining: c.end - time,
+        z: z.get(c.track), opacity, volume, props: c.props,
+      });
+    }
+    layers.sort((a, b) => a.z - b.z || a.start - b.start);
+  }
+  return { time, duration, ended, layers };
+}

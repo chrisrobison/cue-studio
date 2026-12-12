@@ -1,0 +1,51 @@
+// Cue export, Node driver: .cue file -> HTML presentation on disk (embedded or directory mode).
+import { readFile, writeFile, mkdir, copyFile, stat } from 'node:fs/promises';
+import { dirname, basename, extname, join, resolve, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { compileTimeline } from '../core/index.js';
+import { resolveFromDisk, rewriteSources, assetPaths } from './assets.js';
+import { bundleRuntime } from './bundle.js';
+import { buildHtml } from './html.js';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+export const readRuntimeSource = rel => readFile(join(ROOT, rel), 'utf8');
+
+/**
+ * @returns {Promise<{html:string, files:string[], warnings:object[], missing:object[], mode:string}>}
+ * Throws CueError for source errors and Error('missing assets') (with .missing) unless allowMissing.
+ */
+export async function buildPresentation({ input, output, embed = false, assetsDir = false, runtimeUrl, allowMissing = false, seed, controls = true, autoplay = false, loop = false, muted = false }) {
+  const text = await readFile(input, 'utf8');
+  const timeline = compileTimeline(text, { seed });
+  const { found, missing } = await resolveFromDisk(timeline, dirname(resolve(input)));
+  if (missing.length && !allowMissing) {
+    const err = new Error(`missing assets:\n${missing.map(m => `  ${m.source} (line ${m.lines.join(', ')}): ${m.reason}`).join('\n')}`);
+    err.missing = missing; throw err;
+  }
+  const stem = basename(input, extname(input));
+  let outDir, htmlPath, mode;
+  const isDir = output && (/[\\/]$/.test(output) || await stat(output).then(s => s.isDirectory(), () => false));
+  if (isDir || (assetsDir && !output)) { mode = 'directory'; outDir = resolve(output ?? stem); htmlPath = join(outDir, 'index.html'); }
+  else { htmlPath = resolve(output ?? `${stem}.html`); outDir = dirname(htmlPath); mode = embed ? 'embedded' : 'directory'; }
+  const assetFolder = isDir || assetsDir ? 'assets' : `${basename(htmlPath, extname(htmlPath))}_assets`;
+  const runtime = runtimeUrl ? undefined : await bundleRuntime(readRuntimeSource);
+  const files = [htmlPath];
+  let tl = timeline, assets;
+  if (embed) {
+    mode = 'embedded'; assets = {};
+    for (const f of found) assets[f.source] = `data:${f.mime};base64,${(await readFile(f.abs)).toString('base64')}`;
+  } else {
+    const map = assetPaths(found.map(f => f.source), assetFolder);
+    for (const f of found) {
+      const dest = join(outDir, map[f.source]);
+      await mkdir(dirname(dest), { recursive: true });
+      await copyFile(f.abs, dest);
+      files.push(dest);
+    }
+    tl = rewriteSources(timeline, map);
+  }
+  const html = buildHtml({ timeline: tl, assets, runtime, runtimeUrl, controls, autoplay, loop, muted });
+  await mkdir(dirname(htmlPath), { recursive: true });
+  await writeFile(htmlPath, html);
+  return { html, files: files.map(f => relative(process.cwd(), f) || f), warnings: timeline.warnings, missing, mode };
+}

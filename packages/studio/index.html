@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cue Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23e7b958%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span>◉</span> Cue Studio <small>MULTIMEDIA TIMELINE DSL · v0.2</small></div>
+  <div class="actions">
+    <select id="examples" aria-label="Load example"></select>
+    <label class="file" for="open">Open .cue</label><input id="open" type="file" accept=".cue,.txt">
+    <label class="file" for="media" title="Local files referenced by the script, matched by file name">Add media <span id="mediacount"></span></label><input id="media" type="file" multiple accept="video/*,audio/*,image/*">
+    <button id="save">Save .cue</button>
+    <details class="menu"><summary>Export HTML ▾</summary><div><button id="export-single">Single HTML file<br><small>media embedded</small></button><button id="export-zip">HTML + assets (.zip)<br><small>video-friendly</small></button></div></details>
+    <button class="primary" id="compile">Compile ↗</button>
+  </div>
+</header>
+<div class="layout">
+  <aside>
+    <div class="panelhead"><h2>Source</h2><span id="message">Ready</span></div>
+    <textarea id="editor" spellcheck="false" aria-label="Cue source"></textarea>
+    <div id="problems" class="problems" hidden></div>
+    <footer>Spaces for indentation · <kbd>⌘/Ctrl</kbd>+<kbd>Enter</kbd> compiles · Relative media paths resolve against the example folder, or use “Add media”.</footer>
+  </aside>
+  <main>
+    <div class="panelhead"><h2>Preview</h2><label id="showname"></label></div>
+    <div class="previewwrap"><div id="preview"></div></div>
+    <div class="controls">
+      <button id="play" class="primary" disabled>▶ Play</button>
+      <button id="restart" title="Back to start" disabled>↺</button>
+      <span id="clock">0:00.0 / 0:00.0</span>
+      <input type="range" id="seek" min="0" max="1" step=".01" value="0" aria-label="Seek" disabled>
+      <span class="status" id="playstate">Stopped</span>
+    </div>
+    <div class="panelhead"><h2>Timeline inspector</h2><label id="summary"></label></div>
+    <div class="timeline" id="timeline"></div>
+    <div class="detail" id="detail"></div>
+  </main>
+</div>
+<script type="module" src="./studio.js"></script>
+</body>
+</html>

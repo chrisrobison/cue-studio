@@ -1,0 +1,42 @@
+# Text, images and relative timing only (no video needed).
+show "Titles and Overlays"
+size 1280x720
+fps 30
+duration 16s
+
+pool taglines
+  "Plain text in, timeline out"
+  "Deterministic by design"
+  "Seek anywhere"
+
+at 0s
+  background "retro-grid" on track background
+
+at 1s
+  text "CUE" as headline on track title
+    size 140
+    position center
+    color "#f1d9aa"
+    duration 5s
+    fade in 1s out 1s
+
+after headline
+  text choose taglines on track title
+    size 48
+    position center
+    duration 4s
+    fade in 500ms out 500ms
+
+at 2s
+  image "media/logo.png" on track overlay
+    position top-right
+    width 120
+    duration 12s
+    fade in 1s out 1s
+
+at 12s
+  text "Left aligned lower third" on track lower
+    position bottom-left
+    size 36
+    duration 3s
+    fade in 300ms out 300ms
