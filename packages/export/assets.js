@@ -11,7 +11,7 @@ export const isRemote = s => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(s);
 export function collectSources(timeline) {
   const m = new Map();
   for (const c of timeline.clips) {
-    if (!c.source || c.type === 'scene' || isRemote(c.source)) continue;
+    if (!c.source || isRemote(c.source)) continue;
     if (!m.has(c.source)) m.set(c.source, []);
     m.get(c.source).push(c.line);
   }

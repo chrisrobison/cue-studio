@@ -9,7 +9,7 @@ import { zip } from '../export/zip.js';
 
 const $ = s => document.querySelector(s);
 const editor = $('#editor');
-const EXAMPLES = ['first-cue.cue', 'titles-and-overlays.cue', 'midnight-frequencies-v0.1.cue'];
+const EXAMPLES = ['first-cue.cue', 'titles-and-overlays.cue'];
 const fmt = n => `${Math.floor(n / 60)}:${(n % 60).toFixed(1).padStart(4, '0')}`;
 const num = n => +n.toFixed(2);
 
@@ -101,7 +101,7 @@ function refresh() {
     if (l) {
       const b = document.createElement('b'); b.textContent = l.track;
       const what = l.type === 'text' ? `“${l.text}”` : l.source;
-      d.append(b, ` · ${l.type} · ${what} · opacity ${Math.round(l.opacity * 100)}%${l.type === 'image' || l.type === 'text' || l.type === 'scene' ? '' : ` · volume ${Math.round(l.volume * 100)}%`} · ${fmt(l.localTime)} in`);
+      d.append(b, ` · ${l.type} · ${what} · opacity ${Math.round(l.opacity * 100)}%${l.type === 'image' || l.type === 'text' ? '' : ` · volume ${Math.round(l.volume * 100)}%`} · ${fmt(l.localTime)} in`);
     }
     return d;
   }));

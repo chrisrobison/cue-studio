@@ -8,18 +8,9 @@ export function pick(items, seed, identity) {
   return items[hash(`${seed}:${identity}`) % items.length];
 }
 
-const VIDEO_EXT = /\.(mp4|m4v|webm|mov|ogv)(?:[?#].*)?$/i;
-const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|avif)(?:[?#].*)?$/i;
 const DEFAULT_TRACK = { video: 'background', audio: 'music', image: 'overlay', text: 'text' };
-/** Normalized media type of a clip event: video | audio | image | text | scene. */
-export function kindOf(e) {
-  if (e.op === 'play' || e.op === 'audio') return 'audio';
-  if (e.op === 'text') return 'text';
-  if (e.op === 'video') return 'video';
-  if (e.op === 'image') return 'image';
-  // legacy `background`: a video or image file, or else a named scene preset
-  return VIDEO_EXT.test(e.source) ? 'video' : IMAGE_EXT.test(e.source) ? 'image' : 'scene';
-}
+/** Media type of a clip event: video | audio | image | text (the op name). */
+export const kindOf = e => e.op;
 
 export function compile(doc, { seed = 'demo', horizon = doc.duration } = {}) {
   const sec = t => seconds(t, doc.bpm), result = [];
@@ -103,8 +94,7 @@ export function compile(doc, { seed = 'demo', horizon = doc.duration } = {}) {
         if (n.op === 'text' && n.choose) { item.value = item.source; item.source = null; }
         for (const k of ['span', 'fadeIn', 'fadeOut', 'crossfade']) if (n[k] != null) item[k] = sec(n[k]);
         item.kind = kindOf(item);
-        item.track ??= n.op === 'background' ? 'background' : DEFAULT_TRACK[item.kind];
-        item.fade = item.fadeIn; // v0.1 name for the fade-in
+        item.track ??= DEFAULT_TRACK[item.kind];
       }
       if (t < horizon) result.push(item);
     }

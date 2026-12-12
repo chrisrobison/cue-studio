@@ -23,7 +23,7 @@ const SNAP = `async (el, t) => {
   const kids = [...el.shadowRoot.querySelectorAll('.stage > div > div > *')];
   return kids.sort((a, b) => a.style.zIndex - b.style.zIndex).map(e => [e.tagName, +(+e.style.opacity).toFixed(4)]);
 }`;
-const expected = t => evaluate(timeline, t).layers.filter(l => l.type !== 'audio').map(l => [{ video: 'VIDEO', image: 'IMG', text: 'DIV', scene: 'DIV' }[l.type], +l.opacity.toFixed(4)]);
+const expected = t => evaluate(timeline, t).layers.filter(l => l.type !== 'audio').map(l => [{ video: 'VIDEO', image: 'IMG', text: 'DIV' }[l.type], +l.opacity.toFixed(4)]);
 const ready = sel => `new Promise(ok => { const el = document.querySelector('${sel}'); const go = () => ok(true); el.duration ? go() : el.addEventListener('ready', go, { once: true }); })`;
 
 async function checkStates(page, sel) {

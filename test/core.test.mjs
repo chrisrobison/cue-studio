@@ -204,9 +204,3 @@ test('relative timing still resolves in the timeline', () => {
   const t = tl('at 1s\n  text "A" as a duration 2s\nafter a\n  text "B" on track b duration 1s');
   assert.deepEqual(t.clips.map(c => [c.text, c.start, c.end]), [['A', 1, 3], ['B', 3, 4]]);
 });
-test('v0.1 scripts still compile to timelines: scenes, play, repeats', () => {
-  const t = compileTimeline(readFileSync(new URL('../examples/midnight-frequencies-v0.1.cue', import.meta.url), 'utf8'), { seed: 'x' });
-  assert.ok(t.clips.some(c => c.type === 'scene'));
-  assert.ok(t.clips.some(c => c.type === 'audio' && c.track === 'bass'));
-  assert.equal(t.composition.duration, 120);
-});

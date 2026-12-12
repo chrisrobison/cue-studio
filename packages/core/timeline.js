@@ -12,7 +12,6 @@ const DEFAULTS = {
   audio: { volume: 1, loop: false },
   video: { volume: 1, loop: false, opacity: 1, fit: 'cover', position: 'center', width: null, height: null },
   image: { opacity: 1, fit: 'contain', position: 'center', width: null, height: null },
-  scene: { opacity: 1, fit: 'cover', position: 'center', width: null, height: null },
   text: { opacity: 1, size: 48, color: '#ffffff', position: 'center' },
 };
 

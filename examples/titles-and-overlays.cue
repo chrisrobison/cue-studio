@@ -10,7 +10,9 @@ pool taglines
   "Seek anywhere"
 
 at 0s
-  background "retro-grid" on track background
+  image "media/logo.png" on track background
+    fit cover
+    opacity 0.15
 
 at 1s
   text "CUE" as headline on track title

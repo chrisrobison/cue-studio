@@ -34,18 +34,17 @@ function time(tok, line, what) {
 }
 
 // --- Clip commands -----------------------------------------------------------------------------
-// op -> class. Legacy v0.1 ops: `play` (audio) and `background` (visual media or a named scene).
-const CLASS = { video: 'video', audio: 'audio', image: 'image', text: 'text', play: 'audio', background: 'bg' };
-const DEFAULT_TRACK = { video: 'background', background: 'background', audio: 'music', play: 'music', image: 'overlay', text: 'text' };
+// op -> class.
+const CLASS = { video: 'video', audio: 'audio', image: 'image', text: 'text' };
 const POSITIONS = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'];
 // option -> classes it applies to (undefined = all)
 const APPLIES = {
-  volume: ['audio', 'video', 'bg'], loop: ['audio', 'video', 'bg'],
-  fit: ['video', 'image', 'bg'], width: ['video', 'image', 'bg'], height: ['video', 'image', 'bg'],
+  volume: ['audio', 'video'], loop: ['audio', 'video'],
+  fit: ['video', 'image'], width: ['video', 'image'], height: ['video', 'image'],
   size: ['text'], color: ['text'],
-  position: ['video', 'image', 'text', 'bg'], opacity: ['video', 'image', 'text', 'bg'],
+  position: ['video', 'image', 'text'], opacity: ['video', 'image', 'text'],
 };
-const OPTIONS = new Set(['on', 'as', 'for', 'duration', 'volume', 'loop', 'fade', 'crossfade', 'position', 'size', 'width', 'height', 'color', 'opacity', 'fit']);
+const OPTIONS = new Set(['on', 'as', 'duration', 'volume', 'loop', 'fade', 'crossfade', 'position', 'size', 'width', 'height', 'color', 'opacity', 'fit']);
 
 function parseOptions(node, args, line) {
   const set = (key, v, label = key) => {
@@ -66,7 +65,7 @@ function parseOptions(node, args, line) {
         if (!NAME.test(args[i] || '')) fail(line, "expected a name after 'as'");
         set('name', args[i++], 'as');
         break;
-      case 'for': case 'duration': set('span', time(args[i++], line, w), 'duration'); break;
+      case 'duration': set('span', time(args[i++], line, w), 'duration'); break;
       case 'volume': set('volume', num(args[i++], line, w, 0, 1)); break;
       case 'opacity': set('opacity', num(args[i++], line, w, 0, 1)); break;
       case 'size': set('size', num(args[i++], line, w, 1)); break;
@@ -97,8 +96,7 @@ function parseOptions(node, args, line) {
         break;
       }
       case 'fade': {
-        // fade in T out T | fade out T | fade T (= fade in T, v0.1 shorthand)
-        if (isTime(args[i])) { set('fadeIn', args[i++], 'fade in'); break; }
+        // fade in T out T | fade out T
         let any = false;
         while (args[i] === 'in' || args[i] === 'out') {
           const which = args[i++];

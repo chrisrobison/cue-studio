@@ -150,11 +150,7 @@ export class CuePlayer {
       el.addEventListener?.('error', () => this.emit('mediaerror', { clip: clip.id, line: clip.line, source: clip.source, url: el.src }));
     } else {
       el = d.createElement('div');
-      if (type === 'text') el.textContent = clip.text;
-      else { // named scene preset from v0.1: a stable gradient derived from the name
-        let h = 0; for (const c of clip.source) h = (h * 31 + c.charCodeAt(0)) % 360;
-        el.style.background = `linear-gradient(130deg, hsl(${h} 45% 12%), hsl(${(h + 50) % 360} 40% 28%))`;
-      }
+      el.textContent = clip.text;
     }
     if (type !== 'audio') this._style(el, clip);
     return { clip, el, media };

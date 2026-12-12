@@ -94,14 +94,10 @@ Options may be written inline, as indented property lines under the command, or 
 `pool NAME` followed by indented quoted strings. `choose POOL` picks `hash(seed:eventId)`, so a given seed and
 script always give the same choice, and seeking never changes it.
 
-### 2.7 v0.1 compatibility (Implemented)
+### 2.7 Removed in v0.3
 
-`play SRC` = `audio`, `background SRC` = `video`/`image` by extension, or a named **scene** (a placeholder
-visual identified only by its name; the web renderer draws a stable gradient). `for` = `duration`. Inline
-`fade in T`, bare `fade T`, `volume`, `loop`, `position`, `size`, `color`, `on track` are unchanged. All v0.1
-tests pass unmodified. Differences: unknown tokens are now errors (v0.1 ignored them), `text` without a
-track now uses the `text` track and so *replaces* an earlier text (v0.1 stacked texts), and the v0.1 synthesized
-demo audio is gone (`packages/core/legacy/audio.js` is kept for reference only).
+The v0.1 compatibility layer is gone: `play` (use `audio`), `background` (use `video`/`image`), named scene
+presets, `for` (use `duration`), the bare `fade T` shorthand (use `fade in T`), and the `stateAt`/`example` facade.
 
 ## 3. Execution model (Implemented)
 

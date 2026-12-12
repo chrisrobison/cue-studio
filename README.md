@@ -43,7 +43,6 @@ npm test                            # Node's built-in test runner
 | `packages/export/` | HTML exporter: bundle, assets, zip | core |
 | `packages/bin/cue.js` | CLI | export |
 | `packages/studio/` | Cue Studio: editor, preview, inspector, export | all of the above |
-| `packages/core/cue.js` | v0.1 compatibility facade (`parse`, `compile`, `stateAt`, `example`) | core |
 
 ## `<cue-player>`
 

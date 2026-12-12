@@ -40,7 +40,7 @@ kbd{border:1px solid var(--edge);border-radius:3px;padding:0 4px;font-size:11px}
 .trow>span small{display:block;color:var(--muted);font-size:10px}
 .bar{position:relative;border-radius:5px;background:#121822;border:1px solid #2b3442;overflow:hidden;cursor:pointer}
 .clip{position:absolute;height:22px;border-radius:4px;background:#3c777b;min-width:2px;overflow:hidden;font-size:11px;line-height:22px;padding:0 6px;white-space:nowrap;text-overflow:ellipsis;color:#0c1116;font-weight:600}
-.clip.audio{background:#4aa57b}.clip.text{background:#c8935a}.clip.video{background:#8a74c0}.clip.image{background:#5a9bc8}.clip.scene{background:#7d7d99}
+.clip.audio{background:#4aa57b}.clip.text{background:#c8935a}.clip.video{background:#8a74c0}.clip.image{background:#5a9bc8}
 .clip .tr{position:absolute;top:0;bottom:0;pointer-events:none}
 .clip .tr.in{left:0;background:linear-gradient(90deg,rgba(10,14,20,.7),transparent)}
 .clip .tr.out{right:0;background:linear-gradient(270deg,rgba(10,14,20,.7),transparent)}
