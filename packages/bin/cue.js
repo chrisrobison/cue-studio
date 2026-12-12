@@ -2,12 +2,15 @@
 // cue: command line for the Cue DSL.
 import { parseArgs } from 'node:util';
 import { readFile } from 'node:fs/promises';
-import { compileTimeline } from '../core/index.js';
+import { compileTimeline, seconds } from '../core/index.js';
 import { buildPresentation } from '../export/build.js';
+import { renderVideo, renderStill } from '../render/render.js';
 
 const USAGE = `Usage:
   cue build FILE.cue [-o OUT] [--embed-assets | --assets-dir] [options]
   cue compile FILE.cue            print the compiled timeline as JSON
+  cue render FILE.cue -o OUT.mp4 [--fps N] [--crf N] [--no-audio]   offline video render (Chrome + ffmpeg)
+  cue thumb FILE.cue [-t 5s] [-o frame.png]                          one frame as PNG/JPEG
 
 build output:
   -o out.html                 HTML + media copied to out_assets/
@@ -18,14 +21,19 @@ options:
   --allow-missing             warn instead of failing on missing media files
   --controls=false  --autoplay  --loop  --muted    default attributes of the player
   --webaudio                  play audio clips through the Web Audio mixer
-  --seed S                    pool-selection seed`;
+  --seed S                    pool-selection seed
+render/thumb options:
+  -o OUT                      render: .mp4 .mov .m4v .webm (default FILE.mp4); thumb: .png .jpg (default FILE.png)
+  --fps N  --crf N            frame rate (default: the script's fps) and encoder quality (lower = better)
+  --no-audio                  render without a soundtrack
+  -t TIME                     thumb: time in seconds or a Cue time such as 1.5s or 2 bars (default 0)`;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     o: { type: 'string', short: 'o' }, 'embed-assets': { type: 'boolean' }, 'assets-dir': { type: 'boolean' }, 'runtime-url': { type: 'string' },
     'allow-missing': { type: 'boolean' }, controls: { type: 'string' }, autoplay: { type: 'boolean' }, loop: { type: 'boolean' }, muted: { type: 'boolean' }, webaudio: { type: 'boolean' },
-    seed: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+    seed: { type: 'string' }, fps: { type: 'string' }, crf: { type: 'string' }, 'no-audio': { type: 'boolean' }, t: { type: 'string', short: 't' }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, input] = positionals;
@@ -42,6 +50,23 @@ try {
     for (const m of r.missing) console.warn(`warning: missing ${m.source} (line ${m.lines.join(', ')})`);
     console.log(`Built ${r.mode} presentation (${(r.html.length / 1024).toFixed(0)} KB HTML)`);
     for (const f of r.files) console.log(`  ${f}`);
+  } else if (cmd === 'render') {
+    const out = values.o ?? input.replace(/\.cue$/i, '') + '.mp4';
+    const num = (v, name) => { if (v == null) return undefined; const n = Number(v); if (!(n > 0)) throw new Error(`${name} must be a positive number`); return n; };
+    let last = 0;
+    const r = await renderVideo({
+      input, output: out, fps: num(values.fps, '--fps'), crf: num(values.crf, '--crf'), audio: !values['no-audio'], seed: values.seed, allowMissing: values['allow-missing'],
+      onProgress: ({ frame, frames }) => { const now = Date.now(); if (process.stderr.isTTY && (now - last > 200 || frame === frames)) { last = now; process.stderr.write(`\rrendering frame ${frame}/${frames}`); } },
+    });
+    if (process.stderr.isTTY) process.stderr.write('\n');
+    for (const w of r.warnings) console.warn(`warning: ${w}`);
+    console.log(`Rendered ${r.output}\n  ${r.width}x${r.height} @ ${r.fps} fps, ${r.frames} frames (${r.duration}s), ${r.audio ? 'with audio' : 'no audio'}`);
+  } else if (cmd === 'thumb') {
+    const { parse } = await import('../core/index.js');
+    const at = values.t == null ? 0 : (/^\d+(?:\.\d+)?$/.test(values.t) ? Number(values.t) : seconds(values.t, parse(await readFile(input, 'utf8')).bpm));
+    const out = values.o ?? input.replace(/\.cue$/i, '') + '.png';
+    const r = await renderStill({ input, output: out, at, seed: values.seed, allowMissing: values['allow-missing'] });
+    console.log(`Wrote ${r.output} (${r.width}x${r.height} at ${r.time}s)`);
   } else { console.error(`Unknown command '${cmd}'\n${USAGE}`); process.exit(2); }
 } catch (e) {
   console.error(`cue: ${e.message}`);

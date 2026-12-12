@@ -132,3 +132,15 @@ test('CLI: build, compile, usage and exit codes', async () => {
   await assert.rejects(run('node', [CLI, 'build', join(dir, 'bad.cue')]), e => e.code === 1 && /Line 2/.test(e.stderr));
   await assert.rejects(run('node', [CLI]), e => e.code === 2 && /Usage/.test(e.stdout));
 });
+
+test('exported runtime bundles the Web Audio mixer and the --webaudio flag sets the attribute', async () => {
+  const { bundleRuntime } = await import('../packages/export/bundle.js');
+  const { readFile } = await import('node:fs/promises');
+  const src = await bundleRuntime(p => readFile(new URL('../packages/' + p, import.meta.url), 'utf8'));
+  assert.match(src, /class WebAudioMixer/);
+  assert.ok(src.indexOf('class WebAudioMixer') < src.indexOf('class CuePlayer'));
+  const { buildHtml } = await import('../packages/export/html.js');
+  const tl = compileTimeline('duration 5s\nat 0s\n  text "x"');
+  assert.match(buildHtml({ timeline: tl, runtime: '1', webAudio: true }), /<cue-player [^>]*webaudio/);
+  assert.doesNotMatch(buildHtml({ timeline: tl, runtime: '1' }), /webaudio/);
+});

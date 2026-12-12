@@ -39,9 +39,11 @@ npm test                            # Node's built-in test runner
 |---|---|---|
 | `packages/core/` | parser, compiler, timeline normalizer, evaluator. `compileTimeline`, `evaluate` | nothing (no DOM) |
 | `packages/runtime/player.js` | the one renderer (`CuePlayer`) | `core/evaluator.js`, DOM |
+| `packages/runtime/mixer.js` | opt-in Web Audio mixer for `audio` clips | `core/evaluator.js`, Web Audio |
 | `packages/runtime/cue-player.js` | `<cue-player>` web component around it | `player.js` (+ core parser only for `.cue` sources) |
 | `packages/export/` | HTML exporter: bundle, assets, zip | core |
-| `packages/bin/cue.js` | CLI | export |
+| `packages/render/` | offline video render and stills (headless Chrome + ffmpeg) | core, export, runtime |
+| `packages/bin/cue.js` | CLI | export, render |
 | `packages/studio/` | Cue Studio: editor, preview, inspector, export | all of the above |
 
 ## `<cue-player>`
@@ -97,6 +99,17 @@ Limits: embedded export inflates media by about 33% (base64) and is meant for sm
 turned into blob URLs at load. Autoplay restrictions apply as above. External-runtime mode needs the hosted
 `cue-player.js` and its `core/`/`runtime/` modules served together.
 
+## Render to video
+
+```sh
+node packages/bin/cue.js render show.cue -o show.mp4          # H.264 + AAC (also .mov, .m4v, .webm)
+node packages/bin/cue.js render show.cue -o show.mp4 --fps 60 --crf 16 --no-audio
+node packages/bin/cue.js thumb show.cue -t 5s -o frame.png    # a single frame
+```
+
+Needs Chrome (`CHROME_BIN`) and ffmpeg (`FFMPEG_BIN`). Frames come from the same `CuePlayer` the browser uses, one exact
+frame at a time, and the soundtrack is mixed offline from the same fades, loops, in-points and pan. See SPEC §7.1.
+
 ## Cue Studio
 
 Source editor with line-numbered errors (click to jump), Compile (⌘/Ctrl+Enter), preview, play/pause, seek bar,
@@ -105,15 +118,17 @@ readout, examples, open/save `.cue`, **Add media** for local files (matched by f
 
 ## Status
 
-**Implemented and tested** (`npm test`: 72 tests, including headless-Chrome integration tests that are skipped when Chrome is not found; set `CHROME_BIN` to point at one):
-language v0.2 with v0.1 compatibility, Timeline IR, deterministic evaluator, web renderer, `<cue-player>`,
-HTML export (embedded, directory, external runtime), CLI, Studio.
+**Implemented and tested** (`npm test`: 80 tests, including headless-Chrome and ffmpeg integration tests that are skipped when those are not found; set `CHROME_BIN` / `FFMPEG_BIN` to point at them):
+language v0.3, Timeline IR 0.3, deterministic evaluator, web renderer with stall handling, opt-in Web Audio mixer,
+`<cue-player>`, HTML export (embedded, directory, external runtime), offline video render and stills, CLI, Studio.
+
+New in v0.3: media in-points (`from`), `rate`, `pan`, `curve equal-power`, text `font`/`weight`/`italic`/`outline`,
+stall handling, Web Audio mixer, `cue render` / `cue thumb`. **Removed:** the v0.1 compatibility layer (`play`, `background`,
+scenes, `for`, bare `fade T`, the `stateAt` facade).
 
 **Known limitations**
-* Audio uses `HTMLMediaElement`, not sample-accurate Web Audio; expect tens of ms of sync jitter.
-* If media stalls while buffering the timeline keeps running (media catches up once data arrives).
-* Browser autoplay policy; seeking video with sparse keyframes can be coarse; video is not frame-accurate.
-* Crossfades and fades are linear. No media in-points, text styling beyond size/colour/position, or video export.
-* v0.1's synthesized demo audio was removed (it conflicted with the "no procedural audio" scope); v0.1 scripts compile but
-  their sources are now looked up as real files.
-* The addendum's suggested `packages/` tree is used as `packages/{core,runtime,export,bin,studio}`; the top level holds only `packages/`, `examples/`, `test/` and docs.
+* Default audio uses `HTMLMediaElement` (tens of ms of sync jitter); use `webaudio` for sample-accurate audio clips. A video's own sound is always element-based.
+* Browser autoplay policy; seeking video with sparse keyframes can be coarse in live playback (offline render waits for exact frames).
+* Fades and crossfades are linear (audio can use `curve equal-power`). Text styling is font/weight/italic/outline/size/colour/position.
+* Offline render is serial and software-encoded; Studio has no UI yet for render, thumbnails or the mixer.
+* The addendum's suggested `packages/` tree is used as `packages/{core,runtime,export,render,bin,studio}`; the top level holds only `packages/`, `examples/`, `test/` and docs.

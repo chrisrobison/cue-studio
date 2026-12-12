@@ -9,7 +9,7 @@ import { zip } from '../export/zip.js';
 
 const $ = s => document.querySelector(s);
 const editor = $('#editor');
-const EXAMPLES = ['first-cue.cue', 'titles-and-overlays.cue'];
+const EXAMPLES = ['first-cue.cue', 'titles-and-overlays.cue', 'media-controls.cue'];
 const fmt = n => `${Math.floor(n / 60)}:${(n % 60).toFixed(1).padStart(4, '0')}`;
 const num = n => +n.toFixed(2);
 

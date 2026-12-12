@@ -42,3 +42,15 @@ at 12s
     size 36
     duration 3s
     fade in 300ms out 300ms
+
+at 5s
+  text "Styled text" on track styled
+    position top
+    size 56
+    font "Georgia"
+    weight bold
+    italic
+    outline "#000000" 3
+    color "#f1d9aa"
+    duration 4s
+    fade in 500ms out 500ms

@@ -224,10 +224,37 @@ a fixed-size stage scaled to its container (composition px stay meaningful). Beh
   `<script type="text/cue">`; or a compiled `<script type="application/cue-timeline+json">`; or `el.timeline = ir`.
 * Exported pages host the same `<cue-player>` element, so the three distribution paths share one renderer.
 
+## 6.1 Web Audio mixer (Implemented, opt-in)
+
+`CuePlayer` option `webAudio: true` (`<cue-player webaudio>`, `cue build --webaudio`) plays `audio` clips through
+`packages/runtime/mixer.js` instead of `<audio>` elements. Each file is fetched and decoded once; each clip is an
+`AudioBufferSourceNode` with `loop`/`loopStart = from`/`playbackRate = rate`, a gain node following the evaluator's
+volume (smoothed over 10 ms) and a `StereoPannerNode` for `pan`. This gives sample-accurate loops and in-points and
+makes `pan` possible. The timeline clock stays authoritative: a voice more than 50 ms from where the timeline says it
+should be is restarted. A file that is still decoding holds the clock like buffering media; one that fails to decode
+(or times out) falls back to an `<audio>` element. A suspended `AudioContext` (no user gesture yet) reports
+`autoplayblocked`. A video's own soundtrack always stays on its `<video>` element.
+
+## 7.1 Offline render (Implemented)
+
+```sh
+node packages/bin/cue.js render show.cue -o show.mp4 [--fps N] [--crf N] [--no-audio]   # .mp4 .mov .m4v .webm
+node packages/bin/cue.js thumb show.cue -t 5s -o frame.png                                # one frame, .png or .jpg
+```
+
+Frames: headless Chrome loads the exported page at exactly the composition size and, for each frame time
+`i / fps`, calls `CuePlayer.renderAt(t)`, which draws the state at `t` and resolves only once every visible video is
+seeked to its media position and every image is decoded. The screenshot is piped to ffmpeg. This is the same renderer
+and the same `evaluate()` as playback, so a rendered frame equals the paused player at that time.
+Audio: `packages/render/audio.js` decodes each audio file and each video's soundtrack with ffmpeg and mixes the whole
+timeline at 48 kHz stereo using `clipLevels()` (gain evaluated every 10 ms and interpolated), `mediaPosition()`
+(in-point, rate, loop; linear resampling) and `pan` (balance law), then clips at ±1. Files with no audio are skipped
+(a warning for `audio` clips). Requires Chrome (`CHROME_BIN`) and ffmpeg (`FFMPEG_BIN`); a `stop` shortens the output.
+Memory: decoded audio is held as 32-bit float stereo (about 23 MB per minute per distinct file).
+
 ## 8. Proposed (not implemented)
 
-* Media in-points (`from T`), playback rate, per-clip audio pan, audio-only crossfade curves (equal-power).
-* Sample-accurate Web Audio mixing; today audio uses `HTMLMediaElement` (timing accuracy is tens of ms).
-* Stall handling: if media buffers, the timeline clock keeps running and the media catches up.
-* Text styling beyond size/color/position (font, weight, outline); shapes; `include`; `when`; interaction triggers.
-* Transcoding, thumbnails, offline video render.
+* Fade and crossfade curves beyond linear/equal-power; per-clip audio effects; `pan` for a video's soundtrack.
+* Text: alignment, background boxes, per-letter animation; shapes; `include`; `when`; interaction triggers.
+* GIF/image-sequence render targets, hardware-accelerated encoding, parallel frame rendering.
+* Studio UI for the Web Audio mixer, rendering and thumbnails (they are CLI/API only today).

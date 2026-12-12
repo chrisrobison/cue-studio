@@ -19,6 +19,7 @@ export class CuePlayer {
    * @param {Object<string,string>} [opts.assets] map of file name or path -> URL (e.g. blob: URLs of local files)
    * @param {number} [opts.lookahead=3]  seconds before a clip starts at which its media is preloaded
    * @param {number} [opts.driftTolerance=0.3] seconds of media/timeline drift tolerated while playing
+   * @param {boolean} [opts.audio=true] false = never create audio elements (offline rendering)
    * @param {boolean} [opts.webAudio=false] play `audio` clips through the Web Audio mixer (sample-accurate loops, in-points, pan)
    * @param {number} [opts.stallTimeout=8] seconds to wait for stalled media before giving up on it and playing on
    * @param {function} [opts.now] clock in ms (default performance.now)
@@ -26,7 +27,7 @@ export class CuePlayer {
    */
   constructor(container, timeline, opts = {}) {
     this.container = container;
-    this.opts = { lookahead: 3, driftTolerance: 0.3, stallTimeout: 8, webAudio: false, now: () => performance.now(), raf: globalThis.requestAnimationFrame?.bind(globalThis) ?? null, caf: globalThis.cancelAnimationFrame?.bind(globalThis), ...opts };
+    this.opts = { lookahead: 3, driftTolerance: 0.3, stallTimeout: 8, webAudio: false, audio: true, now: () => performance.now(), raf: globalThis.requestAnimationFrame?.bind(globalThis) ?? null, caf: globalThis.cancelAnimationFrame?.bind(globalThis), ...opts };
     this.doc = container.ownerDocument;
     this.listeners = {};
     this.entries = new Map();
@@ -91,6 +92,41 @@ export class CuePlayer {
     this._render(true);
     this.emit('seeked', { time: this.time });
     this.emit('timeupdate', { time: this.time });
+  }
+
+  /**
+   * Offline rendering: draw exactly the frame at time t and resolve once every visible media element has
+   * actually reached its position (videos seeked, images decoded). Audio is not played. Rejects if media
+   * does not become ready within `timeout` ms. Safe to call repeatedly with any times, in any order.
+   */
+  async renderAt(t, { timeout = 15000 } = {}) {
+    if (this.playing) this.pause();
+    this.opts.audio = false;
+    this.layout();
+    this.time = clamp(+t || 0, 0, this.duration); this.ended = false;
+    const deadline = Date.now() + timeout;
+    for (;;) {
+      this._render(true);
+      if (this._frameReady()) break;
+      if (Date.now() > deadline) throw new Error(`media was not ready at ${this.time}s`);
+      await new Promise(r => setTimeout(r, 8));
+    }
+    const frame = () => new Promise(r => (this.opts.raf ?? (f => setTimeout(f, 16)))(() => r()));
+    await frame(); await frame(); // let the browser paint
+  }
+
+  _frameReady() {
+    for (const layer of evaluate(this.timeline, this.time).layers) {
+      const e = this.entries.get(layer.id);
+      if (!e || e.failed || e.gaveUp || layer.type === 'audio') continue;
+      const m = e.media;
+      if (m) {
+        if (!(m.readyState >= 2) || m.seeking) return false;
+        const { position } = mediaPosition(layer.props, layer.localTime, m.duration);
+        if (Math.abs(m.currentTime - position) > 0.05) return false;
+      } else if (layer.type === 'image' && e.el.complete === false) return false;
+    }
+    return true;
   }
 
   setVolume(v) { this.volume = clamp(v, 0, 1); this._render(); }
@@ -172,7 +208,7 @@ export class CuePlayer {
       media = el;
     } else if (type === 'image') {
       el = d.createElement('img'); el.src = this._url(clip.source); el.draggable = false;
-      el.addEventListener?.('error', () => this.emit('mediaerror', { clip: clip.id, line: clip.line, source: clip.source, url: el.src }));
+      el.addEventListener?.('error', () => { entry.failed = true; this.emit('mediaerror', { clip: clip.id, line: clip.line, source: clip.source, url: el.src }); });
     } else {
       el = d.createElement('div');
       el.textContent = clip.text;
@@ -230,6 +266,7 @@ export class CuePlayer {
     this._waiting = false;
     const mixed = [];
     for (const layer of state.layers) {
+      if (layer.type === 'audio' && !this.opts.audio) continue;
       if (this.mixer && layer.type === 'audio') {
         const st = this.mixer.state(this.timeline.clips[this.order.get(layer.id)]);
         if (st !== 'failed') { // 'loading' holds the clock like buffering media; 'failed' falls through to an <audio> element
@@ -256,7 +293,7 @@ export class CuePlayer {
     // preload clips about to start
     for (const c of this.timeline.clips) {
       if (c.start > this.time + this.opts.lookahead) break;
-      if (c.start <= this.time || c.type === 'text') continue;
+      if (c.start <= this.time || c.type === 'text' || (c.type === 'audio' && !this.opts.audio)) continue;
       if (this.mixer && c.type === 'audio') { this.mixer.state(c); continue; } // starts decoding now
       if (!this.entries.has(c.id)) this.entries.set(c.id, this._create(c));
     }

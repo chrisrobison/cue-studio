@@ -91,6 +91,8 @@ export class CuePlayerElement extends HTMLElement {
   get controls() { return this.hasAttribute('controls'); } set controls(v) { this.toggleAttribute('controls', !!v); }
   get autoplay() { return this.hasAttribute('autoplay'); } set autoplay(v) { this.toggleAttribute('autoplay', !!v); }
   get loop() { return this.hasAttribute('loop'); } set loop(v) { this.toggleAttribute('loop', !!v); }
+  /** The underlying CuePlayer (renderer), or null before a timeline is loaded. Used by the offline renderer. */
+  get player() { return this._player; }
   get webaudio() { return this.hasAttribute('webaudio'); } set webaudio(v) { this.toggleAttribute('webaudio', !!v); }
   get muted() { return this.hasAttribute('muted'); } set muted(v) { this.toggleAttribute('muted', !!v); }
   get currentTime() { return this._player?.currentTime ?? 0; } set currentTime(t) { this.seek(t); }
