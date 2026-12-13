@@ -39,6 +39,8 @@ npm test                            # Node's built-in test runner
 |---|---|---|
 | `packages/core/` | parser, compiler, timeline normalizer, evaluator. `compileTimeline`, `evaluate` | nothing (no DOM) |
 | `packages/runtime/player.js` | the one renderer (`CuePlayer`) | `core/evaluator.js`, DOM |
+| `packages/runtime/layout.js` | where clips go (shared by the DOM player and the canvas painter) | nothing (pure) |
+| `packages/runtime/painter.js` | canvas painter: file renders and in-browser thumbnails | layout, evaluator, `CuePlayer` |
 | `packages/runtime/mixer.js` | opt-in Web Audio mixer for `audio` clips | `core/evaluator.js`, Web Audio |
 | `packages/runtime/cue-player.js` | `<cue-player>` web component around it | `player.js` (+ core parser only for `.cue` sources) |
 | `packages/export/` | HTML exporter: bundle, assets, zip | core |
@@ -142,12 +144,11 @@ readout, a grouped example menu (kiosk-style examples turn on `loop`), open/save
 (matched by file name), and Export HTML.
 
 * **Mixer** toggle: plays audio clips through the Web Audio mixer (sample-accurate loops and in-points, working `pan`). Remembered between visits.
-* **Thumbnail**: renders the frame at the playhead (or any time you type) to PNG/JPEG and offers it for download.
+* **Thumbnail**: saves the frame at the playhead (or any time you type) as PNG/JPEG. It renders in your browser on a canvas (no server needed); “Server” renders it in headless Chrome for pixel-exact output.
 * **Render…**: offline MP4/WebM with frame rate and quality choices, a progress bar, Cancel, an inline preview and a download link.
 
-Thumbnail and Render run on the machine that serves Studio (headless Chrome + ffmpeg), so they need `cue studio`; the buttons
-stay disabled with an explanatory tooltip otherwise. They resolve media relative to the script's folder on disk, so files added with
-“Add media” (which live only in the browser) are not available to them. The server listens on 127.0.0.1 and refuses folders outside its root; see `packages/studio/server.js` for the API.
+Render runs on the machine that serves Studio (headless Chrome + ffmpeg), so it needs `cue studio`; the button stays disabled with a tooltip otherwise (a browser-side render is planned). Server-side thumbnails and renders resolve media relative to the script's folder on disk, so files added with
+“Add media” (which live only in the browser) are not available to them; the in-browser thumbnail uses them. The server listens on 127.0.0.1 and refuses folders outside its root; see `packages/studio/server.js` for the API.
 
 ## Status
 

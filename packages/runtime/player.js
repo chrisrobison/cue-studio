@@ -94,8 +94,9 @@ export class CuePlayer {
    * Offline rendering: draw exactly the frame at time t and resolve once every visible media element has
    * actually reached its position (videos seeked, images decoded). Audio is not played. Rejects if media
    * does not become ready within `timeout` ms. Safe to call repeatedly with any times, in any order.
+   * `paint: false` skips waiting for the browser to paint (use it when drawing the frame yourself, e.g. from a hidden tab).
    */
-  async renderAt(t, { timeout = 15000 } = {}) {
+  async renderAt(t, { timeout = 15000, paint = true } = {}) {
     if (this.playing) this.pause();
     this.opts.audio = false;
     this.layout();
@@ -107,9 +108,13 @@ export class CuePlayer {
       if (Date.now() > deadline) throw new Error(`media was not ready at ${this.time}s`);
       await new Promise(r => setTimeout(r, 8));
     }
+    if (!paint) return; // caller draws from the media elements itself (canvas painter): no need to wait for the DOM to paint
     const frame = () => new Promise(r => (this.opts.raf ?? (f => setTimeout(f, 16)))(() => r()));
     await frame(); await frame(); // let the browser paint
   }
+
+  /** The <video>/<img> element showing a visible layer (by layer id), or null. Used by the canvas painter. */
+  mediaElement(layerId) { const e = this.entries.get(layerId); return e && e.mounted && e.clip.type !== 'text' && e.clip.type !== 'audio' ? e.el : null; }
 
   _frameReady() {
     for (const layer of evaluate(this.timeline, this.time).layers) {

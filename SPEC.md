@@ -224,6 +224,17 @@ a fixed-size stage scaled to its container (composition px stay meaningful). Beh
   `<script type="text/cue">`; or a compiled `<script type="application/cue-timeline+json">`; or `el.timeline = ir`.
 * Exported pages host the same `<cue-player>` element, so the three distribution paths share one renderer.
 
+## 6.0 Layout and the canvas painter (Implemented)
+
+`packages/runtime/layout.js` is the single description of where a clip goes: `boxSpec` (full-frame vs anchored box, in
+composition pixels), `textSpec` (font, weight, italic, outline or shadow, a width cap of 90% of the frame) and `wrapPlan`
+(greedy line breaking like CSS `pre-wrap`). The DOM player turns these into CSS; `packages/runtime/painter.js`
+(`CanvasPainter`) turns the same specs into canvas drawing, using the same `evaluate()` state and paint order.
+The painter is an **output path** for file renders and thumbnails (`renderStill(timeline, t)` returns an image Blob; a
+hidden `CuePlayer.renderAt` makes sure every video is really at time `t` first). Viewing in the browser and in exported HTML
+always uses the DOM player. `test/painter.test.mjs` renders the same scripts both ways in Chrome and requires near-identical pixels
+(a mean difference under 1 of 255, except sub-pixel glyph advance on soft-wrapped lines).
+
 ## 6.1 Web Audio mixer (Implemented, opt-in)
 
 `CuePlayer` option `webAudio: true` (`<cue-player webaudio>`, `cue build --webaudio`) plays `audio` clips through

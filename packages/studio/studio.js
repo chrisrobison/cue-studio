@@ -7,6 +7,7 @@ import { collectSources, assetPaths, rewriteSources, mimeOf } from '../export/as
 import { bundleRuntime } from '../export/bundle.js';
 import { buildHtml } from '../export/html.js';
 import { zip } from '../export/zip.js';
+import { renderStill as paintStill } from '../runtime/painter.js';
 
 const $ = s => document.querySelector(s);
 const editor = $('#editor');
@@ -288,8 +289,8 @@ async function detectServer() {
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return;
     caps = await res.json();
   } catch { return; }
-  $('#thumb').disabled = !caps.thumb; $('#render').disabled = !caps.render;
-  $('#thumb').title = caps.thumb ? 'Render the frame at the playhead to an image' : 'Thumbnails need Chrome (set CHROME_BIN)';
+  $('#render').disabled = !caps.render;
+  $('#thumb-engine option[value=server]').disabled = !caps.thumb;
   $('#render').title = caps.render ? 'Render the whole show to a video file' : `Render needs ${!caps.chrome ? 'Chrome (set CHROME_BIN)' : 'ffmpeg on the PATH'}`;
 }
 const noServer = () => msg('Thumbnails and render need the local server: run `node packages/bin/cue.js studio`', true);
@@ -306,16 +307,22 @@ async function captureThumb() {
   if (!compile()) { fail(box, 'Fix the script errors first.'); return; }
   btn.disabled = true; box.replaceChildren(Object.assign(document.createElement('span'), { className: 'hint', textContent: 'Rendering…' }));
   try {
-    const format = $('#thumb-format').value;
-    const res = await fetch(api('/api/thumb'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request({ at: +$('#thumb-at').value || 0, format })) });
-    if (!res.ok) throw new Error(await errorText(res));
+    const format = $('#thumb-format').value, at = Math.min(+$('#thumb-at').value || 0, timeline.composition.duration - 0.001);
+    let blob;
+    if ($('#thumb-engine').value === 'server' && caps?.thumb) {
+      const res = await fetch(api('/api/thumb'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request({ at, format })) });
+      if (!res.ok) throw new Error(await errorText(res));
+      blob = await res.blob();
+    } else {
+      blob = await paintStill(timeline, at, { type: `image/${format}`, baseUrl, assets: Object.keys(blobUrls).length ? blobUrls : undefined });
+    }
     if (thumbUrl) URL.revokeObjectURL(thumbUrl);
-    thumbUrl = showImage(box, await res.blob());
+    thumbUrl = showImage(box, blob);
     const a = $('#thumb-save'); a.href = thumbUrl; a.download = `${slug()}-${(+$('#thumb-at').value).toFixed(1)}s.${format === 'jpeg' ? 'jpg' : 'png'}`; a.hidden = false;
   } catch (e) { fail(box, e.message); $('#thumb-save').hidden = true; } finally { btn.disabled = false; }
 }
 $('#thumb').onclick = () => {
-  if (!caps) return noServer();
+  if (!timeline) return;
   $('#thumb-at').value = (+player.currentTime.toFixed(2)); $('#thumb-at').max = timeline?.composition.duration ?? '';
   $('#thumbdlg').showModal(); captureThumb();
 };
