@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cue: a DSL for media timelines</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23e7b958%27/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#11141a;--pane:#1a1f29;--edge:#313947;--fg:#e8edf5;--muted:#9da9b9;--accent:#e7b958}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;padding:32px}
+main{max-width:720px}h1{font-size:40px;letter-spacing:-1px;margin:0 0 10px}h1 span{color:var(--accent)}
+p{color:#c3ccd9}.lead{font-size:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:26px 0}
+a.card{display:block;background:var(--pane);border:1px solid var(--edge);border-radius:12px;padding:16px 18px;text-decoration:none;color:var(--fg)}
+a.card:hover{border-color:var(--accent)}a.card b{display:block;color:var(--accent);font-size:17px;margin-bottom:4px}a.card span{color:var(--muted);font-size:14px}
+pre{background:#0d1016;border:1px solid var(--edge);border-radius:10px;padding:14px 16px;overflow:auto;color:#c7e5d6;font-size:13px;line-height:1.55}
+small{color:var(--muted)}small a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1><span>◉</span> Cue</h1>
+  <p class="lead">A plain-text language for media timelines. Describe video, audio, images and text over time; play it in any browser, export it as one HTML file, or render it to a video. No build step, no dependencies.</p>
+<pre>at 1s
+  text "HELLO WORLD" on track title
+    position center  size 72  duration 5s
+    fade in 1s out 1s
+at 7s
+  video "scene2.mp4" on track background duration 13s crossfade 1s</pre>
+  <div class="cards">
+    <a class="card" href="examples/"><b>Examples</b><span>Twelve scripts with previews: signage, kiosks, slide decks, broadcast, social, music.</span></a>
+    <a class="card" href="packages/studio/"><b>Cue Studio</b><span>Edit on a visual timeline or in text, preview, export HTML, render video in your browser.</span></a>
+    <a class="card" href="https://github.com/chrisrobison/cue-studio"><b>Source &amp; docs</b><span>README, language spec and tests on GitHub.</span></a>
+  </div>
+  <small>Rendering to video in the browser needs a browser with WebCodecs (Chrome or Edge). Server-side render and thumbnails need <a href="https://github.com/chrisrobison/cue-studio#cue-studio"><code>cue studio</code></a> running locally.</small>
+</main>
+</body>
+</html>
