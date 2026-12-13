@@ -1,4 +1,5 @@
-// Cue Studio: source editor, compile, preview (<cue-player>), transport controls, timeline inspector, export.
+// Cue Studio: source editor, compile, preview (<cue-player>), transport controls, timeline inspector, export,
+// Web Audio mixer toggle, and (when served by `cue studio`) thumbnails and offline video render.
 // All timeline logic comes from Cue Core and all playback from the shared runtime; this file is UI only.
 import { parse, compileTimeline, evaluate } from '../core/index.js';
 import '../runtime/cue-player.js';
@@ -9,7 +10,7 @@ import { zip } from '../export/zip.js';
 
 const $ = s => document.querySelector(s);
 const editor = $('#editor');
-const EXAMPLES = ['first-cue.cue', 'titles-and-overlays.cue', 'media-controls.cue'];
+let EXAMPLES = [{ file: 'first-cue.cue', title: 'first-cue' }]; // replaced by examples/index.json when it loads
 const fmt = n => `${Math.floor(n / 60)}:${(n % 60).toFixed(1).padStart(4, '0')}`;
 const num = n => +n.toFixed(2);
 
@@ -177,20 +178,36 @@ function renderInspector() {
 // --- files ---------------------------------------------------------------------------------------------
 function setSource(text, base) { editor.value = text; baseUrl = base; compile(); }
 async function loadExample(name) {
+  const entry = EXAMPLES.find(e => e.file === name);
   try {
     const url = new URL(`../../examples/${name}`, import.meta.url);
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${res.status}`);
+    player.toggleAttribute('loop', !!entry?.loop); // kiosk-style examples run unattended
+    if (entry?.features?.includes('webaudio')) setMixer(true, { reload: false }); // `pan` is only audible through the mixer
     setSource(await res.text(), new URL('./', url).href);
+    $('#exdesc').hidden = !entry?.description; $('#exdesc').textContent = entry ? `${entry.description}${entry.loop ? ' (loops)' : ''}` : '';
   } catch (e) { msg(`Could not load example ${name}: ${e.message}${location.protocol === 'file:' ? ' (serve this folder over http, e.g. python3 -m http.server)' : ''}`, true); }
 }
-$('#examples').append(...EXAMPLES.map(n => Object.assign(document.createElement('option'), { value: n, textContent: n.replace('.cue', '') })));
+async function loadExampleList() {
+  try {
+    const res = await fetch(new URL('../../examples/index.json', import.meta.url));
+    if (res.ok) EXAMPLES = await res.json();
+  } catch { /* keep the built-in list */ }
+  const sel = $('#examples'), groups = new Map();
+  sel.replaceChildren();
+  for (const e of EXAMPLES) {
+    const cat = e.category ?? 'Examples';
+    if (!groups.has(cat)) { const g = document.createElement('optgroup'); g.label = cat; groups.set(cat, g); sel.append(g); }
+    groups.get(cat).append(Object.assign(document.createElement('option'), { value: e.file, textContent: e.title ?? e.file.replace('.cue', '') }));
+  }
+}
 $('#examples').onchange = e => loadExample(e.target.value);
 $('#compile').onclick = compile;
 editor.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); compile(); } });
 $('#open').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  baseUrl = location.href; setSource(await f.text(), location.href);
+  baseUrl = location.href; setSource(await f.text(), location.href); $('#exdesc').hidden = true;
   msg('Opened. Use “Add media” for local files the script references.');
 };
 $('#media').onchange = e => {
@@ -245,6 +262,127 @@ async function exportHtml(mode) {
 $('#export-single').onclick = () => exportHtml('single');
 $('#export-zip').onclick = () => exportHtml('zip');
 
+// --- Web Audio mixer toggle ------------------------------------------------------------------------------
+const mixerOk = !!(globalThis.AudioContext || globalThis.webkitAudioContext);
+function setMixer(on, { reload = true } = {}) {
+  on = on && mixerOk;
+  $('#mixer').checked = on;
+  if (player.hasAttribute('webaudio') === on) return;
+  player.toggleAttribute('webaudio', on);
+  try { localStorage.setItem('cue-studio-mixer', on ? '1' : '0'); } catch { /* storage blocked */ }
+  if (reload && timeline) { const was = player.paused; loadPlayer(); if (!was) player.addEventListener('ready', () => player.play(), { once: true }); }
+}
+$('#mixer').onchange = e => { setMixer(e.target.checked); msg(e.target.checked ? 'Web Audio mixer on: audio clips are sample-accurate and pan works' : 'Web Audio mixer off: audio uses <audio> elements'); };
+if (!mixerOk) { $('#mixerlabel').classList.add('na'); $('#mixer').disabled = true; $('#mixerlabel').title = 'Web Audio is not available in this browser'; }
+else { let saved = null; try { saved = localStorage.getItem('cue-studio-mixer'); } catch { /* ignore */ } if (saved === '1') setMixer(true, { reload: false }); }
+
+// --- thumbnails and render (need the `cue studio` server) ---------------------------------------------------
+const api = path => new URL(path, location.href);
+const mediaBase = () => new URL(baseUrl, location.href).pathname.replace(/[^/]*$/, '');
+const request = extra => ({ source: editor.value, base: mediaBase(), seed: /^\s*seed\s+daily/m.test(editor.value) ? undefined : 'studio', ...extra });
+let caps = null;
+async function detectServer() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  try {
+    const res = await fetch(api('/api/capabilities'));
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return;
+    caps = await res.json();
+  } catch { return; }
+  $('#thumb').disabled = !caps.thumb; $('#render').disabled = !caps.render;
+  $('#thumb').title = caps.thumb ? 'Render the frame at the playhead to an image' : 'Thumbnails need Chrome (set CHROME_BIN)';
+  $('#render').title = caps.render ? 'Render the whole show to a video file' : `Render needs ${!caps.chrome ? 'Chrome (set CHROME_BIN)' : 'ffmpeg on the PATH'}`;
+}
+const noServer = () => msg('Thumbnails and render need the local server: run `node packages/bin/cue.js studio`', true);
+async function errorText(res) { try { return (await res.json()).error ?? res.statusText; } catch { return res.statusText; } }
+function showImage(box, blob) {
+  const img = document.createElement('img'); img.alt = 'Thumbnail'; img.src = URL.createObjectURL(blob);
+  box.replaceChildren(img); return img.src;
+}
+const fail = (box, text) => { const d = document.createElement('div'); d.className = 'err'; d.textContent = text; box.replaceChildren(d); };
+
+let thumbUrl = null;
+async function captureThumb() {
+  const box = $('#thumb-result'), btn = $('#thumb-go');
+  if (!compile()) { fail(box, 'Fix the script errors first.'); return; }
+  btn.disabled = true; box.replaceChildren(Object.assign(document.createElement('span'), { className: 'hint', textContent: 'Rendering…' }));
+  try {
+    const format = $('#thumb-format').value;
+    const res = await fetch(api('/api/thumb'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request({ at: +$('#thumb-at').value || 0, format })) });
+    if (!res.ok) throw new Error(await errorText(res));
+    if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+    thumbUrl = showImage(box, await res.blob());
+    const a = $('#thumb-save'); a.href = thumbUrl; a.download = `${slug()}-${(+$('#thumb-at').value).toFixed(1)}s.${format === 'jpeg' ? 'jpg' : 'png'}`; a.hidden = false;
+  } catch (e) { fail(box, e.message); $('#thumb-save').hidden = true; } finally { btn.disabled = false; }
+}
+$('#thumb').onclick = () => {
+  if (!caps) return noServer();
+  $('#thumb-at').value = (+player.currentTime.toFixed(2)); $('#thumb-at').max = timeline?.composition.duration ?? '';
+  $('#thumbdlg').showModal(); captureThumb();
+};
+$('#thumb-go').onclick = captureThumb;
+
+let renderAbort = null, renderUrl = null;
+function renderEstimate() {
+  if (!timeline) return;
+  const fps = +$('#render-fps').value || 30, frames = Math.round(Math.min(timeline.composition.duration, timeline.composition.stopAt ?? Infinity) * fps);
+  $('#render-estimate').textContent = `${timeline.composition.width}×${timeline.composition.height} · ${frames} frames · roughly ${Math.max(1, Math.round(frames * 0.12 / 60 * 10) / 10)}–${Math.max(1, Math.round(frames * 0.3 / 60 * 10) / 10)} min on a typical laptop`;
+}
+$('#render').onclick = () => {
+  if (!caps) return noServer();
+  if (!compile()) return;
+  $('#render-fps').value = timeline.composition.fps; renderEstimate();
+  $('#render-result').replaceChildren(); $('#render-save').hidden = true; $('#render-bar').hidden = true;
+  $('#render-go').hidden = false; $('#render-cancel').hidden = true;
+  $('#renderdlg').showModal();
+};
+$('#render-fps').oninput = renderEstimate;
+$('#render-cancel').onclick = () => renderAbort?.abort();
+$('#renderdlg').addEventListener('cancel', e => { if (renderAbort) e.preventDefault(); }); // Esc must not hide a running render
+$('#render-close').onclick = () => renderAbort?.abort();
+$('#render-go').onclick = async () => {
+  const box = $('#render-result'), bar = $('#render-bar'), format = $('#render-format').value;
+  renderAbort = new AbortController();
+  for (const id of ['render-go', 'render-format', 'render-fps', 'render-quality', 'render-audio']) $('#' + id).disabled = true;
+  $('#render-cancel').hidden = false; $('#render-save').hidden = true; bar.hidden = false; bar.value = 0; box.replaceChildren();
+  const status = Object.assign(document.createElement('div'), { className: 'hint', textContent: 'Starting…' }); box.append(status);
+  try {
+    const res = await fetch(api('/api/render'), { method: 'POST', signal: renderAbort.signal, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request({ format, fps: +$('#render-fps').value || undefined, crf: +$('#render-quality').value, audio: $('#render-audio').checked })) });
+    if (!res.ok) throw new Error(await errorText(res));
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = '', done = null;
+    const handle = line => {
+      if (!line.trim()) return;
+      const m = JSON.parse(line);
+      if (m.type === 'progress') { bar.value = m.frame / m.frames; status.textContent = `Rendering frame ${m.frame} of ${m.frames} (${fmt(m.time)})`; }
+      else if (m.type === 'error') throw new Error(m.message);
+      else if (m.type === 'done') done = m;
+    };
+    for (;;) {
+      const { value, done: end } = await reader.read();
+      if (value) { buf += dec.decode(value, { stream: true }); const lines = buf.split('\n'); buf = lines.pop(); lines.forEach(handle); }
+      if (end) break;
+    }
+    handle(buf);
+    if (!done) throw new Error('The server ended the render without a result');
+    bar.value = 1;
+    const video = Object.assign(document.createElement('video'), { src: new URL(done.url, location.href).href, controls: true });
+    const info = Object.assign(document.createElement('div'), { className: 'hint', textContent: `${done.width}×${done.height} · ${done.frames} frames @ ${done.fps} fps · ${(done.size / 1048576).toFixed(1)} MB${done.audio ? ' · with audio' : ' · no audio'}${done.warnings.length ? ` · ${done.warnings.length} warning(s): ${done.warnings.join('; ')}` : ''}` });
+    box.replaceChildren(video, info);
+    const a = $('#render-save'); a.href = video.src; a.download = `${slug()}.${format}`; a.hidden = false;
+    msg('Render finished ✓');
+  } catch (e) {
+    bar.hidden = true;
+    fail(box, e.name === 'AbortError' ? 'Render cancelled.' : e.message);
+  } finally {
+    renderAbort = null; $('#render-cancel').hidden = true;
+    for (const id of ['render-go', 'render-format', 'render-fps', 'render-quality', 'render-audio']) $('#' + id).disabled = false;
+  }
+};
+
 // Test hook: lets browser tests drive Studio without synthesizing clicks.
 window.cueStudio = { player, compile, get timeline() { return timeline; } };
-loadExample(EXAMPLES[0]);
+window.cueStudio.setMixer = setMixer; Object.defineProperty(window.cueStudio, 'server', { get: () => caps });
+await loadExampleList();
+await loadExample(EXAMPLES[0].file);
+detectServer();

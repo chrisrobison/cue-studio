@@ -252,9 +252,17 @@ timeline at 48 kHz stereo using `clipLevels()` (gain evaluated every 10 ms and i
 (a warning for `audio` clips). Requires Chrome (`CHROME_BIN`) and ffmpeg (`FFMPEG_BIN`); a `stop` shortens the output.
 Memory: decoded audio is held as 32-bit float stereo (about 23 MB per minute per distinct file).
 
+## 7.2 Studio server (Implemented)
+
+`cue studio [--port N] [--root DIR] [--open]` serves the project folder and a local API (`packages/studio/server.js`):
+`GET /api/capabilities`, `POST /api/thumb {source, base, at, format}` → image, `POST /api/render {source, base, format, fps, crf, audio}`
+→ an NDJSON stream of `progress` / `done` / `error` records, and `GET /api/files/NAME` (Range supported) for the result. `base` is the URL
+folder the script's media paths are relative to and must stay inside the served root. One render runs at a time (others get 409);
+closing the connection cancels it. It binds to 127.0.0.1. Studio's Thumbnail and Render buttons use this API; without it they are disabled.
+
 ## 8. Proposed (not implemented)
 
 * Fade and crossfade curves beyond linear/equal-power; per-clip audio effects; `pan` for a video's soundtrack.
 * Text: alignment, background boxes, per-letter animation; shapes; `include`; `when`; interaction triggers.
 * GIF/image-sequence render targets, hardware-accelerated encoding, parallel frame rendering.
-* Studio UI for the Web Audio mixer, rendering and thumbnails (they are CLI/API only today).
+* Uploading browser-only media to the render server; render queues and multiple concurrent renders.

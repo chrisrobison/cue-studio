@@ -14,10 +14,14 @@ export const chromePath = () => CANDIDATES.find(p => existsSync(p));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.cue': 'text/plain', '.json': 'application/json',
   '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.webm': 'video/webm', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg' };
 
-/** Static file server with Range support (needed for video seeking). */
-export function serve(root) {
+/**
+ * Static file server with Range support (needed for video seeking).
+ * `handler(req, res)` may claim a request first (return true) so callers can add API routes.
+ */
+export function serve(root, { handler, host = '127.0.0.1', port = 0 } = {}) {
   const base = resolve(root);
-  const server = createServer((req, res) => {
+  const server = createServer(async (req, res) => {
+    if (handler) { try { if (await handler(req, res)) return; } catch (e) { if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain' }); res.end(String(e?.message ?? e)); return; } }
     const path = resolve(join(base, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
     if (!path.startsWith(base + sep) && path !== base) { res.writeHead(403).end(); return; }
     let st; try { st = statSync(path); if (st.isDirectory()) st = statSync(join(path, 'index.html')); } catch { res.writeHead(404).end(); return; }
@@ -32,7 +36,7 @@ export function serve(root) {
       createReadStream(file).pipe(res);
     }
   });
-  return new Promise(ok => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() })));
+  return new Promise(ok => server.listen(port, host, () => ok({ url: `http://${host}:${server.address().port}`, port: server.address().port, close: () => { server.close(); server.closeAllConnections?.(); } })));
 }
 
 export async function launch() {

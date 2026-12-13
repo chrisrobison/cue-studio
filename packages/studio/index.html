@@ -9,12 +9,15 @@
 </head>
 <body>
 <header>
-  <div class="brand"><span>◉</span> Cue Studio <small>MULTIMEDIA TIMELINE DSL · v0.2</small></div>
+  <div class="brand"><span>◉</span> Cue Studio <small>MULTIMEDIA TIMELINE DSL · v0.3</small></div>
   <div class="actions">
     <select id="examples" aria-label="Load example"></select>
     <label class="file" for="open">Open .cue</label><input id="open" type="file" accept=".cue,.txt">
     <label class="file" for="media" title="Local files referenced by the script, matched by file name">Add media <span id="mediacount"></span></label><input id="media" type="file" multiple accept="video/*,audio/*,image/*">
     <button id="save">Save .cue</button>
+    <label class="toggle" id="mixerlabel" title="Play audio clips through the Web Audio mixer: sample-accurate loops and in-points, and stereo pan"><input type="checkbox" id="mixer"> Mixer</label>
+    <button id="thumb" title="Render the frame at the playhead to an image (needs `cue studio`)" disabled>Thumbnail</button>
+    <button id="render" title="Render the whole show to a video file (needs `cue studio`)" disabled>Render…</button>
     <details class="menu"><summary>Export HTML ▾</summary><div><button id="export-single">Single HTML file<br><small>media embedded</small></button><button id="export-zip">HTML + assets (.zip)<br><small>video-friendly</small></button></div></details>
     <button class="primary" id="compile">Compile ↗</button>
   </div>
@@ -28,6 +31,7 @@
   </aside>
   <main>
     <div class="panelhead"><h2>Preview</h2><label id="showname"></label></div>
+    <div id="exdesc" class="exdesc" hidden></div>
     <div class="previewwrap"><div id="preview"></div></div>
     <div class="controls">
       <button id="play" class="primary" disabled>▶ Play</button>
@@ -41,6 +45,36 @@
     <div class="detail" id="detail"></div>
   </main>
 </div>
+<dialog id="thumbdlg">
+  <form method="dialog" class="dlg">
+    <h3>Thumbnail</h3>
+    <div class="row"><label>Time (s) <input type="number" id="thumb-at" min="0" step="0.1" value="0"></label>
+      <label>Format <select id="thumb-format"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>
+      <button type="button" id="thumb-go" class="primary">Capture</button></div>
+    <div class="result" id="thumb-result"><span class="hint">Renders with the same engine as the preview, in headless Chrome.</span></div>
+    <div class="row end"><a id="thumb-save" class="btn" hidden>Download</a><button value="close">Close</button></div>
+  </form>
+</dialog>
+<dialog id="renderdlg">
+  <form method="dialog" class="dlg">
+    <h3>Render video</h3>
+    <div class="row">
+      <label>Format <select id="render-format"><option value="mp4">MP4 (H.264 + AAC)</option><option value="webm">WebM (VP9 + Opus)</option></select></label>
+      <label>Frame rate <input type="number" id="render-fps" min="1" max="120" value="30"></label>
+      <label>Quality <select id="render-quality"><option value="28">Draft (small, fast)</option><option value="20" selected>Standard</option><option value="14">High</option></select></label>
+      <label class="check"><input type="checkbox" id="render-audio" checked> Audio</label>
+    </div>
+    <div class="hint" id="render-estimate"></div>
+    <progress id="render-bar" max="1" value="0" hidden></progress>
+    <div class="result" id="render-result"></div>
+    <div class="row end">
+      <button type="button" id="render-go" class="primary">Start render</button>
+      <button type="button" id="render-cancel" hidden>Cancel</button>
+      <a id="render-save" class="btn" hidden>Download</a>
+      <button value="close" id="render-close">Close</button>
+    </div>
+  </form>
+</dialog>
 <script type="module" src="./studio.js"></script>
 </body>
 </html>

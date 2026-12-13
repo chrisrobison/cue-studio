@@ -2,6 +2,7 @@
 // cue: command line for the Cue DSL.
 import { parseArgs } from 'node:util';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { compileTimeline, seconds } from '../core/index.js';
 import { buildPresentation } from '../export/build.js';
 import { renderVideo, renderStill } from '../render/render.js';
@@ -11,6 +12,7 @@ const USAGE = `Usage:
   cue compile FILE.cue            print the compiled timeline as JSON
   cue render FILE.cue -o OUT.mp4 [--fps N] [--crf N] [--no-audio]   offline video render (Chrome + ffmpeg)
   cue thumb FILE.cue [-t 5s] [-o frame.png]                          one frame as PNG/JPEG
+  cue studio [--port N] [--root DIR] [--open]   serve Cue Studio with render/thumbnail buttons enabled
 
 build output:
   -o out.html                 HTML + media copied to out_assets/
@@ -22,6 +24,8 @@ options:
   --controls=false  --autoplay  --loop  --muted    default attributes of the player
   --webaudio                  play audio clips through the Web Audio mixer
   --seed S                    pool-selection seed
+studio options:
+  --port N  --root DIR  --open   port (default 8080), folder to serve (default: this project), open a browser
 render/thumb options:
   -o OUT                      render: .mp4 .mov .m4v .webm (default FILE.mp4); thumb: .png .jpg (default FILE.png)
   --fps N  --crf N            frame rate (default: the script's fps) and encoder quality (lower = better)
@@ -33,11 +37,26 @@ const { values, positionals } = parseArgs({
   options: {
     o: { type: 'string', short: 'o' }, 'embed-assets': { type: 'boolean' }, 'assets-dir': { type: 'boolean' }, 'runtime-url': { type: 'string' },
     'allow-missing': { type: 'boolean' }, controls: { type: 'string' }, autoplay: { type: 'boolean' }, loop: { type: 'boolean' }, muted: { type: 'boolean' }, webaudio: { type: 'boolean' },
-    seed: { type: 'string' }, fps: { type: 'string' }, crf: { type: 'string' }, 'no-audio': { type: 'boolean' }, t: { type: 'string', short: 't' }, help: { type: 'boolean', short: 'h' },
+    seed: { type: 'string' }, fps: { type: 'string' }, crf: { type: 'string' }, 'no-audio': { type: 'boolean' }, t: { type: 'string', short: 't' }, port: { type: 'string' }, root: { type: 'string' }, open: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, input] = positionals;
 try {
+  if (cmd === 'studio' && !values.help) {
+    const { startStudio } = await import('../studio/server.js');
+    const port = values.port == null ? 8080 : Number(values.port);
+    if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('--port must be 0-65535');
+    const s = await startStudio({ root: values.root ?? fileURLToPath(new URL('../..', import.meta.url)), port });
+    const url = `${s.url}/packages/studio/`;
+    console.log(`Cue Studio: ${url}\n  serving ${s.root}\n  render and thumbnail buttons use Chrome + ffmpeg on this machine. Ctrl-C to stop.`);
+    if (values.open) {
+      const { spawn } = await import('node:child_process');
+      const [bin, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', url]] : ['xdg-open', [url]];
+      spawn(bin, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+    }
+    process.on('SIGINT', async () => { await s.close(); process.exit(0); });
+    await new Promise(() => {}); // run until interrupted
+  }
   if (values.help || !cmd || !input) { console.log(USAGE); process.exit(values.help ? 0 : 2); }
   if (cmd === 'compile') {
     console.log(JSON.stringify(compileTimeline(await readFile(input, 'utf8'), { seed: values.seed }), null, 2));

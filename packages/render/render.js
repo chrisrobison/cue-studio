@@ -3,6 +3,7 @@
 // and ffmpeg encodes both. Needs Chrome (CHROME_BIN) and ffmpeg (FFMPEG_BIN) on the machine.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { compileTimeline } from '../core/index.js';
@@ -44,13 +45,26 @@ async function openStage(input, { seed, allowMissing = false } = {}) {
   } catch (e) { await cleanup(); throw e; }
 }
 
+/**
+ * Run fn(inputPath) for either a .cue file (`input`) or in-memory `source` whose media paths resolve against `baseDir`
+ * (a short-lived temp file is written next to the media for the duration of the call; used by Studio's server).
+ */
+async function withInput({ input, source, baseDir }, fn) {
+  if (source == null) return fn(input);
+  if (!baseDir) throw new Error('rendering from source needs a baseDir');
+  const file = join(resolve(baseDir), `.cue-render-${randomBytes(4).toString('hex')}.cue`);
+  await writeFile(file, source);
+  try { return await fn(file); } finally { await rm(file, { force: true }); }
+}
+
 /** Seconds at which the composition effectively ends (a `stop` shortens it). */
 const endOf = tl => Math.min(tl.composition.duration, tl.composition.stopAt ?? Infinity);
 
 /** Render one frame at time `at` (seconds) to a PNG/JPEG file. Returns { output, time, width, height }. */
-export async function renderStill({ input, output, at = 0, format, seed, allowMissing = false }) {
+export async function renderStill({ input, source, baseDir, output, at = 0, format, seed, allowMissing = false }) {
   need();
-  const stage = await openStage(input, { seed, allowMissing });
+  return withInput({ input, source, baseDir }, async file => {
+  const stage = await openStage(file, { seed, allowMissing });
   try {
     const { duration, width, height } = stage.timeline.composition;
     if (at < 0 || at >= duration) throw new Error(`--at ${at}s is outside the composition (0..${duration}s)`);
@@ -58,6 +72,7 @@ export async function renderStill({ input, output, at = 0, format, seed, allowMi
     await writeFile(output, await stage.frame(at, fmt));
     return { output, time: at, width, height };
   } finally { await stage.close(); }
+  });
 }
 
 const ENCODERS = {
@@ -75,10 +90,16 @@ const ENCODERS = {
  * @param {number} [o.fps]  default: the script's `fps`
  * @param {number} [o.crf]  quality (lower = better)
  * @param {boolean} [o.audio=true]
+ * @param {string} [o.source]   OR: Cue source text, with `baseDir` as the folder its media paths are relative to
+ * @param {AbortSignal} [o.signal]  abort to cancel (rejects with an AbortError and removes the partial file)
  * @param {(p:{frame:number,frames:number,time:number})=>void} [o.onProgress]
  */
-export async function renderVideo({ input, output, fps, crf, audio = true, seed, allowMissing = false, onProgress }) {
+export async function renderVideo({ input, source, baseDir, output, fps, crf, audio = true, seed, allowMissing = false, onProgress, signal }) {
   need({ ffmpeg: true });
+  return withInput({ input, source, baseDir }, file => renderVideoFile({ input: file, output, fps, crf, audio, seed, allowMissing, onProgress, signal }));
+}
+
+async function renderVideoFile({ input, output, fps, crf, audio, seed, allowMissing, onProgress, signal }) {
   const enc = ENCODERS[extname(output).toLowerCase()];
   if (!enc) throw new Error(`unsupported output '${extname(output) || output}': use ${Object.keys(ENCODERS).join(', ')}`);
   const stage = await openStage(input, { seed, allowMissing });
@@ -105,12 +126,17 @@ export async function renderVideo({ input, output, fps, crf, audio = true, seed,
     ff.stdin.on('error', () => {}); // ffmpeg exiting early shows up as the `done` rejection
     try {
       for (let i = 0; i < frames; i++) {
+        if (signal?.aborted) throw Object.assign(new Error('render cancelled'), { name: 'AbortError' });
         const t = i / rate, png = await stage.frame(t, 'png');
         if (!ff.stdin.write(png)) await new Promise(r => ff.stdin.once('drain', r));
         onProgress?.({ frame: i + 1, frames, time: t });
       }
       ff.stdin.end();
-    } catch (e) { ff.kill(); throw e; }
+    } catch (e) {
+      ff.stdin.destroy(); ff.kill('SIGKILL'); // ffmpeg would otherwise wait for the rest of its input
+      await done.catch(() => {}); await rm(resolve(output), { force: true });
+      throw e;
+    }
     await done;
     return { output: resolve(output), frames, fps: rate, duration: end, width, height, audio: !!mix, warnings: [...warnings, ...tl.warnings.map(w => `line ${w.line}: ${w.message}`)] };
   } finally { await stage.close(); }
