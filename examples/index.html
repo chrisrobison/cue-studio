@@ -35,19 +35,31 @@ main{max-width:1200px;margin:0 auto;padding:0 24px 64px}
 .links a{color:var(--accent);text-decoration:none;font-weight:600;font-size:13.5px}.links a:hover{text-decoration:underline}.links a.quiet{color:var(--muted);font-weight:500}
 .empty{color:var(--muted);padding:40px 0}
 footer{max-width:1200px;margin:0 auto;padding:0 24px 48px;color:var(--muted);font-size:13px}footer a{color:var(--accent)}
+
+.card.open{grid-column:1/-1}
+.card.open .shot{display:none}
+.card .live{display:none;padding:0 16px 16px}
+.card.open .live{display:block}
+.card.open .body{padding-bottom:12px}
+.card .try{background:var(--accent);border:0;border-radius:7px;color:#16191e;font:inherit;font-weight:700;font-size:13.5px;padding:5px 12px;cursor:pointer}
+.card.open .try{display:none}
+.close{background:none;border:1px solid var(--edge);color:var(--muted);border-radius:7px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer;display:none;margin-left:auto}
+.card.open .close{display:inline-block}
+.bodyhead{display:flex;gap:10px;align-items:baseline}
+.live cue-playground{--radius:10px}
+.card.open .tags{margin-bottom:4px}
 </style>
 </head>
 <body>
 <header>
   <h1><span>◉</span> Cue examples</h1>
-  <p>Each one is a short plain-text script. Click a picture to play it here, open it in Studio to edit it on the timeline, or read the source.</p>
+  <p>Each one is a short plain-text script. Open one to edit its source and watch the composition change, try a suggested experiment, or send your version to Studio.</p>
   <div class="bar" id="filters"><input type="search" id="q" placeholder="Search examples…" aria-label="Search examples"></div>
 </header>
 <main><div class="grid" id="grid"></div><div class="empty" id="empty" hidden>No examples match.</div></main>
-<footer>Examples live in <code>examples/</code> and are listed in <code>examples/index.json</code>. Serve the project folder over http (for example <code>node packages/bin/cue.js studio --open</code>) so playback and Studio links work.</footer>
+<footer>Examples live in <code>examples/</code> and are described in <code>examples/index.json</code> (title, features, suggested experiments). Serve the project folder over http (for example <code>node packages/bin/cue.js studio --open</code>) so playback and Studio links work.</footer>
 <script type="module">
-import { compileTimeline } from '../packages/core/index.js';
-import '../packages/runtime/cue-player.js';
+import '../packages/playground/cue-playground.js';
 
 const el = (tag, attrs = {}, ...kids) => { const n = Object.assign(document.createElement(tag), attrs); n.append(...kids.filter(Boolean)); return n; };
 let list = [];
@@ -55,23 +67,44 @@ try { list = await (await fetch('./index.json')).json(); }
 catch { document.getElementById('empty').hidden = false; document.getElementById('empty').textContent = 'Could not load index.json. Serve this folder over http.'; }
 
 const cats = [...new Set(list.map(e => e.category ?? 'Examples'))];
-let active = 'All', query = '';
+let active = 'All', query = '', openName = null;
 const filters = document.getElementById('filters'), q = document.getElementById('q');
 const chips = ['All', ...cats].map(c => { const b = el('button', { className: 'chip', textContent: c, type: 'button' }); b.onclick = () => { active = c; draw(); }; return b; });
 filters.prepend(...chips);
 q.oninput = () => { query = q.value.trim().toLowerCase(); draw(); };
+const nameOf = e => e.file.replace(/\.cue$/, '');
 
-async function play(shot, e) {
-  try {
-    const src = await (await fetch(e.file)).text();
-    const player = document.createElement('cue-player');
-    player.setAttribute('controls', ''); player.setAttribute('autohide', ''); if (e.loop) player.setAttribute('loop', '');
-    if (e.features?.includes('webaudio')) player.setAttribute('webaudio', '');
-    player.baseUrl = new URL('./', location.href).href;
-    player.timeline = compileTimeline(src, { seed: 'gallery' });
-    shot.replaceChildren(player); shot.onclick = null; shot.style.cursor = 'default';
-    player.addEventListener('ready', () => player.play().catch(() => {}), { once: true });
-  } catch (err) { shot.append(el('span', { className: 'badge', textContent: `Could not play: ${err.message}` })); }
+// Only one playground exists at a time: opening a card removes the previous instance (and so its media elements).
+function setOpen(card, e, on) {
+  card.classList.toggle('open', on);
+  const live = card.querySelector('.live');
+  live.replaceChildren();
+  if (!on) return;
+  const pg = el('cue-playground', { id: nameOf(e) });
+  pg.setAttribute('src', e.file);
+  for (const a of ['editable', 'show-toolbar', 'show-timeline']) pg.setAttribute(a, '');
+  pg.setAttribute('autoplay', '');
+  if (e.loop) pg.setAttribute('loop', '');
+  if (e.actualSize) pg.setAttribute('actual-size', '');
+  if (e.features?.includes('webaudio')) pg.setAttribute('webaudio', '');
+  pg.experiments = e.experiments ?? [];
+  live.append(pg);
+}
+function open(name, { scroll = true, hash = true } = {}) {
+  const e = list.find(x => nameOf(x) === name); if (!e) return;
+  if (openName && openName !== name) { const old = document.querySelector(`.card[data-name="${openName}"]`); if (old) setOpen(old, list.find(x => nameOf(x) === openName), false); }
+  openName = name;
+  const card = document.querySelector(`.card[data-name="${name}"]`);
+  if (!card) return;
+  setOpen(card, e, true);
+  if (hash) history.replaceState(null, '', `#pg=${name}`);
+  if (scroll) card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+}
+function close(name) {
+  const card = document.querySelector(`.card[data-name="${name}"]`);
+  if (card) setOpen(card, list.find(x => nameOf(x) === name), false);
+  openName = null; history.replaceState(null, '', location.pathname + location.search);
+  card?.querySelector('.try')?.focus();
 }
 
 function draw() {
@@ -80,20 +113,30 @@ function draw() {
   const shown = list.filter(e => (active === 'All' || (e.category ?? 'Examples') === active) &&
     (!query || [e.title, e.description, e.category, e.file, ...(e.features ?? [])].join(' ').toLowerCase().includes(query)));
   for (const e of shown) {
-    const name = e.file.replace(/\.cue$/, '');
-    const shot = el('button', { className: 'shot', type: 'button', title: 'Play here', ariaLabel: `Play ${e.title}` },
+    const name = nameOf(e);
+    const shot = el('button', { className: 'shot', type: 'button', title: 'Open and edit', ariaLabel: `Open ${e.title}` },
       el('img', { src: `thumbs/${name}.jpg`, alt: `${e.title} preview`, loading: 'lazy' }),
       el('span', { className: 'play' }, el('i', { textContent: '▶' })), e.loop ? el('span', { className: 'badge', textContent: '↻ loops' }) : null);
-    shot.onclick = () => play(shot, e);
-    grid.append(el('article', { className: 'card' }, shot, el('div', { className: 'body' },
-      el('div', { className: 'cat', textContent: e.category ?? 'Examples' }), el('h2', { textContent: e.title }), el('p', { textContent: e.description }),
+    shot.onclick = () => open(name);
+    const tryBtn = el('button', { className: 'try', type: 'button', textContent: 'Try it', ariaLabel: `Try ${e.title}: edit and play` }); tryBtn.onclick = () => open(name);
+    const closeBtn = el('button', { className: 'close', type: 'button', textContent: 'Close' }); closeBtn.onclick = () => close(name);
+    const card = el('article', { className: 'card' }, shot, el('div', { className: 'body' },
+      el('div', { className: 'bodyhead' }, el('div', { className: 'cat', textContent: e.category ?? 'Examples' }), closeBtn), el('h2', { textContent: e.title }), el('p', { textContent: e.description }),
       el('div', { className: 'tags' }, ...(e.features ?? []).map(f => el('span', { textContent: f }))),
-      el('div', { className: 'links' }, el('a', { href: `../packages/studio/index.html?example=${encodeURIComponent(e.file)}`, textContent: 'Open in Studio' }), el('a', { className: 'quiet', href: e.file, textContent: 'View source' })))));
+      el('div', { className: 'links' }, tryBtn, el('a', { href: `../packages/studio/index.html?example=${encodeURIComponent(e.file)}`, textContent: 'Open in Studio' }), el('a', { className: 'quiet', href: e.file, textContent: 'View source' }))),
+      el('div', { className: 'live' }));
+    card.dataset.name = name;
+    grid.append(card);
+    if (name === openName) setOpen(card, e, true);
   }
   document.getElementById('empty').hidden = shown.length > 0 || !list.length;
-  if (!list.length) return;
 }
 draw();
+// Deep link: #pg=NAME (also the form <cue-playground> shares: #pg=NAME&cue=…) or #NAME
+{
+  const h = new URLSearchParams(location.hash.slice(1)), name = h.get('pg') ?? (/^[\w-]+$/.test(location.hash.slice(1)) ? location.hash.slice(1) : null);
+  if (name) open(name, { hash: false });
+}
 </script>
 </body>
 </html>

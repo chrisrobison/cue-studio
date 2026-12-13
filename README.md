@@ -59,6 +59,15 @@ timeline or in the text, then export HTML or render a video.
 | `editors/vscode/` | VS Code extension: syntax highlighting, snippets and `#` comment toggling for `.cue` files (see its README to install) | nothing |
 | `examples/` | twelve example scripts, their media and previews, and the gallery page (`index.html`) | core, runtime |
 
+## `<cue-playground>`
+
+Edit and play Cue in the page, with no install: [`packages/playground/`](packages/playground/README.md) is a custom element with a live-compiling editor, preview, compact timeline, guided experiments, sharing and "Open in Studio". The [landing page](https://chrisrobison.github.io/cue-studio/), the [examples gallery](examples/index.html) and the [language tour](docs/index.html) are all built from it.
+
+```html
+<script type="module" src="packages/playground/cue-playground.js"></script>
+<cue-playground src="examples/first-cue.cue" editable show-timeline show-toolbar></cue-playground>
+```
+
 ## `<cue-player>`
 
 ```html

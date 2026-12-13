@@ -1,5 +1,6 @@
 # Music video: timing in bars instead of seconds. At 96 bpm one bar is 2.5 s, so `4 bars` = 10 s, and changing
-# `bpm` re-times every lyric line and the beat pulse together. Video loops softly behind; the chorus is styled larger.
+# `bpm` re-times every lyric line and the beat pulse together. The soundtrack is a fixed recording: it is NOT retimed
+# (give the audio clip a `rate` yourself if you want it to follow). Video loops softly behind; the chorus is styled larger.
 show "Neon Tide (lyric video)"
 size 1920x1080
 fps 30

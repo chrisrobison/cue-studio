@@ -1,38 +1,587 @@
 [
-  { "file": "first-cue.cue", "title": "First cue", "category": "Basics", "thumbAt": 3, "loop": false,
-    "description": "The README example: background video, music, a title and a crossfade.",
-    "features": ["video", "audio", "crossfade", "fade automation"] },
-  { "file": "titles-and-overlays.cue", "title": "Titles and overlays", "category": "Basics", "thumbAt": 3, "loop": false,
-    "description": "Text, images, pools and relative timing, with no video needed.",
-    "features": ["text styling", "pools", "after NAME", "images"] },
-  { "file": "media-controls.cue", "title": "Media controls", "category": "Basics", "thumbAt": 3, "loop": false,
-    "description": "In-points, playback rate, pan and equal-power crossfades.",
-    "features": ["from", "rate", "pan", "curve equal-power"] },
-  { "file": "signage-menu-board.cue", "title": "Café menu board", "category": "Signage", "thumbAt": 5, "loop": true,
-    "description": "A menu board that rotates panels all day; today's special is picked by the date.",
-    "features": ["seed daily", "pools", "crossfade", "layer order"] },
-  { "file": "lobby-kiosk-loop.cue", "title": "Lobby kiosk loop", "category": "Kiosk", "thumbAt": 20, "loop": true,
-    "description": "An unattended looping screen: a 30 s cycle repeats with a different tip each time.",
-    "features": ["every", "seed per-airing", "pools", "loop"] },
-  { "file": "pitch-deck.cue", "title": "Pitch deck", "category": "Presentation", "thumbAt": 26, "loop": false,
-    "description": "An auto-advancing slide deck: slides chained with after, bullets timed relative to each slide.",
-    "features": ["after NAME", "at NAME.start + T", "text layout"] },
-  { "file": "news-lower-thirds.cue", "title": "News lower thirds", "category": "Broadcast", "thumbAt": 4, "loop": false,
-    "description": "Lower-third name cards, a LIVE bug and a headline ticker over video.",
-    "features": ["with NAME", "outline", "every", "pools", "video"] },
-  { "file": "launch-countdown.cue", "title": "Launch countdown", "category": "Event", "thumbAt": 7.3, "loop": false,
-    "description": "A ten-second countdown with beeps and a music bed that swells to liftoff.",
-    "features": ["audio cues", "fade automation", "text colour"] },
-  { "file": "vertical-social-ad.cue", "title": "Vertical social ad", "category": "Social", "thumbAt": 6, "loop": false,
-    "description": "A 9:16 promo: card to video crossfades, an in-point, a slow-motion tail and a CTA.",
-    "features": ["size 1080x1920", "from", "rate", "crossfade"] },
-  { "file": "lyric-video.cue", "title": "Lyric video", "category": "Music", "thumbAt": 11, "loop": false,
-    "description": "Lyrics timed in bars at 96 bpm with a beat pulse; change bpm and everything re-times.",
-    "features": ["bpm", "bars", "every 1 bar", "styled text"] },
-  { "file": "photo-slideshow.cue", "title": "Photo slideshow", "category": "Slideshow", "thumbAt": 8, "loop": false,
-    "description": "Five photos dissolve into each other with captions and an equal-power music fade.",
-    "features": ["crossfade", "captions", "curve equal-power"] },
-  { "file": "audio-ducking-mix.cue", "title": "Audio ducking and pan", "category": "Audio", "thumbAt": 6, "loop": false,
-    "description": "Music ducked under a voice, ping-pong pan, and an equal-power music crossfade. Use the Web Audio mixer.",
-    "features": ["fade automation", "pan", "from", "curve equal-power", "webaudio"] }
+ {
+  "file": "first-cue.cue",
+  "title": "First cue",
+  "category": "Basics",
+  "thumbAt": 3,
+  "loop": false,
+  "description": "The README example: background video, music, a title and a crossfade.",
+  "features": [
+   "video",
+   "audio",
+   "crossfade",
+   "fade automation"
+  ],
+  "experiments": [
+   {
+    "label": "New title + slower crossfade",
+    "hint": "The title is just a string. The crossfade at 7 s now takes 2 s, so scene 2 melts in over 7–9 s (the first clip has no duration: it stays until the next one has faded in).",
+    "edits": [
+     {
+      "find": "\"HELLO WORLD\"",
+      "replace": "\"HELLO, CUE\""
+     },
+     {
+      "find": "crossfade 1s",
+      "replace": "crossfade 2s"
+     }
+    ],
+    "seek": 6.5
+   }
+  ]
+ },
+ {
+  "file": "titles-and-overlays.cue",
+  "title": "Titles and overlays",
+  "category": "Basics",
+  "thumbAt": 3,
+  "loop": false,
+  "description": "Text, images, pools and relative timing, with no video needed.",
+  "features": [
+   "text styling",
+   "pools",
+   "after NAME",
+   "images"
+  ],
+  "experiments": [
+   {
+    "label": "Make the headline last 8 s",
+    "hint": "The tagline is declared `after headline`, so it starts when the headline ends: 3 s later than before. Nothing else was edited.",
+    "edits": [
+     {
+      "find": "size 140\n    position center\n    color \"#f1d9aa\"\n    duration 5s",
+      "replace": "size 140\n    position center\n    color \"#f1d9aa\"\n    duration 8s"
+     }
+    ],
+    "seek": 8
+   }
+  ]
+ },
+ {
+  "file": "media-controls.cue",
+  "title": "Media controls",
+  "category": "Basics",
+  "thumbAt": 3,
+  "loop": false,
+  "description": "In-points, playback rate, pan and equal-power crossfades.",
+  "features": [
+   "from",
+   "rate",
+   "pan",
+   "curve equal-power"
+  ],
+  "experiments": [
+   {
+    "label": "Double speed instead of half",
+    "hint": "`rate` changes how fast the clip plays. The second video now runs at 2x for its 8 s slot.",
+    "edits": [
+     {
+      "find": "rate 0.5 duration 8s",
+      "replace": "rate 2 duration 8s"
+     },
+     {
+      "find": "\"rate 0.5 (half speed)\"",
+      "replace": "\"rate 2 (double speed)\""
+     }
+    ],
+    "seek": 8
+   },
+   {
+    "label": "Start the first video later",
+    "hint": "`from` is the in-point: the first clip now starts 4 s into the file instead of 1 s.",
+    "edits": [
+     {
+      "find": "from 1s duration 6s",
+      "replace": "from 4s duration 6s"
+     },
+     {
+      "find": "\"from 1s\"",
+      "replace": "\"from 4s\""
+     }
+    ],
+    "seek": 1.5
+   }
+  ]
+ },
+ {
+  "file": "signage-menu-board.cue",
+  "title": "Café menu board",
+  "category": "Signage",
+  "thumbAt": 5,
+  "loop": true,
+  "description": "A menu board that rotates panels all day; today's special is picked by the date.",
+  "features": [
+   "seed daily",
+   "pools",
+   "crossfade",
+   "layer order"
+  ],
+  "experiments": [
+   {
+    "label": "Add a daily special",
+    "hint": "The special is chosen from the pool by the date. Adding an item changes the pool size, so the pick can change. Jump to 45 s to see it.",
+    "edits": [
+     {
+      "find": "  \"Oat latte + cardamom bun\\n$7.25\"",
+      "replace": "  \"Oat latte + cardamom bun\\n$7.25\"\n  \"Matcha latte + pistachio financier\\n$8.00\""
+     }
+    ],
+    "seek": 45
+   }
+  ]
+ },
+ {
+  "file": "lobby-kiosk-loop.cue",
+  "title": "Lobby kiosk loop",
+  "category": "Kiosk",
+  "thumbAt": 20,
+  "loop": true,
+  "description": "An unattended looping screen: a 30 s cycle repeats with a different tip each time.",
+  "features": [
+   "every",
+   "seed per-airing",
+   "pools",
+   "loop"
+  ],
+  "experiments": [
+   {
+    "label": "Add another tip",
+    "hint": "Each cycle draws a tip from the pool with a different pick; a longer pool means more variety before a repeat.",
+    "edits": [
+     {
+      "find": "  \"Fire assembly point is in the car park behind the building.\"",
+      "replace": "  \"Fire assembly point is in the car park behind the building.\"\n  \"Bicycle racks are on level B1, next to the lifts.\""
+     }
+    ],
+    "seek": 20
+   },
+   {
+    "label": "Faster 20 s cycle",
+    "hint": "`every 20s` repeats the whole cycle sooner; the second card moves to 10 s and each card is shorter, so it still fits.",
+    "edits": [
+     {
+      "find": "\nevery 30s\n",
+      "replace": "\nevery 20s\n"
+     },
+     {
+      "find": "  at 15s\n",
+      "replace": "  at 10s\n"
+     },
+     {
+      "find": "duration 13s",
+      "replace": "duration 8s",
+      "all": true
+     }
+    ],
+    "seek": 12
+   }
+  ]
+ },
+ {
+  "file": "pitch-deck.cue",
+  "title": "Pitch deck",
+  "category": "Presentation",
+  "thumbAt": 26,
+  "loop": false,
+  "description": "An auto-advancing slide deck: slides chained with after, bullets timed relative to each slide.",
+  "features": [
+   "after NAME",
+   "at NAME.start + T",
+   "text layout"
+  ],
+  "experiments": [
+   {
+    "label": "Extend the opening slide to 12 s",
+    "hint": "Slides are chained with `after`, so slides 2 to 5 and their bullets all start 4 s later. The composition `duration` is declared, so it grows by 4 s too.",
+    "edits": [
+     {
+      "find": "duration 8s",
+      "replace": "duration 12s",
+      "all": true
+     },
+     {
+      "find": "duration 66s",
+      "replace": "duration 70s"
+     }
+    ],
+    "seek": 13
+   }
+  ]
+ },
+ {
+  "file": "news-lower-thirds.cue",
+  "title": "News lower thirds",
+  "category": "Broadcast",
+  "thumbAt": 4,
+  "loop": false,
+  "description": "Lower-third name cards, a LIVE bug and a headline ticker over video.",
+  "features": [
+   "with NAME",
+   "outline",
+   "every",
+   "pools",
+   "video"
+  ],
+  "experiments": [
+   {
+    "label": "Move the second name card to 12 s",
+    "hint": "The role line is declared `with lt2`, so it moves along with the name. Only one number changed.",
+    "edits": [
+     {
+      "find": "at 10s\n  text \"Dr. Ilan Peretz\"",
+      "replace": "at 12s\n  text \"Dr. Ilan Peretz\""
+     }
+    ],
+    "seek": 13
+   }
+  ]
+ },
+ {
+  "file": "launch-countdown.cue",
+  "title": "Launch countdown",
+  "category": "Event",
+  "thumbAt": 7.3,
+  "loop": false,
+  "description": "A ten-second countdown with beeps and a music bed that swells to liftoff.",
+  "features": [
+   "audio cues",
+   "fade automation",
+   "text colour"
+  ],
+  "experiments": [
+   {
+    "label": "Bigger numbers",
+    "hint": "Every number is its own `text` line; `all` replaces the size on each of them.",
+    "edits": [
+     {
+      "find": "size 320",
+      "replace": "size 420",
+      "all": true
+     }
+    ],
+    "seek": 3
+   },
+   {
+    "label": "Swell the music sooner",
+    "hint": "The bed now rises to full volume in 4 s instead of 10 s.",
+    "edits": [
+     {
+      "find": "fade music to 0.9 over 10s",
+      "replace": "fade music to 1 over 4s"
+     }
+    ],
+    "seek": 4
+   }
+  ]
+ },
+ {
+  "file": "vertical-social-ad.cue",
+  "title": "Vertical social ad",
+  "category": "Social",
+  "thumbAt": 6,
+  "loop": false,
+  "description": "A 9:16 promo: card to video crossfades, an in-point, a slow-motion tail and a CTA.",
+  "features": [
+   "size 1080x1920",
+   "from",
+   "rate",
+   "crossfade"
+  ],
+  "experiments": [
+   {
+    "label": "Square cut (1:1)",
+    "hint": "`size` changed and the three big text sizes were reduced by hand: re-cutting for another shape is a layout decision, not just a resize.",
+    "edits": [
+     {
+      "find": "size 1080x1920",
+      "replace": "size 1080x1080"
+     },
+     {
+      "find": "size 190",
+      "replace": "size 140"
+     },
+     {
+      "find": "size 96",
+      "replace": "size 76"
+     },
+     {
+      "find": "size 90",
+      "replace": "size 72"
+     }
+    ],
+    "seek": 11.5
+   },
+   {
+    "label": "New message",
+    "hint": "Messaging is plain text in the source.",
+    "edits": [
+     {
+      "find": "\"Made to move\"",
+      "replace": "\"Made for the sun\""
+     },
+     {
+      "find": "\"Shop now  →\"",
+      "replace": "\"Book a table  →\""
+     }
+    ],
+    "seek": 7
+   },
+   {
+    "label": "Cut to the second shot earlier",
+    "hint": "The second video now starts at 8 s, so the first shot is shorter.",
+    "edits": [
+     {
+      "find": "at 10s\n  video \"media/scene2.mp4\"",
+      "replace": "at 8s\n  video \"media/scene2.mp4\""
+     }
+    ],
+    "seek": 8.5
+   }
+  ]
+ },
+ {
+  "file": "lyric-video.cue",
+  "title": "Lyric video",
+  "category": "Music",
+  "thumbAt": 11,
+  "loop": false,
+  "description": "Lyrics timed in bars at 96 bpm with a beat pulse; change bpm and everything re-times.",
+  "features": [
+   "bpm",
+   "bars",
+   "every 1 bar",
+   "styled text"
+  ],
+  "experiments": [
+   {
+    "label": "Tempo 120 bpm",
+    "hint": "Lyrics and beat pulse are timed in bars, so they re-time (a bar is now 2 s) and the video gets shorter. The soundtrack file is a fixed recording and is NOT re-timed.",
+    "edits": [
+     {
+      "find": "bpm 96",
+      "replace": "bpm 120"
+     }
+    ],
+    "seek": 2
+   },
+   {
+    "label": "120 bpm and speed the track up too",
+    "hint": "Same tempo change, plus `rate 1.25` on the music (120/96) written by hand. This assumes the track is at 96 bpm, and changes its pitch with the mixer.",
+    "edits": [
+     {
+      "find": "bpm 96",
+      "replace": "bpm 120"
+     },
+     {
+      "find": "volume 0.9",
+      "replace": "volume 0.9 rate 1.25"
+     }
+    ],
+    "seek": 2
+   }
+  ]
+ },
+ {
+  "file": "photo-slideshow.cue",
+  "title": "Photo slideshow",
+  "category": "Slideshow",
+  "thumbAt": 8,
+  "loop": false,
+  "description": "Five photos dissolve into each other with captions and an equal-power music fade.",
+  "features": [
+   "crossfade",
+   "captions",
+   "curve equal-power"
+  ],
+  "experiments": [
+   {
+    "label": "3 s dissolves",
+    "hint": "Photos have no duration, so each stays until the next has dissolved in. One word changed per photo.",
+    "edits": [
+     {
+      "find": "crossfade 1.5s",
+      "replace": "crossfade 3s",
+      "all": true
+     }
+    ],
+    "seek": 5.5
+   }
+  ]
+ },
+ {
+  "file": "audio-ducking-mix.cue",
+  "title": "Audio ducking and pan",
+  "category": "Audio",
+  "thumbAt": 6,
+  "loop": false,
+  "description": "Music ducked under a voice, ping-pong pan, and an equal-power music crossfade. Use the Web Audio mixer.",
+  "features": [
+   "fade automation",
+   "pan",
+   "from",
+   "curve equal-power",
+   "webaudio"
+  ],
+  "experiments": [
+   {
+    "label": "Duck the music harder",
+    "hint": "The bed now drops to 5% instead of 20% when the voice enters. Use the mixer (headphones) to hear pan.",
+    "edits": [
+     {
+      "find": "to 0.2 over 800ms",
+      "replace": "to 0.05 over 800ms"
+     },
+     {
+      "find": "(music ducked to 20%)",
+      "replace": "(music ducked to 5%)"
+     }
+    ],
+    "seek": 4
+   }
+  ]
+ },
+ {
+  "file": "cue-in-18-seconds.cue",
+  "title": "Cue in 18 seconds",
+  "category": "Showcase",
+  "thumbAt": 6,
+  "loop": true,
+  "webaudio": false,
+  "description": "The flagship: Cue explained in Cue. Video and image layers, animated type, ticks pinned to the words, four beats chained with after.",
+  "features": [
+   "after NAME",
+   "with NAME + T",
+   "multiple tracks",
+   "video + image",
+   "audio cues"
+  ],
+  "experiments": [
+   {
+    "label": "Make beat 2 longer",
+    "hint": "Beats are chained with `after`, so beats 3 and 4 and their ticks start later. The composition duration is declared, so it grows too.",
+    "edits": [
+     {
+      "find": "duration 3.5s fade in 400ms out 400ms\nwith b2 + 1.2s",
+      "replace": "duration 5.5s fade in 400ms out 400ms\nwith b2 + 1.2s"
+     },
+     {
+      "find": "duration 18s",
+      "replace": "duration 20s",
+      "all": true
+     }
+    ],
+    "seek": 9
+   },
+   {
+    "label": "Portrait (9:16)",
+    "hint": "A different layout, written out: the size changes and the headline type is reduced by hand. The media still fills the frame with `fit cover`.",
+    "edits": [
+     {
+      "find": "size 1280x720",
+      "replace": "size 720x1280"
+     },
+     {
+      "find": "size 84 weight",
+      "replace": "size 56 weight",
+      "all": true
+     },
+     {
+      "find": "size 110",
+      "replace": "size 84",
+      "all": true
+     },
+     {
+      "find": "size 100",
+      "replace": "size 78",
+      "all": true
+     }
+    ],
+    "seek": 2
+   },
+   {
+    "label": "Square (1:1)",
+    "hint": "Square: smaller frame, type reduced slightly.",
+    "edits": [
+     {
+      "find": "size 1280x720",
+      "replace": "size 1080x1080"
+     },
+     {
+      "find": "size 110",
+      "replace": "size 96",
+      "all": true
+     },
+     {
+      "find": "size 100",
+      "replace": "size 86",
+      "all": true
+     }
+    ],
+    "seek": 2
+   },
+   {
+    "label": "Warm palette",
+    "hint": "Colors are just strings in the text lines.",
+    "edits": [
+     {
+      "find": "#7fc4f2",
+      "replace": "#f58a71",
+      "all": true
+     }
+    ],
+    "seek": 9
+   }
+  ]
+ },
+ {
+  "file": "rich-media-300x250.cue",
+  "title": "300×250 banner",
+  "category": "Advertising",
+  "thumbAt": 5,
+  "loop": true,
+  "actualSize": true,
+  "description": "A classic 300×250 rich-media banner as a live composition, not a prerendered video. Embed it in any page.",
+  "features": [
+   "size 300x250",
+   "after NAME",
+   "with NAME + T",
+   "loop"
+  ],
+  "experiments": [
+   {
+    "label": "Longer first frame",
+    "hint": "Frame 2 and 3 are declared `after` the previous one, so they start 2 s later. Banner duration grows by 2 s.",
+    "edits": [
+     {
+      "find": "duration 2.6s fade in 300ms out 300ms\nafter f1",
+      "replace": "duration 4.6s fade in 300ms out 300ms\nafter f1"
+     },
+     {
+      "find": "duration 9s",
+      "replace": "duration 11s"
+     },
+     {
+      "find": "duration 9s",
+      "replace": "duration 11s"
+     }
+    ],
+    "seek": 5
+   },
+   {
+    "label": "New copy",
+    "hint": "",
+    "edits": [
+     {
+      "find": "\"Fresh roast.\"",
+      "replace": "\"Cold brew.\""
+     },
+     {
+      "find": "\"TRY US TODAY  ›\"",
+      "replace": "\"ORDER NOW  ›\""
+     }
+    ],
+    "seek": 1
+   }
+  ]
+ }
 ]

@@ -24,7 +24,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html _site/
-          cp -r examples packages assets _site/
+          cp -r examples packages assets docs _site/
           rm -f _site/examples/.cue-render-*.cue
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **`<cue-playground>`** (`packages/playground/`): an embeddable editor + live preview + compact timeline as one dependency-free custom element. Debounced live compile that keeps the last good preview, `Line N, column M` diagnostics, syntax highlighting, line numbers, auto-indent, undo/redo, highlight of the lines on screen, seekable timeline with transition ramps, play/restart/scrub/mute/loop/fullscreen, Reset / Copy / Download / Share / **Open in Studio** (the edited source travels, via same-origin `localStorage` or a `#cue=` link fragment), guided experiments that edit the source text, lazy start and full cleanup. Link-supplied source cannot load external media until allowed. Standalone classic-script build: `node packages/playground/build.mjs` -> `dist/cue-playground.js`. API reference in `packages/playground/README.md`.
+- Landing page: the hero is now a live, editable playground; new "Cue in eighteen seconds" flagship (`examples/cue-in-18-seconds.cue`, with portrait and square variants as explicit source edits).
+- Example media is now real: the generated gradient images and the colour-bar test video are replaced by Unsplash photos and two CC0 time-lapse clips (`examples/media/CREDITS.md`).
+- Examples gallery is interactive: open any example to edit it, run its suggested experiments (new `experiments` field in `examples/index.json`) and send your version to Studio. Added a live 300x250 banner (`rich-media-300x250.cue`).
+- New language tour `docs/` with editable demos for timing, relative timing, names, tracks, transitions, pools, repetition, musical time and audio automation.
+- Examples reworked so their experiments work: the slideshow's photos now live until the next one has dissolved in (change `crossfade` in one place); first-cue's first clip has no fixed length; the lyric video states plainly that a `bpm` change does not re-time its soundtrack.
+- Studio opens a composition handed over by the playground (`#handoff` or `#cue=`).
 - `GUIDE.md`: a guide to the language for content creators, with a one-page cheat sheet and a common-mistakes section; linked from the README and the landing page.
 - Syntax highlighting in Studio's source editor (tabs are flagged), and a VS Code extension in `editors/vscode/` (grammar, snippets, comment toggling).
 

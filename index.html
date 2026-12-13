@@ -29,24 +29,20 @@ a:hover{text-decoration-color:var(--ink)}
 
 /* hero */
 .hero{padding:44px 0 28px}
-h1{font-size:clamp(40px,6.4vw,84px);line-height:1.02;letter-spacing:-.035em;font-weight:600;margin:0 0 22px;max-width:15ch}
+h1{font-size:clamp(40px,6.4vw,84px);line-height:1.02;letter-spacing:-.035em;font-weight:600;margin:0 0 22px;max-width:20ch}
 .lede{font-size:clamp(19px,2vw,23px);max-width:34em;text-wrap:pretty;color:#27323d;margin:0 0 28px}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:46px}
 .btn{display:inline-block;padding:11px 22px;border-radius:3px;border:2px solid var(--ink);font:600 17px/1.2 var(--serif);text-decoration:none;background:transparent;color:var(--ink);cursor:pointer}
 .btn.fill{background:var(--ink);color:var(--paper)}
 .btn:hover{background:var(--amber);border-color:var(--ink);color:var(--ink)}
 
-/* the demo: script and player side by side */
-.demo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0;align-items:stretch;background:var(--code);border-radius:4px;overflow:hidden}
-.script{margin:0;padding:22px 0;font:13.5px/1.75 var(--mono);color:#aebccb;overflow:auto;counter-reset:ln}
-.script .ln{display:block;padding:0 22px 0 16px;border-left:3px solid transparent;white-space:pre;transition:background-color .25s,border-color .25s}
-.script .ln::before{counter-increment:ln;content:counter(ln);display:inline-block;width:2.2em;margin-right:12px;text-align:right;color:#56677a}
-.script .ln.on{background:rgba(231,185,88,.16);border-left-color:var(--amber);color:#f3f6f9}
-.script .k{color:#8fb7d9}.script .s{color:#ecd9a4}.script .t{color:#86d1be}.script .c{color:#6a7b8d}
-.stage{background:var(--code);display:flex;align-items:center;padding:22px 22px 22px 6px}
-.stage cue-player{border-radius:3px;overflow:hidden}
-.stage cue-player{width:100%}
+/* the playground */
+.pgwrap{margin-top:6px}
+cue-playground{--radius:6px}
 .demo-note{margin:14px 0 0;color:var(--slate);font-size:16px}
+.demo-note kbd{font:.85em var(--mono);border:1px solid var(--rule);border-radius:3px;padding:0 4px;background:#f4f5f7}
+.flag{margin-top:26px}
+.variants{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px;font-size:16px;color:var(--slate)}
 
 /* sections */
 section{padding:84px 0 0}
@@ -83,12 +79,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-betw
 footer nav{display:flex;gap:22px;flex-wrap:wrap}
 
 @media(max-width:900px){
-  .demo{grid-template-columns:1fr}.stage{order:-1;padding:14px}.script{max-height:340px}
   .split{grid-template-columns:1fr;gap:28px}.ex{grid-template-columns:repeat(2,minmax(0,1fr))}.out{grid-template-columns:1fr;gap:22px}
   section{padding-top:64px}
 }
 @media(max-width:520px){.top nav{gap:16px;font-size:16px}.wrap{padding:0 18px}body{font-size:18px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.script .ln{transition:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -97,6 +92,7 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
     <a class="mark" href="./"><i></i>Cue</a>
     <nav aria-label="Main">
       <a href="examples/">Examples</a>
+      <a href="docs/">Tour</a>
       <a href="https://github.com/chrisrobison/cue-studio/blob/main/GUIDE.md">Guide</a>
       <a href="packages/studio/">Studio</a>
       <a href="https://github.com/chrisrobison/cue-studio">GitHub</a>
@@ -106,47 +102,50 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
 
   <main>
     <div class="hero">
-      <h1>Write the timeline. Watch it play.</h1>
-      <p class="lede">Cue is a plain-text language for video, audio, images and text over time. Describe a show in a few lines, then play it on any web page with one script tag.</p>
-      <div class="actions">
-        <a class="btn fill" href="packages/studio/">Open Studio</a>
-        <a class="btn" href="examples/">Browse the examples</a>
-      </div>
+      <h1>Multimedia as code.</h1>
+      <p class="lede">Write a composition. Watch it play. Change the source. See what happens.</p>
+      <div class="pgwrap">
+        <cue-playground id="hero" hash editable show-toolbar show-timeline autoplay muted loop layout="auto">
+          <script type="text/cue">
+            show "Hello Cue"
+            size 1280x720
+            duration 10s
 
-      <div class="demo" id="demo">
-        <pre class="script" id="script" aria-label="The Cue script that is playing"></pre>
-        <div class="stage">
-          <cue-player id="player" controls autohide muted loop>
-            <script type="text/cue">
-              show "Cue"
-              size 1280x720
-              duration 12s
+            at 0s
+              image "examples/media/bg-launch.jpg" on track background fit cover
+              audio "examples/media/music.mp3" on track music volume 0.4 fade in 1s
 
-              at 0s
-                image "examples/media/bg-deck.jpg"
-                  fit cover
-                  duration 12s
-              at 1s
-                text "Write it as text." as one
-                  size 60
-                  duration 3s
-                  fade in 600ms out 600ms
-              after one
-                text "Cue plays it." as two
-                  size 60
-                  duration 3s
-                  fade in 600ms out 600ms
-              after two
-                text "Edit it on a timeline." as three
-                  size 60
-                  duration 3s
-                  fade in 600ms out 600ms
-            </script>
-          </cue-player>
-        </div>
+            at 0.5s
+              text "Multimedia as code." as title
+                size 84
+                color "#ffffff"
+                duration 4s
+                fade in 600ms out 600ms
+
+            after title
+              text "Write it. Play it. Ship it." as tagline
+                size 56
+                color "#e7b958"
+                duration 4s
+                fade in 600ms out 600ms
+          </script>
+        </cue-playground>
       </div>
-      <p class="demo-note">The player on the right is a <code>&lt;cue-player&gt;</code> reading the script on the left. The highlighted lines are the clips on screen right now.</p>
+      <p class="demo-note">Everything on the right is drawn from the text on the left, live. Change a word, a time or a color; the timeline below the preview follows. Lines on screen at the playhead are highlighted. Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> to run at once.</p>
+      <div class="actions" style="margin:26px 0 0">
+        <a class="btn fill" href="examples/">Try the examples</a>
+        <a class="btn" href="packages/studio/">Open Studio</a>
+        <a class="btn" href="docs/">Language tour</a>
+      </div>
     </div>
+
+    <section id="flagship">
+      <div class="wrap" style="padding:0">
+        <h2>Cue, in eighteen seconds</h2>
+        <p>The whole film is one short text file: video and image layers, animated type, ticks pinned to the words, four beats chained so that lengthening one moves the rest. The buttons under the preview edit the source to re-lay it out for portrait or square, and you can see exactly which lines changed.</p>
+        <cue-playground id="flag" src="examples/cue-in-18-seconds.cue" show-source show-timeline show-toolbar editable loop layout="auto"></cue-playground>
+      </div>
+    </section>
 
     <section id="embed">
       <div class="wrap split" style="padding:0">
@@ -188,14 +187,14 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
     <section id="examples">
       <div class="wrap" style="padding:0">
         <h2>Start from something that works</h2>
-        <p>Twelve complete scripts: a café menu board, a lobby kiosk that loops all day, a pitch deck, news graphics, a countdown, a lyric video.</p>
+        <p>Fourteen complete scripts: a café menu board, a lobby kiosk that loops all day, a pitch deck, news graphics, a countdown, a lyric video.</p>
         <div class="ex">
           <a href="packages/studio/?example=signage-menu-board.cue"><div class="pic"><img src="examples/thumbs/signage-menu-board.jpg" alt="" loading="lazy"></div><b>Café menu board</b><span>Panels that rotate all day</span></a>
           <a href="packages/studio/?example=pitch-deck.cue"><div class="pic"><img src="examples/thumbs/pitch-deck.jpg" alt="" loading="lazy"></div><b>Pitch deck</b><span>Slides that advance on their own</span></a>
           <a href="packages/studio/?example=news-lower-thirds.cue"><div class="pic"><img src="examples/thumbs/news-lower-thirds.jpg" alt="" loading="lazy"></div><b>News lower thirds</b><span>Name cards and a live bug</span></a>
           <a href="packages/studio/?example=lyric-video.cue"><div class="pic"><img src="examples/thumbs/lyric-video.jpg" alt="" loading="lazy"></div><b>Lyric video</b><span>Timed in bars, so a tempo change re-times it</span></a>
         </div>
-        <p class="more"><a href="examples/">See all twelve examples</a></p>
+        <p class="more"><a href="examples/">See all fourteen examples</a></p>
       </div>
     </section>
 
@@ -219,49 +218,30 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
   </div>
 </footer>
 
-<script src="packages/player/dist/cue-player.js"></script>
-<script>
-(() => {
-  const player = document.getElementById('player'), box = document.getElementById('script');
+<script type="module">
+import './packages/playground/cue-playground.js';
 
-  // Show the script that the player is reading, with light syntax colour. Line numbers match the compiler's.
-  const inline = player.querySelector('script[type="text/cue"]').textContent;
-  const lines = inline.replace(/^\s*\n/, '').replace(/\s+$/, '').split('\n');
-  const ind = Math.min(...lines.filter(l => l.trim()).map(l => l.match(/^ */)[0].length));
-  const src = lines.map(l => l.slice(ind));
-  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  const KEYS = /^(show|size|duration|at|after|with|every|text|image|video|audio|track|pool|fade|position|fit|loop|volume|as|in|out|on|choose)$/;
-  const colour = line => esc(line).replace(/("[^"]*")|(\b\d+(?:\.\d+)?(?:ms|s|x\d+)?\b)|([A-Za-z-]+)/g, (m, str, num, word) =>
-    str ? `<span class="s">${str}</span>` : num ? `<span class="t">${num}</span>` : KEYS.test(word) ? `<span class="k">${word}</span>` : m);
-  box.innerHTML = src.map(l => `<span class="ln">${colour(l) || ' '}</span>`).join('');
-  const rows = [...box.children];
+const hero = document.getElementById('hero'), flag = document.getElementById('flag');
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { hero.removeAttribute('autoplay'); hero.removeAttribute('loop'); }
+hero.experiments = [
+  { label: 'Change the words', hint: 'The title is a quoted string. Edit it directly in the editor too.', edits: [{ find: '"Multimedia as code."', replace: '"Your words here."' }], seek: 2 },
+  { label: 'Slow the fades', hint: 'Fade times are plain numbers. The timeline shows the ramps at each clip edge.', edits: [{ find: 'fade in 600ms out 600ms', replace: 'fade in 1.5s out 1.5s', all: true }], seek: 1.5 },
+  { label: 'Delay the tagline', hint: 'The tagline is declared after the title, so it now starts one second later. Everything else is unchanged.', edits: [{ find: 'after title\n', replace: 'after title + 1s\n' }], seek: 6 },
+  { label: 'Change the picture', hint: 'Media is a path. Swap the file and the background changes.', edits: [{ find: 'bg-launch.jpg', replace: 'bg-cafe.jpg' }], seek: 2 },
+  { label: 'Make it gold', hint: 'Colors are strings.', edits: [{ find: 'color "#ffffff"', replace: 'color "#e7b958"' }], seek: 2 },
+];
+try {
+  const list = await (await fetch('examples/index.json')).json();
+  const entry = list.find(e => e.file === 'cue-in-18-seconds.cue');
+  flag.experiments = entry?.experiments ?? [];
+} catch { /* the flagship still plays without its experiment buttons */ }
 
-  // Which lines belong to a clip: its own line plus the indented property lines under it.
-  const indent = l => l.match(/^ */)[0].length;
-  const extent = line => { let end = line; while (end < src.length && (!src[end].trim() || indent(src[end]) > indent(src[line - 1]))) end++; return [line - 1, end]; };
-  let current = '';
-  const sync = () => {
-    const tl = player.timeline; if (!tl) return;
-    const t = player.currentTime, on = new Set();
-    for (const c of tl.clips) if (c.type === 'text' && t >= c.start && t < c.end) { const [a, b] = extent(c.line); for (let i = a; i < b; i++) on.add(i); }
-    const key = [...on].join(',');
-    if (key === current) return; current = key;
-    rows.forEach((r, i) => r.classList.toggle('on', on.has(i)));
-  };
-  player.addEventListener('timeupdate', sync); player.addEventListener('seeked', sync);
-
-  // Autoplay (muted, looping) unless the visitor prefers reduced motion; then it waits for a click.
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) player.removeAttribute('loop');
-  else player.setAttribute('autoplay', '');
-  player.addEventListener('ready', sync);
-
-  const btn = document.getElementById('copy');
-  btn.addEventListener('click', async () => {
-    const text = document.getElementById('snip').innerText.replace(/^Copy\n/, '');
-    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Select and copy'; }
-    setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
-  });
-})();
+const btn = document.getElementById('copy');
+btn.addEventListener('click', async () => {
+  const text = document.getElementById('snip').innerText.replace(/^Copy\n/, '');
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Select and copy'; }
+  setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+});
 </script>
 </body>
 </html>

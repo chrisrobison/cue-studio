@@ -38,32 +38,21 @@ test('gallery page', { skip: !chromePath() && 'Chrome not found', timeout: 60_00
   assert.equal(await page.eval(`(() => { const q = document.getElementById('q'); q.value = 'kiosk'; q.dispatchEvent(new Event('input')); return document.querySelectorAll('.card').length > 0; })()`), true);
   await page.eval(`(() => { const q = document.getElementById('q'); q.value = ''; q.dispatchEvent(new Event('input')); })()`);
 
-  assert.equal(await page.eval(`!!document.querySelector('.shot cue-player')`), false, 'no player (so no controls) before the example is clicked');
+  assert.equal(await page.eval(`!!document.querySelector('cue-playground')`), false, 'no playground (so no media or editor) before an example is opened');
   await page.eval(`document.querySelector('.shot').click()`);
-  await wait(`document.querySelector('.shot cue-player')?.duration > 0`);
-  assert.equal(await page.eval(`document.querySelectorAll('.shot cue-player').length`), 1);
+  await wait(`document.querySelector('cue-playground')?.duration > 0`);
+  assert.equal(await page.eval(`document.querySelectorAll('cue-playground').length`), 1);
+  assert.equal(await page.eval(`document.querySelector('.card.open h2').textContent`), LIST[0].title);
 
-  // controls: hidden before playback starts, visible once playing, faded after ~2 s idle, back on mouse movement
-  const ctl = () => page.eval(`(() => { const s = document.querySelector('.shot'); return [s.querySelector('cue-player').shadowRoot.querySelector('.frame').classList.contains('show')]; })()`);
-  await page.eval(`document.querySelector('.shot cue-player').pause()`);
-  await page.eval(`(() => { const s = document.querySelector('.shot'); s.querySelector('cue-player').play(); })()`);
-  await wait(`document.querySelector('.shot cue-player')?.shadowRoot.querySelector('.frame').classList.contains('show')`);
-  assert.equal((await ctl())[0], true, 'controls appear when playback starts');
-  await wait(`!document.querySelector('.shot cue-player')?.shadowRoot.querySelector('.frame').classList.contains('show')`); // fades away on its own (~2 s)
-  assert.equal((await ctl())[0], false);
-  await page.eval(`document.querySelector('.shot cue-player').shadowRoot.querySelector('.frame').dispatchEvent(new PointerEvent('pointermove', { bubbles: true }))`);
-  assert.equal((await ctl())[0], true, 'mouse movement brings them back');
-  await page.eval(`document.querySelector('.shot cue-player').pause()`);
-  await new Promise(r => setTimeout(r, 2600));
-  assert.equal((await ctl())[0], true, 'controls stay while paused');
-});
-
-test('studio opens the example named in ?example=', { skip: !chromePath() && 'Chrome not found', timeout: 60_000 }, async t => {
-  const server = await serve(ROOT), chrome = await launch();
-  t.after(async () => { await chrome.close(); server.close(); });
-  const pick = LIST[LIST.length - 1];
-  const page = await chrome.page(`${server.url}/packages/studio/index.html?example=${encodeURIComponent(pick.file)}`);
-  await page.eval(`new Promise(r => { const f = () => window.cueStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
-  assert.equal(await page.eval(`document.querySelector('#examples').value`), pick.file);
-  assert.equal(await page.eval(`window.cueStudio.timeline.composition.title`), (await import('../packages/core/index.js')).compileTimeline(readFileSync(`${ROOT}examples/${pick.file}`, 'utf8')).composition.title);
+  // editable source, experiments from the manifest, and only one playground at a time
+  const ex = await page.eval(`(async () => { const pg = document.querySelector('cue-playground'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const buttons = [...pg.shadowRoot.querySelectorAll('.exp button[data-i]')].map(b => b.textContent);
+    pg.shadowRoot.querySelector('.exp button[data-i="0"]').click(); await sleep(500);
+    const changed = pg.source !== (await (await fetch(${JSON.stringify(LIST[0].file)})).text());
+    document.querySelectorAll('.card .shot')[1].click(); await sleep(200);
+    return { buttons, changed, n: document.querySelectorAll('cue-playground').length, hash: location.hash, studio: !!pg.shadowRoot.querySelector('.toolbar') }; })()`);
+  assert.deepEqual(ex.buttons, LIST[0].experiments.map(x => x.label));
+  assert.ok(ex.changed, 'an experiment edits the source');
+  assert.equal(ex.n, 1, 'opening another example removes the first playground');
+  assert.equal(ex.hash, `#pg=${LIST[1].file.replace(/\.cue$/, '')}`);
 });

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cue language tour</title>
+<meta name="description" content="A tour of the Cue language with live, editable examples: timing, tracks, transitions, pools, repetition, musical time and audio automation.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23e7b958%27/%3E%3C/svg%3E">
+<style>
+:root{--paper:#e8ebef;--ink:#0f1923;--slate:#55606c;--rule:#c5ccd4;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.6 var(--serif)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px 80px}
+header{padding:28px 0 8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header a{color:inherit}
+h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.03em;margin:18px 0 8px;font-weight:600}
+.lede{max-width:36em;color:#27323d;margin:0 0 20px}
+.toc{display:flex;flex-wrap:wrap;gap:8px 18px;padding:14px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-size:16px}
+section{padding-top:46px}
+h2{font-size:28px;letter-spacing:-.02em;margin:0 0 6px}
+section p{max-width:40em;margin:0 0 16px}
+code{font:.86em ui-monospace,Menlo,monospace;background:rgba(15,25,35,.08);padding:1px 5px;border-radius:3px}
+</style>
+<script type="module">
+import '../packages/playground/cue-playground.js';
+for (const pg of document.querySelectorAll('cue-playground[data-exp]')) pg.experiments = JSON.parse(pg.dataset.exp);
+</script>
+</head>
+<body>
+<div class="wrap">
+<header><a href="../"><b>Cue</b></a><span><a href="../examples/">Examples</a> · <a href="https://github.com/chrisrobison/cue-studio/blob/main/GUIDE.md">Full guide</a> · <a href="https://github.com/chrisrobison/cue-studio/blob/main/SPEC.md">Spec</a></span></header>
+<h1>A tour of the language</h1>
+<p class="lede">Each idea below is a small, live composition. Edit the text, watch it play, and read the timeline. The text is always the source of truth. The buttons under a demo are shortcuts that edit it for you.</p>
+<nav class="toc" aria-label="Topics"><a href="#timing">Absolute timing</a><a href="#relative">Relative timing</a><a href="#named">Named clips and with</a><a href="#tracks">Tracks and layers</a><a href="#transitions">Fades and crossfades</a><a href="#pools">Pools and deterministic choice</a><a href="#repeat">Repetition</a><a href="#music">Musical timing</a><a href="#audio">Audio automation</a></nav>
+
+<section id="timing">
+  <h2>Absolute timing</h2>
+  <p><code>at TIME</code> starts everything indented under it at that moment. Times take <code>ms</code>, <code>s</code>, <code>m</code>. Change a number and watch the bar move.</p>
+  <cue-playground editable show-source show-timeline muted data-exp='[]' layout="auto">
+    <script type="text/cue">
+        show "Absolute"
+        size 640x360
+        duration 8s
+
+        at 1s
+          text "One second in" duration 3s fade in 300ms out 300ms
+        at 5s
+          text "Five seconds in" duration 3s fade in 300ms out 300ms
+    </script>
+  </cue-playground>
+</section>
+
+<section id="relative">
+  <h2>Relative timing</h2>
+  <p><code>after NAME</code> starts when a named clip ends; <code>at NAME.start + 1s</code> pins to its start. Change the first clip's duration and everything behind it moves; nothing else needs editing.</p>
+  <cue-playground editable show-source show-timeline muted data-exp='[{"label": "Make \u201cFirst\u201d 5 s long", "edits": [{"find": "text \"First\" as first duration 3s", "replace": "text \"First\" as first duration 5s"}], "hint": "\u201cThen this\u201d and its caption both slid 2 s later. You changed one number.", "seek": 6}]' layout="auto">
+    <script type="text/cue">
+        show "Relative"
+        size 640x360
+        duration 12s
+
+        at 0s
+          text "First" as first duration 3s fade in 300ms out 300ms
+        after first
+          text "Then this" as second duration 3s fade in 300ms out 300ms
+        at second.start + 1s
+          text "…and a caption, one second into 'Then this'" on track caption position bottom size 22 duration 2s
+    </script>
+  </cue-playground>
+</section>
+
+<section id="named">
+  <h2>Named clips and with</h2>
+  <p>Name a clip with <code>as</code>. <code>with NAME</code> starts together with it, so a role line follows its name card wherever you move it.</p>
+  <cue-playground editable show-source show-timeline muted data-exp='[{"label": "Move the name card to 3 s", "edits": [{"find": "at 1s\n  text \"Maya Okafor\"", "replace": "at 3s\n  text \"Maya Okafor\""}], "hint": "The role line came with it: it is declared relative to the card.", "seek": 4}]' layout="auto">
+    <script type="text/cue">
+        show "With"
+        size 640x360
+        duration 8s
+
+        at 1s
+          text "Maya Okafor" as card position 50% 45% size 44 duration 5s fade in 300ms out 300ms
+        with card + 0.5s
+          text "Harbour Authority" on track role position 50% 58% size 26 color "#e7b958" duration 4.5s fade in 300ms out 300ms
+    </script>
+  </cue-playground>
+</section>
+
+<section id="tracks">
+  <h2>Tracks and layers</h2>
+  <p>A clip lives on a track (<code>on track NAME</code>). A new clip on a track replaces the old one; different tracks stack. <code>track NAME layer N</code> sets stacking order.</p>
+  <cue-playground editable show-source show-timeline muted data-exp='[{"label": "Swap the layers", "edits": [{"find": "track back layer 0\ntrack front layer 9", "replace": "track back layer 9\ntrack front layer 0"}], "hint": "The big word now covers the small one: layer decides stacking, not source order.", "seek": 1}]' layout="auto">
+    <script type="text/cue">
+        show "Tracks"
+        size 640x360
+        duration 8s
+
+        track back layer 0
+        track front layer 9
+
+        at 0s
+          text "BACK" on track back size 180 color "#2c3a55" duration 8s
+          text "front" on track front size 60 duration 8s
+    </script>
+  </cue-playground>
+</section>
+
+<section id="transitions">
+  <h2>Fades and crossfades</h2>
+  <p><code>fade in T out T</code> fades a clip at its edges. <code>crossfade T</code> dissolves it in over the clip it replaces on the same track; the timeline shows the overlap.</p>
+  <cue-playground editable show-source show-timeline muted data-exp='[{"label": "Make the dissolves 3 s", "edits": [{"find": "crossfade 2s", "replace": "crossfade 3s"}, {"find": "crossfade 1s", "replace": "crossfade 3s"}], "seek": 4}]' layout="auto">
+    <script type="text/cue">
+        show "Transitions"
+        size 640x360
+        duration 9s
+
+        at 0s
+          text "Going…" on track t size 72 color "#7fc4f2" fade out 500ms
+        at 3s
+          text "…going…" on track t size 72 color "#e7b958" crossfade 2s
+        at 6s
+          text "…gone." on track t size 72 crossfade 1s duration 3s
+    </script>
+  </cue-playground>
+</section>
+
+<section id="pools">
+  <h2>Pools and deterministic choice</h2>
+  <p><code>pool</code> lists options; <code>text choose NAME</code> picks one. The pick is a pure function of <code>seed</code> and the clip's identity, so it is stable. <code>seed daily</code> changes it each day; <code>per-airing</code> each loop.</p>
+  <cue-playground editable show-source show-timeline muted data-exp='[{"label": "Add a word to the pool", "edits": [{"find": "  \"Seekable\"", "replace": "  \"Seekable\"\n  \"Shareable\""}], "hint": "A bigger pool can change which entry each clip gets; reload and you get the same picks again.", "seek": 1}]' layout="auto">
+    <script type="text/cue">
+        show "Pools"
+        size 640x360
+        duration 9s
+        seed fixed
+
+        pool words
+          "Plain text in"
+          "Timeline out"
+          "Deterministic"
+          "Seekable"
+
+        at 0s
+          text choose words on track w size 56 duration 3s fade in 300ms out 300ms
+        at 3s
+          text choose words on track w size 56 duration 3s fade in 300ms out 300ms
+        at 6s
+          text choose words on track w size 56 duration 3s fade in 300ms out 300ms
+    </script>
+  </cue-playground>
+</section>
+
+<section id="repeat">
+  <h2>Repetition</h2>
+  <p><code>every T</code> repeats its children until the end of the composition. The timeline shows each repeat.</p>
+  <cue-playground editable show-source show-timeline muted data-exp='[{"label": "Every 3 s", "edits": [{"find": "every 4s", "replace": "every 3s"}], "hint": "More repeats fit in the same 12 s.", "seek": 3.2}]' layout="auto">
+    <script type="text/cue">
+        show "Repeat"
+        size 640x360
+        duration 12s
+
+        every 4s
+          text "tick" size 90 color "#e7b958" duration 1s fade out 600ms
+          at 2s
+            text "tock" size 90 color "#7fc4f2" duration 1s fade out 600ms
+    </script>
+  </cue-playground>
+</section>
+
+<section id="music">
+  <h2>Musical timing</h2>
+  <p>Write times in bars: <code>4 bars</code> follows <code>bpm</code>. Change the tempo and every bar-timed clip re-times. A prerecorded soundtrack does <em>not</em> follow; give it a <code>rate</code> yourself.</p>
+  <cue-playground editable show-source show-timeline muted data-exp='[{"label": "Slow to 60 bpm", "edits": [{"find": "bpm 120", "replace": "bpm 60"}], "hint": "A bar is now 4 s instead of 2 s: all three lines and the composition stretch together.", "seek": 3}]' layout="auto">
+    <script type="text/cue">
+        show "Bars"
+        size 640x360
+        bpm 120
+        duration 4 bars
+
+        at 0 bars
+          text "bar one" on track l size 64 duration 1 bar fade out 0.2 bar
+        at 1 bar
+          text "bar two" on track l size 64 duration 1 bar fade out 0.2 bar
+        at 2 bars
+          text "bar three" on track l size 64 duration 2 bars fade out 0.5 bar
+    </script>
+  </cue-playground>
+</section>
+
+<section id="audio">
+  <h2>Audio automation</h2>
+  <p><code>fade TRACK to LEVEL over T</code> ramps a track's volume (or a visual track's opacity) from that moment. This is how music ducks under a voice. Needs sound on: unmute the preview.</p>
+  <cue-playground editable show-source show-timeline data-exp='[{"label": "Duck harder", "edits": [{"find": "to 0.15 over 500ms", "replace": "to 0.02 over 500ms"}], "seek": 5}]' layout="auto">
+    <script type="text/cue">
+        show "Ducking"
+        size 640x360
+        duration 12s
+
+        at 0s
+          audio "../examples/media/music.mp3" on track music volume 0.8
+          text "music bed" on track s size 40 duration 12s
+        at 4s
+          fade music to 0.15 over 500ms
+          audio "../examples/media/voice.mp3" on track voice
+        at 10s
+          fade music to 0.8 over 1s
+    </script>
+  </cue-playground>
+</section>
+
+</div>
+</body>
+</html>

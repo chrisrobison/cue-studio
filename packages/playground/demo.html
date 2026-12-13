@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>cue-playground demo</title>
+<style>body{margin:0;padding:24px;background:#e8ebef;font:16px/1.5 system-ui,sans-serif;color:#0f1923}main{max-width:1100px;margin:0 auto;display:grid;gap:36px}h2{margin:0 0 8px}</style>
+<script type="module" src="./cue-playground.js"></script>
+</head>
+<body>
+<main>
+  <section><h2>Full: editable, timeline, toolbar</h2>
+    <cue-playground id="full" src="../../examples/first-cue.cue" editable show-timeline show-toolbar></cue-playground></section>
+  <section><h2>Inline source, compact</h2>
+    <cue-playground editable show-source>
+      <script type="text/cue">
+        show "Hello Cue"
+        size 1280x720
+        duration 5s
+
+        at 0s
+          text "Multimedia as code." duration 4s fade in 500ms out 500ms
+      </script>
+    </cue-playground></section>
+  <section><h2>Preview only</h2>
+    <cue-playground src="../../examples/titles-and-overlays.cue" loop></cue-playground></section>
+</main>
+</body>
+</html>

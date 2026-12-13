@@ -47,17 +47,23 @@ test('works from a plain script tag: inline script, .cue src, no module imports'
   assert.match(r.text, /Hi/);
 });
 
-test('landing page: live demo plays and highlights the active script lines', { skip: !chromePath() && 'Chrome not found', timeout: 60_000 }, async t => {
+test('landing page: the hero is a live, editable playground that highlights the active script lines', { skip: !chromePath() && 'Chrome not found', timeout: 60_000 }, async t => {
   const server = await serve(ROOT), chrome = await launch();
   t.after(async () => { await chrome.close(); server.close(); });
   const page = await chrome.page(`${server.url}/index.html`);
   await page.viewport(1300, 900);
   const wait = c => page.eval(`new Promise(r => { let n = 0; const f = () => (${c}) ? r(true) : ++n > 100 ? r(false) : setTimeout(f, 100); f(); })`);
-  assert.equal(await wait(`document.getElementById('player')?.timeline`), true);
-  assert.equal(await page.eval(`document.querySelectorAll('#script .ln').length`), 23);
-  await page.eval(`document.getElementById('player').seek(2)`);
-  await wait(`document.querySelectorAll('#script .ln.on').length > 0`);
-  assert.deepEqual(await page.eval(`[...document.querySelectorAll('#script .ln.on')].map(n => n.textContent.replace(/^\\d+/, '').trim())`), ['text "Write it as text." as one', 'size 60', 'duration 3s', 'fade in 600ms out 600ms']);
+  assert.equal(await wait(`document.getElementById('hero')?.timeline`), true);
+  assert.equal(await page.eval(`document.querySelector('h1').textContent`), 'Multimedia as code.');
+  assert.equal(await page.eval(`document.getElementById('hero').shadowRoot.querySelectorAll('.gut div').length > 20`), true, 'the source is on screen without any click');
+  await page.eval(`document.getElementById('hero').pause(); document.getElementById('hero').seek(2)`);
+  await wait(`document.getElementById('hero').shadowRoot.querySelectorAll('.hl .on').length > 0`);
+  const on = await page.eval(`[...document.getElementById('hero').shadowRoot.querySelectorAll('.hl .on')].map(n => n.textContent.trim())`);
+  assert.ok(on.includes('text "Multimedia as code." as title') && on.includes('size 84'), 'the clip on screen and its property lines are highlighted');
+  assert.ok(!on.some(l => l.includes('Ship it')), 'a clip that has not started is not');
+  // typing changes the composition: the visitor can edit within seconds
+  const r = await page.eval(`(async () => { const pg = document.getElementById('hero'), ta = pg.shadowRoot.querySelector('textarea'); ta.value = ta.value.replace('Multimedia as code.', 'Changed!'); ta.dispatchEvent(new Event('input')); await new Promise(r => setTimeout(r, 600)); return pg.timeline.clips.find(c => c.text).text; })()`);
+  assert.equal(r, 'Changed!');
   assert.equal(await page.eval(`[...document.images].filter(i => i.complete && !i.naturalWidth).length`), 0);
   assert.equal(await page.eval(`document.documentElement.scrollWidth <= innerWidth`), true, 'no horizontal overflow');
 });

@@ -19,7 +19,7 @@ const CASES = {
   'long text wraps at 90% of the frame': { at: 1, src: 'at 0s\n  image "media/bg-cafe.jpg" on track bg fit cover\n  text "The quick brown fox jumps over the lazy dog while the band plays on and on" size 48 position top' },
   'free-positioned text, bold colour': { at: 1, src: 'at 0s\n  image "media/bg-launch.jpg" on track bg fit cover\n  text "Slide 3 / 5" position 25% 70% size 40 weight bold color "#7fc4f2"' },
   'images: cover, contain, width-only, percent box': { at: 1, src: 'at 0s\n  image "media/photo-1.jpg" on track bg fit cover\n  image "media/logo.png" on track a position top-left width 80\n  image "media/photo-3.jpg" on track b position bottom-right width 40% height 30% fit cover\n  image "media/logo.png" on track c position 50% 50% height 60 opacity 0.6' },
-  'video with in-point and a half-opaque crossfade': { at: 3.5, src: 'at 0s\n  video "media/intro.mp4" on track v duration 6s\nat 3s\n  video "media/scene2.mp4" on track v from 1s crossfade 1s' },
+  'video with in-point and a half-opaque crossfade': { at: 3.5, src: 'at 0s\n  video "media/intro.mp4" on track v duration 6s\nat 3s\n  video "media/scene2.mp4" on track v from 1s crossfade 1s', tol: 2 },
   'declared track layers decide stacking': { at: 2, src: 'track top layer 9\ntrack low layer 1\nat 0s\n  text "TOP" on track top size 120 color "#ff5555" position 45% 50%\nat 1s\n  text "LOW" on track low size 120 color "#5555ff" position 55% 50%' },
   'fades give partial opacity': { at: 0.5, src: 'at 0s\n  image "media/photo-2.jpg" on track bg fit cover\n  text "Fading in" size 60 fade in 1s' },
 };

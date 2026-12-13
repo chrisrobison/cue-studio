@@ -4,7 +4,7 @@ fps 30
 duration 20s
 
 at 0s
-  video "media/intro.mp4" on track background duration 8s
+  video "media/intro.mp4" on track background
   audio "media/music.mp3" on track music volume 0.4 loop
 
 at 1s

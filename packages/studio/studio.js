@@ -1,6 +1,7 @@
 // Cue Studio: source editor, compile, preview (<cue-player>), transport controls, timeline inspector, export,
 // Web Audio mixer toggle, and (when served by `cue studio`) thumbnails and offline video render.
 // All timeline logic comes from Cue Core and all playback from the shared runtime; this file is UI only.
+import { parseFragment, decodeSource, takeHandoff } from '../playground/share.js';
 import { parse, compileTimeline, evaluate } from '../core/index.js';
 import '../runtime/cue-player.js';
 import { collectSources, assetPaths, rewriteSources, mimeOf } from '../export/assets.js';
@@ -417,5 +418,19 @@ await loadExampleList();
 const wanted = new URLSearchParams(location.search).get('example'); // deep link from the examples gallery
 const first = EXAMPLES.find(e => e.file === wanted)?.file ?? EXAMPLES[0].file;
 $('#examples').value = first;
-await loadExample(first);
+// Hand-off from <cue-playground> ("Open in Studio"): same-origin localStorage (any size) or a #cue=… fragment. Treated as untrusted text.
+const opened = await (async () => {
+  const frag = parseFragment(location.hash);
+  let text = null, base = null;
+  if (location.hash === '#handoff') { const h = takeHandoff(localStorage); if (h) { text = h.source; base = h.base; } }
+  else if (frag.enc) { try { text = await decodeSource(frag.enc); base = frag.base; } catch (e) { msg(`Could not open the shared composition: ${e.message}`, true); } }
+  if (text == null) return false;
+  let b = new URL('../../examples/', import.meta.url).href;
+  try { if (base && new URL(base).origin === location.origin) b = new URL(base).href; } catch { /* keep the examples folder */ }
+  window.history.replaceState(null, '', location.pathname + location.search);
+  setSource(text, b);
+  $('#exdesc').hidden = false; $('#exdesc').textContent = 'Opened from the Cue playground. Your edits are in the editor; nothing was uploaded.';
+  return true;
+})();
+if (!opened) await loadExample(first);
 detectServer();
