@@ -1,4 +1,4 @@
-/*! @cdr420/cue-player 0.3.1 | MIT | https://github.com/chrisrobison/cue-studio */
+/*! @cue-studio/cue-player 0.3.1 | MIT | https://github.com/chrisrobison/cue-studio */
 (() => {
 'use strict';
 // --- core/time.js
@@ -427,7 +427,7 @@ function compile(doc, { seed = 'demo', horizon = doc.duration } = {}) {
 }
 
 // --- core/timeline.js
-// Cue Core, stage 2: events -> the normalized, renderer-independent timeline (see SPEC.md §7).
+// Cue Core, stage 2: events -> the normalized, renderer-independent timeline (see SPEC.md §5).
 // Resolves clip lifetimes (explicit duration, replacement on a track, crossfade overlap, stop),
 // transitions, track layering and fade automation. Output is plain JSON.
 

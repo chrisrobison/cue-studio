@@ -10,9 +10,11 @@ import { zip } from '../export/zip.js';
 import { renderStill as paintStill } from '../runtime/painter.js';
 import { renderVideo as browserRender, videoSupport } from '../runtime/video-render.js';
 import { createEditor } from './editor.js';
+import { attachHighlight } from './highlight.js';
 
 const $ = s => document.querySelector(s);
 const editor = $('#editor');
+attachHighlight(editor);
 let EXAMPLES = [{ file: 'first-cue.cue', title: 'first-cue' }]; // replaced by examples/index.json when it loads
 const fmt = n => `${Math.floor(n / 60)}:${(n % 60).toFixed(1).padStart(4, '0')}`;
 const num = n => +n.toFixed(2);

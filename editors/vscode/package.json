@@ -1,0 +1,22 @@
+{
+  "name": "cue-language",
+  "displayName": "Cue (media timelines)",
+  "description": "Syntax highlighting, snippets and editing support for Cue, a plain-text language for media timelines (.cue).",
+  "version": "0.1.0",
+  "publisher": "cue-studio",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/chrisrobison/cue-studio.git", "directory": "editors/vscode" },
+  "engines": { "vscode": "^1.60.0" },
+  "categories": ["Programming Languages", "Snippets"],
+  "keywords": ["cue", "timeline", "video", "media", "dsl"],
+  "contributes": {
+    "languages": [{
+      "id": "cue-timeline",
+      "aliases": ["Cue (media timeline)", "cue-timeline"],
+      "extensions": [".cue"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{ "language": "cue-timeline", "scopeName": "source.cue-timeline", "path": "./syntaxes/cue.tmLanguage.json" }],
+    "snippets": [{ "language": "cue-timeline", "path": "./snippets/cue.json" }]
+  }
+}

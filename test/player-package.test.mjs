@@ -12,13 +12,13 @@ test('dist/cue-player.js is up to date with the sources', async () => {
   const before = await readFile(`${ROOT}packages/player/dist/cue-player.js`, 'utf8');
   assert.equal(spawnSync('node', [`${ROOT}packages/player/build.mjs`]).status, 0);
   assert.equal(await readFile(`${ROOT}packages/player/dist/cue-player.js`, 'utf8'), before, 'run `node packages/player/build.mjs` and commit dist/');
-  assert.match(before, /^\/\*! @cdr420\/cue-player \d+\.\d+\.\d+/);
+  assert.match(before, /^\/\*! @cue-studio\/cue-player \d+\.\d+\.\d+/);
   assert.doesNotMatch(before, /^\s*(import|export)\s/m, 'no module syntax: usable as a classic script');
   assert.ok(before.length < 120_000);
 });
 
 test('package metadata is publishable', async () => {
-  assert.equal(PKG.name, '@cdr420/cue-player');
+  assert.equal(PKG.name, '@cue-studio/cue-player');
   assert.deepEqual(PKG.files.sort(), ['LICENSE', 'README.md', 'cue-player.d.ts', 'dist/cue-player.js']);
   assert.equal(JSON.parse(await readFile(`${ROOT}package.json`, 'utf8')).version, PKG.version, 'root and package versions match');
   const pack = spawnSync('npm', ['pack', '--dry-run', '--json'], { cwd: `${ROOT}packages/player`, encoding: 'utf8' });

@@ -25,7 +25,7 @@ at 18s
   fade music to 0 over 2s
 ```
 
-Full language and execution model: **[SPEC.md](SPEC.md)**.
+New to Cue? Start with the **[guide](GUIDE.md)** (a tour of the language for content creators, with a one-page cheat sheet and the common mistakes). The full language and execution model are in **[SPEC.md](SPEC.md)**.
 
 ## Run it
 
@@ -56,6 +56,7 @@ timeline or in the text, then export HTML or render a video.
 | `packages/render/` | offline video render and stills (headless Chrome + ffmpeg) | core, export, runtime |
 | `packages/bin/cue.js` | CLI | export, render |
 | `packages/studio/` | Cue Studio: source editor, preview, visual timeline editor (`editor.js`), properties inspector, export, mixer, thumbnails and render; `server.js` adds the server render/thumbnail paths | all of the above |
+| `editors/vscode/` | VS Code extension: syntax highlighting, snippets and `#` comment toggling for `.cue` files (see its README to install) | nothing |
 | `examples/` | twelve example scripts, their media and previews, and the gallery page (`index.html`) | core, runtime |
 
 ## `<cue-player>`
@@ -87,7 +88,7 @@ cue.addEventListener('ready' | 'timeupdate' | 'play' | 'pause' | 'seeked' | 'end
 ```
 
 * Attributes: `src`, `controls`, `autohide` (opt-in, needs `controls`: the bar is hidden until playback starts or the pointer moves, fades after 2 s idle while playing, stays up while paused or focused; `autohide="3000"` sets the delay), `autoplay`, `loop`, `muted`, `webaudio` (sample-accurate Web Audio mixer for audio clips). Events also include `stalled` and `resumed`; the controls bar is `part="controls"` for styling.
-* **From a CDN or npm:** the `@cdr420/cue-player` package (`packages/player/`) is this element as one dependency-free file (about 22 KB gzipped) that includes the compiler: `<script src="https://cdn.jsdelivr.net/npm/@cdr420/cue-player@0.3"></script>`, or `npm install @cdr420/cue-player` and `import '@cdr420/cue-player'`. Rebuild it with `node packages/player/build.mjs` (the committed `dist/` is checked by a test).
+* **From a CDN or npm:** the `@cue-studio/cue-player` package (`packages/player/`) is this element as one dependency-free file (about 22 KB gzipped) that includes the compiler: `<script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-player@0.3"></script>`, or `npm install @cue-studio/cue-player` and `import '@cue-studio/cue-player'`. Rebuild it with `node packages/player/build.mjs` (the committed `dist/` is checked by a test).
 * Shadow DOM isolates styles; any number of players can share a page. Removing the element releases media and blob URLs.
 * Media paths resolve relative to the `.cue` URL (external source) or the document base (inline). `el.baseUrl` and
   `el.assets = { "name.mp4": url }` override this when you supply a precompiled `el.timeline`.
@@ -125,7 +126,7 @@ node packages/bin/cue.js thumb show.cue -t 5s -o frame.png    # a single frame
 ```
 
 Needs Chrome (`CHROME_BIN`) and ffmpeg (`FFMPEG_BIN`). Frames come from the same `CuePlayer` the browser uses, one exact
-frame at a time, and the soundtrack is mixed offline from the same fades, loops, in-points and pan. See SPEC §7.1.
+frame at a time, and the soundtrack is mixed offline from the same fades, loops, in-points and pan. See SPEC §7.2.
 
 ## Examples
 
@@ -169,6 +170,10 @@ timeline. Undo/redo (⌘/Ctrl+Z, ⌘/Ctrl+Shift+Z) covers visual edits and each 
 * **Properties**: select a clip for an inspector with every option the DSL has, shown only where it applies (content, track, name, duration, fades, crossfade and curve, text styling, position, opacity, fit/size, volume, pan, loop, in-point, speed). An empty field means “not set” and removes the option. With nothing selected it edits the show (title, size, frame rate, duration, tempo) and **pools**.
 * **Timing and structure**: change a clip's block between *at a time*, *after a clip*, *with a clip* and *at a clip's start/end ± offset*; give clips names so others can depend on them (dependencies and dependents are outlined in the timeline and linked in the inspector); moving a clip that other clips follow moves them with it. Clips from an `every` block are shown (and selectable) but are edited in the source.
 * **Fades and transitions**: drag the dots at a clip's top corners for fade-in/out (or crossfade into the next clip); `fade TRACK to V over T` events appear as ramps on their track: drag to move, drag the right edge to change the length, edit level and track in the inspector; **+ Fade** adds one.
+
+### Editing the text
+
+* **Syntax highlighting** in the source pane (commands, options, times, strings, colours and comments each get a colour; a tab is underlined in red). For VS Code, install the extension in [`editors/vscode/`](editors/vscode/).
 
 ### Output and playback
 

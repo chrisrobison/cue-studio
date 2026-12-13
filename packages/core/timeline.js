@@ -1,4 +1,4 @@
-// Cue Core, stage 2: events -> the normalized, renderer-independent timeline (see SPEC.md §7).
+// Cue Core, stage 2: events -> the normalized, renderer-independent timeline (see SPEC.md §5).
 // Resolves clip lifetimes (explicit duration, replacement on a track, crossfade overlap, stop),
 // transitions, track layering and fade automation. Output is plain JSON.
 import { parse } from './parser.js';

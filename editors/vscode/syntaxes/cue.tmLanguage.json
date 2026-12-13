@@ -1,0 +1,81 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Cue (media timeline)",
+  "scopeName": "source.cue-timeline",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#string" },
+    { "include": "#tab" },
+    { "include": "#block" },
+    { "include": "#clip" },
+    { "include": "#toplevel" },
+    { "include": "#time" },
+    { "include": "#reference" },
+    { "include": "#color" },
+    { "include": "#number" },
+    { "include": "#option" },
+    { "include": "#minor" },
+    { "include": "#constant" }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.number-sign.cue-timeline",
+      "match": "(?:^|(?<=\\s))#(?=\\s|$).*$"
+    },
+    "string": {
+      "name": "string.quoted.double.cue-timeline",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [{ "name": "constant.character.escape.cue-timeline", "match": "\\\\(?:[\"\\\\/bfnrt]|u[0-9A-Fa-f]{4})" },
+                   { "name": "invalid.illegal.escape.cue-timeline", "match": "\\\\." }]
+    },
+    "tab": {
+      "name": "invalid.illegal.tab.cue-timeline",
+      "match": "\\t+"
+    },
+    "block": {
+      "match": "^\\s*(at|every|after|with)(?![\\w-])",
+      "captures": { "1": { "name": "keyword.control.block.cue-timeline" } }
+    },
+    "clip": {
+      "match": "^\\s*(video|audio|image|text)(?![\\w-])",
+      "captures": { "1": { "name": "entity.name.function.clip.cue-timeline" } }
+    },
+    "toplevel": {
+      "match": "^\\s*(show|size|fps|duration|bpm|key|seed|track|pool|stop|fade)(?![\\w-])",
+      "captures": { "1": { "name": "keyword.other.command.cue-timeline" } }
+    },
+    "time": {
+      "name": "constant.numeric.time.cue-timeline",
+      "match": "(?<![\\w.#-])(?:\\d+(?:\\.\\d+)?\\s*(?:ms|s|m|h)|\\d+(?:\\.\\d+)?\\s+bars?)(?![\\w.-])"
+    },
+    "reference": {
+      "match": "(?<![\\w.-])([A-Za-z_]\\w*)(\\.)(start|end)(?![\\w-])",
+      "captures": {
+        "1": { "name": "variable.other.name.cue-timeline" },
+        "2": { "name": "punctuation.accessor.cue-timeline" },
+        "3": { "name": "support.constant.edge.cue-timeline" }
+      }
+    },
+    "color": {
+      "name": "constant.other.color.cue-timeline",
+      "match": "#[0-9A-Fa-f]{3,8}(?![\\w-])"
+    },
+    "number": {
+      "name": "constant.numeric.cue-timeline",
+      "match": "(?<![\\w.#-])(?:\\d+x\\d+|-?(?:\\d+\\.?\\d*|\\.\\d+)(?:%|px)?)(?![\\w.-])"
+    },
+    "option": {
+      "name": "variable.parameter.option.cue-timeline",
+      "match": "(?<![\\w.#-])(on|as|duration|volume|loop|fade|crossfade|position|size|width|height|color|opacity|fit|from|rate|pan|curve|font|weight|italic|outline)(?![\\w.-])"
+    },
+    "minor": {
+      "name": "keyword.operator.word.cue-timeline",
+      "match": "(?<![\\w.#-])(choose|layer|in|out|to|over|track)(?![\\w.-])"
+    },
+    "constant": {
+      "name": "constant.language.cue-timeline",
+      "match": "(?<![\\w.#-])(center|top|bottom|left|right|top-left|top-right|bottom-left|bottom-right|contain|cover|fill|linear|equal-power|fixed|daily|per-airing|session|normal|bold)(?![\\w.-])"
+    }
+  }
+}

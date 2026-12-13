@@ -1,9 +1,9 @@
-# @cdr420/cue-player
+# @cue-studio/cue-player
 
 `<cue-player>`: a web component that plays **Cue**, a plain-text language for media timelines. One file, no dependencies, no build step.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@cdr420/cue-player@0.3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-player@0.3"></script>
 
 <cue-player controls autohide>
   <script type="text/cue">
@@ -17,7 +17,7 @@
 ```
 
 Or point it at a script: `<cue-player src="show.cue" controls autoplay muted loop></cue-player>`.
-Install instead of using a CDN: `npm install @cdr420/cue-player`, then `import '@cdr420/cue-player'`.
+Install instead of using a CDN: `npm install @cue-studio/cue-player`, then `import '@cue-studio/cue-player'`.
 
 ## Attributes and API
 

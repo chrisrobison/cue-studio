@@ -1,5 +1,5 @@
 // Builds packages/player/dist/cue-player.js: one self-contained file (renderer + evaluator + compiler + <cue-player>) with no
-// dependencies, usable from a CDN with a plain <script> tag or as `import '@cdr420/cue-player'`. Run: node packages/player/build.mjs
+// dependencies, usable from a CDN with a plain <script> tag or as `import '@cue-studio/cue-player'`. Run: node packages/player/build.mjs
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { bundleRuntime } from '../export/bundle.js';

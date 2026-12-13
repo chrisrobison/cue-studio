@@ -1,8 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `GUIDE.md`: a guide to the language for content creators, with a one-page cheat sheet and a common-mistakes section; linked from the README and the landing page.
+- Syntax highlighting in Studio's source editor (tabs are flagged), and a VS Code extension in `editors/vscode/` (grammar, snippets, comment toggling).
+
 ## v0.3.1
 
-- `@cdr420/cue-player` npm package (`packages/player/`): the `<cue-player>` web component as one dependency-free file that includes the compiler, for CDN use (`<script src="https://cdn.jsdelivr.net/npm/@cdr420/cue-player@0.3">`) or `import '@cdr420/cue-player'`. Types included. Build with `node packages/player/build.mjs`.
+- `@cue-studio/cue-player` npm package (`packages/player/`; briefly published as `@cdr420/cue-player`, now deprecated): the `<cue-player>` web component as one dependency-free file that includes the compiler, for CDN use (`<script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-player@0.3">`) or `import '@cue-studio/cue-player'`. Types included. Build with `node packages/player/build.mjs`.
 - Landing page redesign with a live demo (script lines light up as their clips play) and a real Studio screenshot.
 - MIT license.
 

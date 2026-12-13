@@ -1,8 +1,8 @@
-# Cue v0.2 specification
+# Cue v0.3 specification
 
 Cue is a human-readable language for describing media over time. This document defines the language, its
-execution model, and the compiled timeline format. Sections marked **Implemented** are covered by the code and
-tests in this repository; **Proposed** sections are not implemented.
+execution model, and the compiled timeline format. Everything in this document is implemented and covered by the tests in this repository, except section 9
+(**Proposed**), which is not.
 
 Cue is independent of any application. The core (`packages/core/`) has no DOM, I/O or application dependencies.
 
@@ -17,7 +17,7 @@ Cue is independent of any application. The core (`packages/core/`) has no DOM, I
 `compileTimeline(source)` runs the whole front half. `evaluate(timeline, t)` is a pure function: the state at
 `t` depends only on the timeline and `t`, never on history. Renderers must not derive state any other way.
 
-## 2. Source syntax (Implemented)
+## 2. Source syntax
 
 * Indentation (spaces only, no tabs) groups lines. A line is a *command*, a *block header*, or a *property*.
 * Words are separated by whitespace; `"quoted strings"` use JSON escapes. `# ` (hash + space) starts a comment
@@ -89,7 +89,7 @@ Options may be written inline, as indented property lines under the command, or 
 | `outline C [W]` | text | text outline of colour `C` and width `W` px (default 2); replaces the soft shadow |
 | `from T` | audio, video | media in-point: the clip starts `T` into the file |
 | `rate N` | audio, video | playback rate 0.25..4 (default 1). The clip still lasts `duration` on the timeline |
-| `pan -1..1` | audio | stereo position (needs the Web Audio mixer, 6.1) |
+| `pan -1..1` | audio | stereo position (needs the Web Audio mixer, 6.2) |
 | `curve linear\|equal-power` | audio, video | gain curve of fades and crossfades on the sound (default `linear`) |
 
 ### 2.5 Other commands
@@ -97,17 +97,21 @@ Options may be written inline, as indented property lines under the command, or 
 * `fade TRACK to V over T [as NAME]` — automation (4.6). `V` is 0..1.
 * `stop` — ends every clip at this instant; clips that would start later are ignored (with a warning).
 
-### 2.6 Pools (Implemented)
+### 2.6 Pools
 
 `pool NAME` followed by indented quoted strings. `choose POOL` picks `hash(seed:eventId)`, so a given seed and
 script always give the same choice, and seeking never changes it.
 
-### 2.7 Removed in v0.3
+The `seed` setting chooses the seed string: `fixed` uses a constant, `daily` uses the date, and `per-airing` and `session` use a
+single per-script value unless the host passes its own seed (`compileTimeline(source, { seed })`), so today they do not by
+themselves vary between plays. Inside `every`, each repeat has its own event id, so each repeat can pick differently.
+
+### 2.7 Removed since v0.2
 
 The v0.1 compatibility layer is gone: `play` (use `audio`), `background` (use `video`/`image`), named scene
 presets, `for` (use `duration`), the bare `fade T` shorthand (use `fade in T`), and the `stateAt`/`example` facade.
 
-## 3. Execution model (Implemented)
+## 3. Execution model
 
 1. All times are seconds from composition start. `t` is clamped to `[0, duration]`.
 2. A clip is **active on the half-open interval `[start, end)`**. At `t = start` it is active; at `t = end` it is
@@ -116,7 +120,7 @@ presets, `for` (use `duration`), the bare `fade T` shorthand (use `fade in T`), 
 4. Media position for an active clip is `localTime = t - start`; looping media use `localTime mod mediaDuration`.
    (The core does not know media lengths; renderers apply this.)
 
-## 4. Timeline semantics (Implemented)
+## 4. Timeline semantics
 
 ### 4.1 Lifetimes
 
@@ -174,7 +178,7 @@ image, text : opacity = props.opacity · L(t) · gIn · gOutVis
 ```
 `gOutVis` is 1 for a crossfading outgoing visual, otherwise `gOut`. `g` is the identity, or `x → sin(x·π/2)` for `curve equal-power`.
 
-## 5. The Timeline IR (Implemented)
+## 5. The Timeline IR
 
 Plain JSON, `format: "cue-timeline"`, `version: "0.3"`:
 
@@ -199,7 +203,7 @@ Plain JSON, `format: "cue-timeline"`, `version: "0.3"`:
 renderer's job. A renderer may ignore `warnings`. `evaluate(timeline, t)` returns `{ time, duration, ended, layers }`
 with each layer's `opacity`, `volume`, `localTime`, `props`, in paint order.
 
-## 6. Web runtime (Implemented)
+## 6. Web runtime
 
 `packages/runtime/player.js` (`CuePlayer`) maps `evaluate()` onto `<video>`, `<audio>`, `<img>` and `<div>` elements inside
 a fixed-size stage scaled to its container (composition px stay meaningful). Behavior:
@@ -216,15 +220,7 @@ a fixed-size stage scaled to its container (composition px stay meaningful). Beh
   (8 s) a clip that still has not loaded is skipped so a dead file cannot freeze the show; `error`/`mediaerror` clips never stall.
 * Autoplay blocked: the player pauses and reports `autoplayblocked`; `<cue-player>` shows a play button.
 
-## 7. Export and embedding (Implemented)
-
-* `packages/bin/cue.js build file.cue -o out.html [--embed-assets]` / `-o dist/` / `--runtime-url URL` (see README).
-  The exported page contains the Timeline IR and the runtime; no parser and no `.cue` source.
-* `<cue-player>` (`packages/runtime/cue-player.js`): `src`, `controls`, `autohide`, `autoplay`, `loop`, `muted`; `autohide` is opt-in and only meaningful with `controls`: the bar stays hidden until playback starts or the pointer moves, fades out after 2 s idle while playing (`autohide="3000"` sets the delay in ms), returns on pointer movement or keyboard focus, and stays visible while paused, stalled or ended (the fade is instant under `prefers-reduced-motion`; the bar is `part="controls"`); inline
-  `<script type="text/cue">`; or a compiled `<script type="application/cue-timeline+json">`; or `el.timeline = ir`.
-* Exported pages host the same `<cue-player>` element, so the three distribution paths share one renderer.
-
-## 6.0 Layout and the canvas painter (Implemented)
+### 6.1 Layout and the canvas painter
 
 `packages/runtime/layout.js` is the single description of where a clip goes: `boxSpec` (full-frame vs anchored box, in
 composition pixels), `textSpec` (font, weight, italic, outline or shadow, a width cap of 90% of the frame) and `wrapPlan`
@@ -235,7 +231,7 @@ hidden `CuePlayer.renderAt` makes sure every video is really at time `t` first).
 always uses the DOM player. `test/painter.test.mjs` renders the same scripts both ways in Chrome and requires near-identical pixels
 (a mean difference under 1 of 255, except sub-pixel glyph advance on soft-wrapped lines).
 
-## 6.1 Web Audio mixer (Implemented, opt-in)
+### 6.2 Web Audio mixer (opt-in)
 
 `CuePlayer` option `webAudio: true` (`<cue-player webaudio>`, `cue build --webaudio`) plays `audio` clips through
 `packages/runtime/mixer.js` instead of `<audio>` elements. Each file is fetched and decoded once; each clip is an
@@ -246,7 +242,17 @@ should be is restarted. A file that is still decoding holds the clock like buffe
 (or times out) falls back to an `<audio>` element. A suspended `AudioContext` (no user gesture yet) reports
 `autoplayblocked`. A video's own soundtrack always stays on its `<video>` element.
 
-## 7.1 Offline render (Implemented)
+## 7. Export, embedding and rendering
+
+### 7.1 Export and embedding
+
+* `packages/bin/cue.js build file.cue -o out.html [--embed-assets]` / `-o dist/` / `--runtime-url URL` (see README).
+  The exported page contains the Timeline IR and the runtime; no parser and no `.cue` source.
+* `<cue-player>` (`packages/runtime/cue-player.js`): `src`, `controls`, `autohide`, `autoplay`, `loop`, `muted`; `autohide` is opt-in and only meaningful with `controls`: the bar stays hidden until playback starts or the pointer moves, fades out after 2 s idle while playing (`autohide="3000"` sets the delay in ms), returns on pointer movement or keyboard focus, and stays visible while paused, stalled or ended (the fade is instant under `prefers-reduced-motion`; the bar is `part="controls"`); inline
+  `<script type="text/cue">`; or a compiled `<script type="application/cue-timeline+json">`; or `el.timeline = ir`.
+* Exported pages host the same `<cue-player>` element, so the three distribution paths share one renderer.
+
+### 7.2 Offline render (headless Chrome and ffmpeg)
 
 ```sh
 node packages/bin/cue.js render show.cue -o show.mp4 [--fps N] [--crf N] [--no-audio]   # .mp4 .mov .m4v .webm
@@ -264,17 +270,19 @@ with ffmpeg and mixes the whole timeline at 48 kHz stereo using `clipLevels()` (
 (a warning for `audio` clips). Requires Chrome (`CHROME_BIN`) and ffmpeg (`FFMPEG_BIN`); a `stop` shortens the output.
 Memory: decoded audio is held as 32-bit float stereo (about 23 MB per minute per distinct file).
 
-## 7.1.1 Browser render (Implemented)
+### 7.3 Browser render
 
 `packages/runtime/video-render.js` (`renderVideo(timeline, opts)`, `videoSupport()`) renders a file with no server: the canvas painter
 draws each frame from a hidden `CuePlayer.renderAt`, `VideoEncoder` (VP9 or VP8 for WebM; H.264 for MP4) encodes it, the soundtrack
 is the same core mixdown encoded with `AudioEncoder` (Opus / AAC), and the dependency-free muxers in `runtime/mux/` write the file
 (WebM with SeekHead and Cues; MP4 with `moov` first). Frames are timed `i / fps`, so a render is deterministic and independent of playback speed.
 Odd frame sizes are padded to even. `videoSupport()` reports what this browser can encode; unsupported audio codecs drop the sound with a
-warning. The tab should stay visible while rendering. The result is a Blob. The Node/ffmpeg renderer (7.1) remains for pixel-exact DOM
+warning. The tab should stay visible while rendering. The result is a Blob. The Node/ffmpeg renderer (7.2) remains for pixel-exact DOM
 output, H.264/AAC on every platform and headless use.
 
-## 7.2 Studio server (Implemented)
+## 8. Studio
+
+### 8.1 Studio server
 
 `cue studio [--port N] [--root DIR] [--open]` serves the project folder and a local API (`packages/studio/server.js`):
 `GET /api/capabilities`, `POST /api/thumb {source, base, at, format}` → image, `POST /api/render {source, base, format, fps, crf, audio}`
@@ -282,7 +290,7 @@ output, H.264/AAC on every platform and headless use.
 folder the script's media paths are relative to and must stay inside the served root. One render runs at a time (others get 409);
 closing the connection cancels it. It binds to 127.0.0.1. Studio's Thumbnail and Render buttons use this API; without it they are disabled.
 
-## 7.3 Timeline editor and the edit engine (Implemented)
+### 8.2 Timeline editor and the edit engine
 
 Studio's timeline is an editor, but the script remains the single source of truth. `packages/core/edit.js` is a pure
 text-to-text edit engine: `outline(text)` finds each line's role (setting, track, pool, block, clip, property line, fade) and
@@ -295,9 +303,10 @@ block holds other items the clip is split into a block of its own, so neighbours
 top of this. Notes: a track plays one clip at a time, so a clip's compiled end can be cut short by the next clip on its track;
 trimming and splitting use the compiled end. Clips generated by `every` are not edited directly.
 
-## 8. Proposed (not implemented)
+## 9. Proposed (not implemented)
 
 * Fade and crossfade curves beyond linear/equal-power; per-clip audio effects; `pan` for a video's soundtrack.
 * Text: alignment, background boxes, per-letter animation; shapes; `include`; `when`; interaction triggers.
 * GIF/image-sequence render targets, hardware-accelerated encoding, parallel frame rendering.
 * Uploading browser-only media to the render server; render queues and multiple concurrent renders.
+
