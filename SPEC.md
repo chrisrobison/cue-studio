@@ -257,8 +257,9 @@ Frames: headless Chrome loads the exported page at exactly the composition size 
 `i / fps`, calls `CuePlayer.renderAt(t)`, which draws the state at `t` and resolves only once every visible video is
 seeked to its media position and every image is decoded. The screenshot is piped to ffmpeg. This is the same renderer
 and the same `evaluate()` as playback, so a rendered frame equals the paused player at that time.
-Audio: `packages/render/audio.js` decodes each audio file and each video's soundtrack with ffmpeg and mixes the whole
-timeline at 48 kHz stereo using `clipLevels()` (gain evaluated every 10 ms and interpolated), `mediaPosition()`
+Audio: the mix itself is `packages/core/mixdown.js` (pure; shared with the browser render, which decodes with
+`decodeAudioData` in `runtime/offline-audio.js`); `packages/render/audio.js` decodes each audio file and each video's soundtrack
+with ffmpeg and mixes the whole timeline at 48 kHz stereo using `clipLevels()` (gain evaluated every 10 ms and interpolated), `mediaPosition()`
 (in-point, rate, loop; linear resampling) and `pan` (balance law), then clips at ±1. Files with no audio are skipped
 (a warning for `audio` clips). Requires Chrome (`CHROME_BIN`) and ffmpeg (`FFMPEG_BIN`); a `stop` shortens the output.
 Memory: decoded audio is held as 32-bit float stereo (about 23 MB per minute per distinct file).
