@@ -140,9 +140,19 @@ python3 -m http.server 8080                  # or any static server: everything 
 ```
 
 Source editor with line-numbered errors (click to jump), Compile (⌘/Ctrl+Enter), preview, play/pause, seek bar,
-timeline inspector (clips per track, durations, overlaps outlined, transition ramps, fade automation), active-layer
-readout, a grouped example menu (kiosk-style examples turn on `loop`), open/save `.cue`, **Add media** for local files
-(matched by file name), and Export HTML.
+the **timeline editor** (below), active-layer readout, a grouped example menu (kiosk-style examples turn on `loop`),
+open/save `.cue`, **Add media** for local files (matched by file name), and Export HTML.
+
+### Timeline editor
+
+Everything the DSL can say can be done visually, and **the `.cue` text stays the source of truth**: each action is a small,
+formatting-preserving edit of the text (comments, spacing and your own layout survive), and typing in the text updates the
+timeline. Undo/redo (⌘/Ctrl+Z, ⌘/Ctrl+Shift+Z) covers visual edits and each compiled hand edit.
+
+* **Direct manipulation**: drag a clip to move it (snapping to clip edges, the playhead and the ends; hold Shift to bypass) and drop it on another track to change its track; drag the edges to trim (trimming a media clip's start also moves its in-point, so picture and sound stay in sync); **Split** at the playhead (`S`), **Duplicate** (⌘/Ctrl+D), **Delete**, nudge with ←/→ (Shift = 1 s); **+ Text / Image / Video / Audio** add a clip at the playhead; double-click a track name to rename it, ▲▼ reorder track layers; zoom for long timelines.
+* **Properties**: select a clip for an inspector with every option the DSL has, shown only where it applies (content, track, name, duration, fades, crossfade and curve, text styling, position, opacity, fit/size, volume, pan, loop, in-point, speed). An empty field means “not set” and removes the option. With nothing selected it edits the show (title, size, frame rate, duration, tempo) and **pools**.
+* **Timing and structure**: change a clip's block between *at a time*, *after a clip*, *with a clip* and *at a clip's start/end ± offset*; give clips names so others can depend on them (dependencies and dependents are outlined in the timeline and linked in the inspector); moving a clip that other clips follow moves them with it. Clips from an `every` block are shown (and selectable) but are edited in the source.
+* **Fades and transitions**: drag the dots at a clip's top corners for fade-in/out (or crossfade into the next clip); `fade TRACK to V over T` events appear as ramps on their track: drag to move, drag the right edge to change the length, edit level and track in the inspector; **+ Fade** adds one.
 
 * **Mixer** toggle: plays audio clips through the Web Audio mixer (sample-accurate loops and in-points, working `pan`). Remembered between visits.
 * **Thumbnail**: saves the frame at the playhead (or any time you type) as PNG/JPEG. It renders in your browser on a canvas (no server needed); “Server” renders it in headless Chrome for pixel-exact output.
@@ -157,7 +167,7 @@ The server paths run on the machine that serves Studio (headless Chrome + ffmpeg
 
 **Implemented and tested** (`npm test`: about 100 tests, including headless-Chrome and ffmpeg integration tests that are skipped when those are not found; set `CHROME_BIN` / `FFMPEG_BIN` to point at them):
 language v0.3, Timeline IR 0.3, deterministic evaluator, web renderer with stall handling, opt-in Web Audio mixer,
-`<cue-player>`, HTML export (embedded, directory, external runtime), video render and stills (in the browser, or on a server / CLI with ffmpeg), Studio.
+`<cue-player>`, HTML export (embedded, directory, external runtime), video render and stills (in the browser, or on a server / CLI with ffmpeg), Studio with a visual timeline editor.
 
 New in v0.3: media in-points (`from`), `rate`, `pan`, `curve equal-power`, text `font`/`weight`/`italic`/`outline`,
 stall handling, Web Audio mixer, `cue render` / `cue thumb`. **Removed:** the v0.1 compatibility layer (`play`, `background`,

@@ -14,6 +14,18 @@ export function lex(s) {
   }
   return out;
 }
+/** Like lex(), but each token is { text, start, end } with its position in the line (a merged `4 bars` spans both words). */
+export function lexSpans(s) {
+  const out = [];
+  for (const m of s.matchAll(TOKEN)) {
+    const t = m[0], start = m.index, end = start + t.length;
+    if (/^#(\s|$)/.test(t)) break;
+    const prev = out.at(-1);
+    if (/^(ms|s|m|h|bars?)$/.test(t) && prev && /^\d+(?:\.\d+)?$/.test(prev.text)) { prev.text += t; prev.end = end; }
+    else out.push({ text: t, start, end });
+  }
+  return out;
+}
 const isQuoted = t => t?.startsWith('"');
 function str(tok, line) {
   if (!isQuoted(tok)) return tok;
@@ -38,7 +50,7 @@ function time(tok, line, what) {
 const CLASS = { video: 'video', audio: 'audio', image: 'image', text: 'text' };
 const POSITIONS = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'];
 // option -> classes it applies to (undefined = all)
-const APPLIES = {
+export const APPLIES = {
   volume: ['audio', 'video'], loop: ['audio', 'video'],
   fit: ['video', 'image'], width: ['video', 'image'], height: ['video', 'image'],
   size: ['text'], color: ['text'],

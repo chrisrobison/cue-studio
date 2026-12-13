@@ -9,6 +9,7 @@ import { buildHtml } from '../export/html.js';
 import { zip } from '../export/zip.js';
 import { renderStill as paintStill } from '../runtime/painter.js';
 import { renderVideo as browserRender, videoSupport } from '../runtime/video-render.js';
+import { createEditor } from './editor.js';
 
 const $ = s => document.querySelector(s);
 const editor = $('#editor');
@@ -60,7 +61,9 @@ function compile() {
   const n = timeline.clips.length;
   $('#summary').textContent = `${n} clip${n === 1 ? '' : 's'} · ${timeline.tracks.length} tracks · ${num(timeline.composition.duration)}s · ${timeline.composition.width}×${timeline.composition.height}`;
   msg(timeline.warnings.length ? `Compiled with ${timeline.warnings.length} warning(s)` : 'Compiled ✓');
-  renderInspector();
+  if (lastText != null && lastText !== editor.value && !internalEdit) { past.push(lastText); future.length = 0; } // a hand edit in the source is one undo step
+  lastText = editor.value;
+  tle.render();
   return true;
 }
 function loadPlayer() {
@@ -114,71 +117,39 @@ $('#play').onclick = async () => { if (player.paused) { await player.play(); } e
 $('#restart').onclick = () => player.seek(0);
 $('#seek').oninput = e => player.seek(+e.target.value);
 
-// --- timeline inspector ----------------------------------------------------------------------------
-function renderInspector() {
-  const root = $('#timeline'), D = timeline.composition.duration;
-  root.replaceChildren();
-  const pct = v => `${v / D * 100}%`;
-  const ruler = document.createElement('div'); ruler.className = 'ruler';
-  const ticks = document.createElement('div'); ticks.className = 'ticks';
-  const step = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find(s => D / s <= 12) ?? 600;
-  for (let s = 0; s <= D + 1e-9; s += step) { const t = document.createElement('span'); t.style.left = pct(s); t.textContent = `${s}s`; ticks.append(t); }
-  ruler.append(document.createElement('span'), ticks);
-  root.append(ruler);
-
-  for (const track of [...timeline.tracks].reverse()) { // top layer first, like a compositor
-    const clips = timeline.clips.filter(c => c.track === track.id);
-    const lanes = [];
-    const lane = new Map();
-    for (const c of clips) { // greedy lane assignment so overlapping clips (crossfades) don't hide each other
-      let i = lanes.findIndex(end => end <= c.start + 1e-9);
-      if (i < 0) { i = lanes.length; lanes.push(0); }
-      lanes[i] = c.end; lane.set(c, i);
-    }
-    const row = document.createElement('div'); row.className = 'trow';
-    const label = document.createElement('span'); label.textContent = track.id;
-    const sub = document.createElement('small'); sub.textContent = `${track.kind} · layer ${track.layer}`; label.append(sub);
-    const bar = document.createElement('div'); bar.className = 'bar';
-    bar.style.height = `${Math.max(1, lanes.length) * 25 + 2}px`;
-    bar.onclick = e => { const r = bar.getBoundingClientRect(); player.seek((e.clientX - r.left) / r.width * D); };
-    for (const c of clips) {
-      const el = document.createElement('div');
-      el.className = `clip ${c.type}`;
-      el.style.left = pct(c.start); el.style.width = pct(c.end - c.start); el.style.top = `${lane.get(c) * 25 + 2}px`;
-      const what = c.type === 'text' ? c.text : c.source?.split('/').pop();
-      const lbl = document.createElement('span'); lbl.textContent = `${what} · ${num(c.end - c.start)}s`;
-      el.title = [`line ${c.line}`, `${c.type} ${what}`, `${num(c.start)}s → ${num(c.end)}s (${num(c.end - c.start)}s)`,
-        c.transitions.in && `in: ${c.transitions.in.type} ${num(c.transitions.in.duration)}s`,
-        c.transitions.out && `out: ${c.transitions.out.type} ${num(c.transitions.out.duration)}s`,
-        ...c.automation.map(a => `${a.property} → ${a.to} over ${num(a.end - a.start)}s from ${num(a.start)}s`)].filter(Boolean).join('\n');
-      for (const [k, tr] of Object.entries(c.transitions)) {
-        if (!tr) continue;
-        const d = document.createElement('div'); d.className = `tr ${k} ${tr.type}`; d.style.width = `${Math.min(100, tr.duration / (c.end - c.start) * 100)}%`;
-        el.append(d);
-      }
-      for (const a of c.automation) {
-        const d = document.createElement('div'); d.className = 'auto';
-        d.style.left = `${(a.start - c.start) / (c.end - c.start) * 100}%`; d.style.width = `${Math.min(a.end, c.end) - a.start > 0 ? (Math.min(a.end, c.end) - a.start) / (c.end - c.start) * 100 : 0}%`;
-        el.append(d);
-      }
-      el.append(lbl); bar.append(el);
-    }
-    for (let i = 0; i + 1 < clips.length; i++) { // outline overlaps
-      const a = clips[i], b = clips[i + 1];
-      if (b.start < a.end) {
-        const o = document.createElement('div'); o.className = 'overlap';
-        o.style.left = pct(b.start); o.style.width = pct(a.end - b.start); o.style.top = '2px';
-        o.title = `overlap ${num(a.end - b.start)}s`; bar.append(o);
-      }
-    }
-    const needle = document.createElement('div'); needle.className = 'playhead'; bar.append(needle);
-    row.append(label, bar); root.append(row);
-  }
-  refresh();
-}
+// --- timeline editor ----------------------------------------------------------------------------------
+// Undo/redo: whole-text snapshots (scripts are small). Edits made by the editor, undo and redo are "internal"; edits typed
+// in the source become one step each time they are compiled.
+let lastText = null, internalEdit = false;
+const past = [], future = [];
+const history = {
+  canUndo: () => past.length > 0, canRedo: () => future.length > 0,
+  undo() { if (past.length) { future.push(editor.value); setInternal(past.pop()); } },
+  redo() { if (future.length) { past.push(editor.value); setInternal(future.pop()); } },
+  reset() { past.length = 0; future.length = 0; lastText = null; },
+};
+function setInternal(text) { internalEdit = true; try { editor.value = text; compile(); } finally { internalEdit = false; } }
+const tle = createEditor({
+  timelineEl: $('#timeline'), inspectorEl: $('#inspector'), toolbarEl: $('#tltools'), history,
+  getTimeline: () => timeline, getText: () => editor.value, getTime: () => player.currentTime, seek: t => player.seek(t),
+  notify: (text, isError) => msg(text, isError), reveal: gotoLine, knownMedia: () => [...localMedia.keys()],
+  apply(text, { label }) {
+    past.push(editor.value); future.length = 0;
+    internalEdit = true;
+    try { editor.value = text; if (!compile()) { editor.value = past.pop(); compile(); } else if (label) msg(`${label} ✓`); } finally { internalEdit = false; }
+  },
+});
+// Clicking or moving the caret in the source selects the clip on that line
+const selectFromCaret = () => {
+  if (!timeline) return;
+  const line = editor.value.slice(0, editor.selectionStart).split('\n').length;
+  if (line !== tle.selected && (timeline.clips.some(c => c.line === line) || timeline.clips.some(c => c.automation.some(a => a.line === line)))) tle.select(line);
+};
+editor.addEventListener('click', selectFromCaret);
+editor.addEventListener('keyup', e => { if (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End' || e.key.startsWith('Page')) selectFromCaret(); });
 
 // --- files ---------------------------------------------------------------------------------------------
-function setSource(text, base) { editor.value = text; baseUrl = base; compile(); }
+function setSource(text, base) { editor.value = text; baseUrl = base; history.reset(); tle.selected = null; compile(); }
 async function loadExample(name) {
   const entry = EXAMPLES.find(e => e.file === name);
   try {
@@ -438,7 +409,7 @@ $('#render-go').onclick = async () => {
 };
 
 // Test hook: lets browser tests drive Studio without synthesizing clicks.
-window.cueStudio = { player, compile, get timeline() { return timeline; } };
+window.cueStudio = { editor: tle, history, player, compile, get timeline() { return timeline; } };
 window.cueStudio.setMixer = setMixer; Object.defineProperty(window.cueStudio, 'server', { get: () => caps });
 await loadExampleList();
 await loadExample(EXAMPLES[0].file);

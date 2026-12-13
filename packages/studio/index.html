@@ -40,9 +40,13 @@
       <input type="range" id="seek" min="0" max="1" step=".01" value="0" aria-label="Seek" disabled>
       <span class="status" id="playstate">Stopped</span>
     </div>
-    <div class="panelhead"><h2>Timeline inspector</h2><label id="summary"></label></div>
-    <div class="timeline" id="timeline"></div>
-    <div class="detail" id="detail"></div>
+    <div class="panelhead"><h2>Timeline</h2><label id="summary"></label></div>
+    <div class="tltools" id="tltools" role="toolbar" aria-label="Timeline tools"></div>
+    <div class="tlwrap">
+      <div class="timeline" id="timeline" aria-label="Timeline"></div>
+      <div class="inspector" id="inspector" aria-label="Properties"></div>
+    </div>
+    <div class="detail" id="detail" title="What is visible at the playhead"></div>
   </main>
 </div>
 <dialog id="thumbdlg">
