@@ -17,7 +17,7 @@
     <button id="save">Save .cue</button>
     <label class="toggle" id="mixerlabel" title="Play audio clips through the Web Audio mixer: sample-accurate loops and in-points, and stereo pan"><input type="checkbox" id="mixer"> Mixer</label>
     <button id="thumb" title="Save the frame at the playhead as an image">Thumbnail</button>
-    <button id="render" title="Render the whole show to a video file (needs `cue studio`)" disabled>Render…</button>
+    <button id="render" title="Render the whole show to a video file" disabled>Render…</button>
     <details class="menu"><summary>Export HTML ▾</summary><div><button id="export-single">Single HTML file<br><small>media embedded</small></button><button id="export-zip">HTML + assets (.zip)<br><small>video-friendly</small></button></div></details>
     <button class="primary" id="compile">Compile ↗</button>
   </div>
@@ -60,11 +60,13 @@
   <form method="dialog" class="dlg">
     <h3>Render video</h3>
     <div class="row">
+      <label>Render with <select id="render-engine"><option value="browser">This browser</option><option value="server" disabled>Server (ffmpeg)</option></select></label>
       <label>Format <select id="render-format"><option value="mp4">MP4 (H.264 + AAC)</option><option value="webm">WebM (VP9 + Opus)</option></select></label>
       <label>Frame rate <input type="number" id="render-fps" min="1" max="120" value="30"></label>
-      <label>Quality <select id="render-quality"><option value="28">Draft (small, fast)</option><option value="20" selected>Standard</option><option value="14">High</option></select></label>
+      <label>Quality <select id="render-quality"><option value="draft">Draft (small, fast)</option><option value="standard" selected>Standard</option><option value="high">High</option></select></label>
       <label class="check"><input type="checkbox" id="render-audio" checked> Audio</label>
     </div>
+    <div class="hint" id="render-engine-note"></div>
     <div class="hint" id="render-estimate"></div>
     <progress id="render-bar" max="1" value="0" hidden></progress>
     <div class="result" id="render-result"></div>

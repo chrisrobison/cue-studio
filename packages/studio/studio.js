@@ -8,6 +8,7 @@ import { bundleRuntime } from '../export/bundle.js';
 import { buildHtml } from '../export/html.js';
 import { zip } from '../export/zip.js';
 import { renderStill as paintStill } from '../runtime/painter.js';
+import { renderVideo as browserRender, videoSupport } from '../runtime/video-render.js';
 
 const $ = s => document.querySelector(s);
 const editor = $('#editor');
@@ -283,17 +284,15 @@ const mediaBase = () => new URL(baseUrl, location.href).pathname.replace(/[^/]*$
 const request = extra => ({ source: editor.value, base: mediaBase(), seed: /^\s*seed\s+daily/m.test(editor.value) ? undefined : 'studio', ...extra });
 let caps = null;
 async function detectServer() {
-  if (!/^https?:$/.test(location.protocol)) return;
-  try {
-    const res = await fetch(api('/api/capabilities'));
-    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return;
-    caps = await res.json();
-  } catch { return; }
-  $('#render').disabled = !caps.render;
-  $('#thumb-engine option[value=server]').disabled = !caps.thumb;
-  $('#render').title = caps.render ? 'Render the whole show to a video file' : `Render needs ${!caps.chrome ? 'Chrome (set CHROME_BIN)' : 'ffmpeg on the PATH'}`;
+  if (/^https?:$/.test(location.protocol)) {
+    try {
+      const res = await fetch(api('/api/capabilities'));
+      if (res.ok && (res.headers.get('content-type') ?? '').includes('json')) caps = await res.json();
+    } catch { /* no server: everything that can run in the browser still works */ }
+  }
+  if (caps) $('#thumb-engine option[value=server]').disabled = !caps.thumb;
+  await detectRender();
 }
-const noServer = () => msg('Thumbnails and render need the local server: run `node packages/bin/cue.js studio`', true);
 async function errorText(res) { try { return (await res.json()).error ?? res.statusText; } catch { return res.statusText; } }
 function showImage(box, blob) {
   const img = document.createElement('img'); img.alt = 'Thumbnail'; img.src = URL.createObjectURL(blob);
@@ -328,62 +327,113 @@ $('#thumb').onclick = () => {
 };
 $('#thumb-go').onclick = captureThumb;
 
-let renderAbort = null, renderUrl = null;
+let renderAbort = null;
+let support = { webm: null, mp4: null };                 // what this browser's WebCodecs can write
+const QUALITY = { draft: { crf: 28, bpp: 0.03 }, standard: { crf: 20, bpp: 0.07 }, high: { crf: 14, bpp: 0.14 } };
+const engineNotes = {
+  browser: 'Renders here with your browser’s own video encoder: no install, works from static hosting and with “Add media” files. Keep this tab visible while it runs.',
+  server: 'Renders on the machine running `cue studio` with headless Chrome and ffmpeg: pixel-exact, H.264/AAC everywhere. Media is read from the script’s folder on disk.',
+};
+function refreshRenderOptions() {
+  const engine = $('#render-engine').value, fmt = $('#render-format');
+  for (const o of fmt.options) o.disabled = engine === 'browser' ? !support[o.value] : false;
+  if (fmt.selectedOptions[0]?.disabled) fmt.value = [...fmt.options].find(o => !o.disabled)?.value ?? fmt.value;
+  $('#render-engine-note').textContent = engineNotes[engine];
+  const note = engine === 'browser' && support.mp4 && !support.mp4.audio ? ' MP4 audio is not available in this browser; use WebM for sound.' : '';
+  $('#render-engine-note').textContent += note;
+  renderEstimate();
+}
 function renderEstimate() {
   if (!timeline) return;
   const fps = +$('#render-fps').value || 30, frames = Math.round(Math.min(timeline.composition.duration, timeline.composition.stopAt ?? Infinity) * fps);
-  $('#render-estimate').textContent = `${timeline.composition.width}×${timeline.composition.height} · ${frames} frames · roughly ${Math.max(1, Math.round(frames * 0.12 / 60 * 10) / 10)}–${Math.max(1, Math.round(frames * 0.3 / 60 * 10) / 10)} min on a typical laptop`;
+  const lo = Math.max(1, Math.round(frames * 0.12 / 60 * 10) / 10), hi = Math.max(1, Math.round(frames * 0.3 / 60 * 10) / 10);
+  $('#render-estimate').textContent = `${timeline.composition.width}×${timeline.composition.height} · ${frames} frames · ${$('#render-engine').value === 'server' ? `roughly ${lo}–${hi} min on a typical laptop` : 'speed depends on your device (often about real time or faster)'}`;
 }
-$('#render').onclick = () => {
-  if (!caps) return noServer();
+async function detectRender() {
+  const w = timeline?.composition.width ?? 1280, h = timeline?.composition.height ?? 720;
+  support = await videoSupport({ width: w, height: h, fps: timeline?.composition.fps ?? 30 }).catch(() => ({ webm: null, mp4: null }));
+  const engine = $('#render-engine');
+  engine.querySelector('option[value=browser]').disabled = !(support.webm || support.mp4);
+  engine.querySelector('option[value=server]').disabled = !caps?.render;
+  engine.value = !engine.querySelector('option[value=browser]').disabled ? 'browser' : caps?.render ? 'server' : 'browser';
+  const any = support.webm || support.mp4 || caps?.render;
+  $('#render').disabled = !any;
+  $('#render').title = any ? 'Render the whole show to a video file' : 'This browser cannot encode video (WebCodecs); run `cue studio` for server rendering';
+  refreshRenderOptions();
+}
+$('#render').onclick = async () => {
   if (!compile()) return;
+  await detectRender();
   $('#render-fps').value = timeline.composition.fps; renderEstimate();
   $('#render-result').replaceChildren(); $('#render-save').hidden = true; $('#render-bar').hidden = true;
   $('#render-go').hidden = false; $('#render-cancel').hidden = true;
   $('#renderdlg').showModal();
 };
 $('#render-fps').oninput = renderEstimate;
+$('#render-engine').onchange = refreshRenderOptions;
 $('#render-cancel').onclick = () => renderAbort?.abort();
 $('#renderdlg').addEventListener('cancel', e => { if (renderAbort) e.preventDefault(); }); // Esc must not hide a running render
 $('#render-close').onclick = () => renderAbort?.abort();
+
+const RENDER_INPUTS = ['render-go', 'render-engine', 'render-format', 'render-fps', 'render-quality', 'render-audio'];
+/** Server render: stream NDJSON progress, resolve to { url, ...info }. */
+async function serverRender(opts, ui) {
+  const res = await fetch(api('/api/render'), { method: 'POST', signal: opts.signal, headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request({ format: opts.format, fps: opts.fps, crf: QUALITY[opts.quality].crf, audio: opts.audio })) });
+  if (!res.ok) throw new Error(await errorText(res));
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = '', done = null;
+  const handle = line => {
+    if (!line.trim()) return;
+    const m = JSON.parse(line);
+    if (m.type === 'progress') ui.progress(m.frame / m.frames, `Rendering frame ${m.frame} of ${m.frames} (${fmt(m.time)})`);
+    else if (m.type === 'error') throw new Error(m.message);
+    else if (m.type === 'done') done = m;
+  };
+  for (;;) {
+    const { value, done: end } = await reader.read();
+    if (value) { buf += dec.decode(value, { stream: true }); const lines = buf.split('\n'); buf = lines.pop(); lines.forEach(handle); }
+    if (end) break;
+  }
+  handle(buf);
+  if (!done) throw new Error('The server ended the render without a result');
+  return { url: new URL(done.url, location.href).href, ...done };
+}
+/** Browser render: WebCodecs + built-in muxers; resolve to { url (blob:), ...info }. */
+async function localRender(opts, ui) {
+  const r = await browserRender(timeline, {
+    format: opts.format, fps: opts.fps, audio: opts.audio, baseUrl, assets: Object.keys(blobUrls).length ? blobUrls : undefined, signal: opts.signal,
+    bitrate: Math.max(1e6, Math.min(25e6, timeline.composition.width * timeline.composition.height * (opts.fps ?? timeline.composition.fps) * QUALITY[opts.quality].bpp)),
+    onProgress: p => ui.progress(p.phase === 'video' ? p.frame / p.frames : p.phase === 'finish' ? 1 : 0, p.phase === 'audio' ? 'Mixing and encoding audio…' : p.phase === 'finish' ? 'Writing the file…' : `Rendering frame ${p.frame} of ${p.frames} (${fmt(p.time)})`),
+  });
+  return { url: URL.createObjectURL(r.blob), size: r.blob.size, frames: r.frames, fps: r.fps, width: r.width, height: r.height, audio: r.audio, warnings: r.warnings };
+}
+let renderBlobUrl = null;
 $('#render-go').onclick = async () => {
-  const box = $('#render-result'), bar = $('#render-bar'), format = $('#render-format').value;
+  const box = $('#render-result'), bar = $('#render-bar'), format = $('#render-format').value, engine = $('#render-engine').value;
   renderAbort = new AbortController();
-  for (const id of ['render-go', 'render-format', 'render-fps', 'render-quality', 'render-audio']) $('#' + id).disabled = true;
+  for (const id of RENDER_INPUTS) $('#' + id).disabled = true;
   $('#render-cancel').hidden = false; $('#render-save').hidden = true; bar.hidden = false; bar.value = 0; box.replaceChildren();
   const status = Object.assign(document.createElement('div'), { className: 'hint', textContent: 'Starting…' }); box.append(status);
+  const ui = { progress: (v, text) => { bar.value = v; status.textContent = text; } };
   try {
-    const res = await fetch(api('/api/render'), { method: 'POST', signal: renderAbort.signal, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(request({ format, fps: +$('#render-fps').value || undefined, crf: +$('#render-quality').value, audio: $('#render-audio').checked })) });
-    if (!res.ok) throw new Error(await errorText(res));
-    const reader = res.body.getReader(), dec = new TextDecoder();
-    let buf = '', done = null;
-    const handle = line => {
-      if (!line.trim()) return;
-      const m = JSON.parse(line);
-      if (m.type === 'progress') { bar.value = m.frame / m.frames; status.textContent = `Rendering frame ${m.frame} of ${m.frames} (${fmt(m.time)})`; }
-      else if (m.type === 'error') throw new Error(m.message);
-      else if (m.type === 'done') done = m;
-    };
-    for (;;) {
-      const { value, done: end } = await reader.read();
-      if (value) { buf += dec.decode(value, { stream: true }); const lines = buf.split('\n'); buf = lines.pop(); lines.forEach(handle); }
-      if (end) break;
-    }
-    handle(buf);
-    if (!done) throw new Error('The server ended the render without a result');
+    const opts = { format, fps: +$('#render-fps').value || undefined, quality: $('#render-quality').value, audio: $('#render-audio').checked, signal: renderAbort.signal };
+    const done = await (engine === 'server' ? serverRender : localRender)(opts, ui);
     bar.value = 1;
-    const video = Object.assign(document.createElement('video'), { src: new URL(done.url, location.href).href, controls: true });
-    const info = Object.assign(document.createElement('div'), { className: 'hint', textContent: `${done.width}×${done.height} · ${done.frames} frames @ ${done.fps} fps · ${(done.size / 1048576).toFixed(1)} MB${done.audio ? ' · with audio' : ' · no audio'}${done.warnings.length ? ` · ${done.warnings.length} warning(s): ${done.warnings.join('; ')}` : ''}` });
+    if (renderBlobUrl) { URL.revokeObjectURL(renderBlobUrl); renderBlobUrl = null; }
+    if (engine === 'browser') renderBlobUrl = done.url;
+    const video = Object.assign(document.createElement('video'), { src: done.url, controls: true });
+    const info = Object.assign(document.createElement('div'), { className: 'hint', textContent: `${done.width}×${done.height} · ${done.frames} frames @ ${done.fps} fps · ${(done.size / 1048576).toFixed(1)} MB${done.audio ? ' · with audio' : ' · no audio'}${done.warnings?.length ? ` · ${done.warnings.length} warning(s): ${done.warnings.join('; ')}` : ''}` });
     box.replaceChildren(video, info);
-    const a = $('#render-save'); a.href = video.src; a.download = `${slug()}.${format}`; a.hidden = false;
+    const a = $('#render-save'); a.href = done.url; a.download = `${slug()}.${format}`; a.hidden = false;
     msg('Render finished ✓');
   } catch (e) {
     bar.hidden = true;
-    fail(box, e.name === 'AbortError' ? 'Render cancelled.' : e.message);
+    fail(box, e.name === 'AbortError' || /cancelled/.test(e.message) ? 'Render cancelled.' : e.message);
   } finally {
     renderAbort = null; $('#render-cancel').hidden = true;
-    for (const id of ['render-go', 'render-format', 'render-fps', 'render-quality', 'render-audio']) $('#' + id).disabled = false;
+    for (const id of RENDER_INPUTS) $('#' + id).disabled = false;
+    refreshRenderOptions();
   }
 };
 

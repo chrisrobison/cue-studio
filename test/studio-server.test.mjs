@@ -95,12 +95,18 @@ test('studio server: API and Studio buttons', { skip: SKIP, timeout: 180_000 }, 
       out.serverThumb = [$('#thumb-engine option[value=server]').disabled, $('#thumb-result img')?.src !== first, (await fetch($('#thumb-result img').src).then(r => r.blob())).type];
       $('#thumbdlg').close();
       $('#editor').value = ${JSON.stringify(TINY)}; window.cueStudio.compile();
-      $('#render').click(); await wait(100);
-      out.dlg = [$('#renderdlg').open, +$('#render-fps').value];
-      $('#render-quality').value = '28'; $('#render-go').click();
-      for (let i = 0; i < 300 && !$('#render-result video'); i++) await wait(100);
-      const v = $('#render-result video');
-      out.render = [!!v, !$('#render-save').hidden, $('#render-save').download, $('#render-result .hint')?.textContent];
+      $('#render').click(); await wait(300);
+      out.dlg = [$('#renderdlg').open, +$('#render-fps').value, $('#render-engine').value, $('#render-engine option[value=server]').disabled];
+      const run = async () => {
+        $('#render-quality').value = 'draft'; $('#render-go').click();
+        for (let i = 0; i < 400 && !$('#render-result video'); i++) await wait(100);
+        const v = $('#render-result video'), info = $('#render-result .hint')?.textContent;
+        const res = [!!v, !$('#render-save').hidden, $('#render-save').download, info, v?.src.split(':')[0], $('#render-result .err')?.textContent];
+        $('#render-result').replaceChildren(); return res;
+      };
+      out.browserRender = await run();                       // default engine: this browser
+      $('#render-engine').value = 'server'; $('#render-engine').dispatchEvent(new Event('change'));
+      out.serverRender = await run();
       return out;
     })()`);
     assert.deepEqual(r.disabled, [false, false]);
@@ -108,20 +114,22 @@ test('studio server: API and Studio buttons', { skip: SKIP, timeout: 180_000 }, 
     assert.deepEqual(r.mixer, [true, true]); assert.equal(r.mixerOff, false);
     assert.deepEqual(r.thumb, [true, 'browser', true, 3, true, 'image/png']);
     assert.deepEqual(r.serverThumb, [false, true, 'image/png']);
-    assert.deepEqual(r.dlg, [true, 5]);
-    assert.deepEqual(r.render.slice(0, 3), [true, true, 't.mp4']);
-    assert.match(r.render[3], /^320×180 · 5 frames @ 5 fps · [\d.]+ MB · with audio$/);
+    assert.deepEqual(r.dlg, [true, 5, 'browser', false]);
+    assert.deepEqual([r.browserRender[0], r.browserRender[1], r.browserRender[2], r.browserRender[4], r.browserRender[5]], [true, true, 't.mp4', 'blob', null], JSON.stringify(r.browserRender));
+    assert.match(r.browserRender[3], /^320×180 · 5 frames @ 5 fps · [\d.]+ MB · with audio$/);
+    assert.deepEqual([r.serverRender[0], r.serverRender[2], r.serverRender[4]], [true, 't.mp4', 'http'], JSON.stringify(r.serverRender));
+    assert.match(r.serverRender[3], /^320×180 · 5 frames @ 5 fps · [\d.]+ MB · with audio$/);
     await page.close();
   });
 
-  await t.test('Studio without the server: Render is disabled, thumbnails still work', async () => {
+  await t.test('Studio without the server: thumbnails and browser render still work', async () => {
     const { serve } = await import('./chrome.mjs');
     const plain = await serve(ROOT);
     try {
       const page = await chrome.page(`${plain.url}/packages/studio/index.html`);
       await page.eval(`new Promise(r => { const f = () => window.cueStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
       await new Promise(r => setTimeout(r, 400));
-      assert.deepEqual(await page.eval(`[document.querySelector('#thumb').disabled, document.querySelector('#render').disabled, window.cueStudio.server]`), [false, true, null]);
+      assert.deepEqual(await page.eval(`[document.querySelector('#thumb').disabled, document.querySelector('#render').disabled, window.cueStudio.server]`), [false, false, null]);
       // thumbnails still work without a server: the browser paints them itself
       const thumb = await page.eval(`(async () => { const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
         window.cueStudio.player.seek(3); $('#thumb').click();
@@ -129,6 +137,15 @@ test('studio server: API and Studio buttons', { skip: SKIP, timeout: 180_000 }, 
         const b = await fetch($('#thumb-result img').src).then(r => r.blob());
         return [b.type, b.size > 2000, $('#thumb-engine option[value=server]').disabled]; })()`);
       assert.deepEqual(thumb, ['image/png', true, true]);
+      // and so does rendering, with this browser's encoder
+      const r = await page.eval(`(async () => { const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
+        $('#editor').value = ${JSON.stringify(TINY)}; window.cueStudio.compile();
+        $('#render').click(); await wait(300);
+        const out = [$('#render-engine').value, $('#render-engine option[value=server]').disabled];
+        $('#render-quality').value = 'draft'; $('#render-go').click();
+        for (let i = 0; i < 400 && !$('#render-result video'); i++) await wait(100);
+        return [...out, !!$('#render-result video'), $('#render-result video')?.src.split(':')[0]]; })()`);
+      assert.deepEqual(r, ['browser', true, true, 'blob']);
       await page.close();
     } finally { plain.close(); }
   });

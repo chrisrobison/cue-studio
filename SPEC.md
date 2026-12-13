@@ -264,6 +264,16 @@ with ffmpeg and mixes the whole timeline at 48 kHz stereo using `clipLevels()` (
 (a warning for `audio` clips). Requires Chrome (`CHROME_BIN`) and ffmpeg (`FFMPEG_BIN`); a `stop` shortens the output.
 Memory: decoded audio is held as 32-bit float stereo (about 23 MB per minute per distinct file).
 
+## 7.1.1 Browser render (Implemented)
+
+`packages/runtime/video-render.js` (`renderVideo(timeline, opts)`, `videoSupport()`) renders a file with no server: the canvas painter
+draws each frame from a hidden `CuePlayer.renderAt`, `VideoEncoder` (VP9 or VP8 for WebM; H.264 for MP4) encodes it, the soundtrack
+is the same core mixdown encoded with `AudioEncoder` (Opus / AAC), and the dependency-free muxers in `runtime/mux/` write the file
+(WebM with SeekHead and Cues; MP4 with `moov` first). Frames are timed `i / fps`, so a render is deterministic and independent of playback speed.
+Odd frame sizes are padded to even. `videoSupport()` reports what this browser can encode; unsupported audio codecs drop the sound with a
+warning. The tab should stay visible while rendering. The result is a Blob. The Node/ffmpeg renderer (7.1) remains for pixel-exact DOM
+output, H.264/AAC on every platform and headless use.
+
 ## 7.2 Studio server (Implemented)
 
 `cue studio [--port N] [--root DIR] [--open]` serves the project folder and a local API (`packages/studio/server.js`):

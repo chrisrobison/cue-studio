@@ -41,6 +41,7 @@ npm test                            # Node's built-in test runner
 | `packages/runtime/player.js` | the one renderer (`CuePlayer`) | `core/evaluator.js`, DOM |
 | `packages/runtime/layout.js` | where clips go (shared by the DOM player and the canvas painter) | nothing (pure) |
 | `packages/runtime/painter.js` | canvas painter: file renders and in-browser thumbnails | layout, evaluator, `CuePlayer` |
+| `packages/runtime/video-render.js`, `mux/` | in-browser video render: WebCodecs + dependency-free WebM/MP4 muxers | painter, core mixdown |
 | `packages/runtime/mixer.js` | opt-in Web Audio mixer for `audio` clips | `core/evaluator.js`, Web Audio |
 | `packages/runtime/cue-player.js` | `<cue-player>` web component around it | `player.js` (+ core parser only for `.cue` sources) |
 | `packages/export/` | HTML exporter: bundle, assets, zip | core |
@@ -145,16 +146,18 @@ readout, a grouped example menu (kiosk-style examples turn on `loop`), open/save
 
 * **Mixer** toggle: plays audio clips through the Web Audio mixer (sample-accurate loops and in-points, working `pan`). Remembered between visits.
 * **Thumbnail**: saves the frame at the playhead (or any time you type) as PNG/JPEG. It renders in your browser on a canvas (no server needed); “Server” renders it in headless Chrome for pixel-exact output.
-* **Render…**: offline MP4/WebM with frame rate and quality choices, a progress bar, Cancel, an inline preview and a download link.
+* **Render…**: MP4 or WebM with frame rate, quality and audio choices, a progress bar, Cancel, an inline preview and a download link. **Render with** picks the output path:
+  * *This browser*: the browser's own WebCodecs encoder and built-in muxers; no install, works from static hosting and with “Add media” files. Offers the formats this browser can encode (Chrome/Edge: WebM and MP4).
+  * *Server (ffmpeg)*: headless Chrome + ffmpeg on the machine running `cue studio`; pixel-exact DOM rendering and H.264/AAC everywhere.
 
-Render runs on the machine that serves Studio (headless Chrome + ffmpeg), so it needs `cue studio`; the button stays disabled with a tooltip otherwise (a browser-side render is planned). Server-side thumbnails and renders resolve media relative to the script's folder on disk, so files added with
+The server paths run on the machine that serves Studio (headless Chrome + ffmpeg), so they need `cue studio`; without it only the in-browser options are offered. Server-side thumbnails and renders resolve media relative to the script's folder on disk, so files added with
 “Add media” (which live only in the browser) are not available to them; the in-browser thumbnail uses them. The server listens on 127.0.0.1 and refuses folders outside its root; see `packages/studio/server.js` for the API.
 
 ## Status
 
 **Implemented and tested** (`npm test`: about 100 tests, including headless-Chrome and ffmpeg integration tests that are skipped when those are not found; set `CHROME_BIN` / `FFMPEG_BIN` to point at them):
 language v0.3, Timeline IR 0.3, deterministic evaluator, web renderer with stall handling, opt-in Web Audio mixer,
-`<cue-player>`, HTML export (embedded, directory, external runtime), offline video render and stills, CLI, Studio.
+`<cue-player>`, HTML export (embedded, directory, external runtime), video render and stills (in the browser, or on a server / CLI with ffmpeg), Studio.
 
 New in v0.3: media in-points (`from`), `rate`, `pan`, `curve equal-power`, text `font`/`weight`/`italic`/`outline`,
 stall handling, Web Audio mixer, `cue render` / `cue thumb`. **Removed:** the v0.1 compatibility layer (`play`, `background`,
