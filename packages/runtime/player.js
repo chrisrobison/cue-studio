@@ -6,6 +6,17 @@ import { clamp } from '../core/time.js';
 import { WebAudioMixer } from './mixer.js';
 import { boxSpec, textSpec } from './layout.js';
 
+/** Clip source -> URL: an `assets` entry (full path, then file name) wins, otherwise the path resolves against baseUrl. */
+export function resolveMediaUrl(src, { assets, baseUrl, baseURI } = {}) {
+  if (assets) {
+    const base = src.split('/').pop();
+    if (assets[src]) return assets[src];
+    if (assets[base]) return assets[base];
+  }
+  if (/^\s*javascript:/i.test(src)) return '';
+  try { return new URL(src, baseUrl ?? baseURI ?? undefined).href; } catch { return src; }
+}
+
 export class CuePlayer {
   /**
    * @param {HTMLElement} container  element to render into
@@ -186,16 +197,7 @@ export class CuePlayer {
   _schedule() { if (this.opts.raf) this._frame = this.opts.raf(() => { this.update(); if (this.playing) this._schedule(); }); }
   _cancel() { if (this._frame && this.opts.caf) this.opts.caf(this._frame); this._frame = 0; }
 
-  _url(src) {
-    const a = this.opts.assets;
-    if (a) {
-      const base = src.split('/').pop();
-      if (a[src]) return a[src];
-      if (a[base]) return a[base];
-    }
-    if (/^\s*javascript:/i.test(src)) return '';
-    try { return new URL(src, this.opts.baseUrl ?? this.doc.baseURI ?? undefined).href; } catch { return src; }
-  }
+  _url(src) { return resolveMediaUrl(src, { assets: this.opts.assets, baseUrl: this.opts.baseUrl, baseURI: this.doc.baseURI }); }
 
   _create(clip) {
     const d = this.doc, p = clip.props, type = clip.type;
