@@ -26,6 +26,9 @@ main{max-width:1200px;margin:0 auto;padding:0 24px 64px}
 .shot:hover .play,.shot:focus-visible .play{opacity:1}
 .play i{width:54px;height:54px;border-radius:50%;background:rgba(231,185,88,.95);display:grid;place-items:center;color:#16191e;font-style:normal;font-size:20px;padding-left:4px}
 .shot cue-player{display:block;width:100%;height:100%}
+/* playback controls: hidden until the example is playing, fade out when idle, fade back in on mouse movement */
+.shot cue-player::part(controls){opacity:0;pointer-events:none;transition:opacity .4s ease}
+.shot.showctl cue-player::part(controls){opacity:1;pointer-events:auto}
 .badge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.65);border-radius:6px;padding:1px 7px;font-size:11px;color:#dfe6f0;pointer-events:none}
 .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .cat{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700}
@@ -61,6 +64,19 @@ const chips = ['All', ...cats].map(c => { const b = el('button', { className: 'c
 filters.prepend(...chips);
 q.oninput = () => { query = q.value.trim().toLowerCase(); draw(); };
 
+const IDLE_MS = 2000; // controls fade out this long after the last mouse movement while playing
+/** Controls stay hidden until playback starts, fade out after IDLE_MS, return on movement, and stay up while paused. */
+function autoHideControls(shot, player) {
+  let timer = 0, started = false;
+  const hide = () => { if (!player.paused) shot.classList.remove('showctl'); };
+  const reveal = () => { if (!started) return; shot.classList.add('showctl'); clearTimeout(timer); timer = setTimeout(hide, IDLE_MS); };
+  player.addEventListener('play', () => { started = true; reveal(); });
+  player.addEventListener('pause', () => { if (started) { clearTimeout(timer); shot.classList.add('showctl'); } });
+  shot.addEventListener('pointermove', reveal);
+  shot.addEventListener('pointerdown', reveal);
+  shot.addEventListener('pointerleave', () => { clearTimeout(timer); if (started) timer = setTimeout(hide, 400); });
+}
+
 async function play(shot, e) {
   try {
     const src = await (await fetch(e.file)).text();
@@ -70,6 +86,7 @@ async function play(shot, e) {
     player.baseUrl = new URL('./', location.href).href;
     player.timeline = compileTimeline(src, { seed: 'gallery' });
     shot.replaceChildren(player); shot.onclick = null; shot.style.cursor = 'default';
+    autoHideControls(shot, player);
     player.addEventListener('ready', () => player.play().catch(() => {}), { once: true });
   } catch (err) { shot.append(el('span', { className: 'badge', textContent: `Could not play: ${err.message}` })); }
 }
