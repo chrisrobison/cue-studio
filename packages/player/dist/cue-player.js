@@ -1,4 +1,4 @@
-/*! cue-player 0.3.1 | MIT | https://github.com/chrisrobison/cue-studio */
+/*! @cdr420/cue-player 0.3.1 | MIT | https://github.com/chrisrobison/cue-studio */
 (() => {
 'use strict';
 // --- core/time.js

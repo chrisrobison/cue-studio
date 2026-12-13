@@ -2,7 +2,7 @@
 // same source modules Studio and the web component use. No parser or compiler is included.
 // `read(relPath)` returns a module's source text (fs in Node, fetch in the browser).
 // `bundleRuntime(read)` omits the parser (exports ship compiled timelines); `bundleRuntime(read, { compiler: true })` includes it,
-// so `<cue-player src="show.cue">` and inline `<script type="text/cue">` work too (the standalone build published as `cue-player`).
+// so `<cue-player src="show.cue">` and inline `<script type="text/cue">` work too (the standalone build published as `@cdr420/cue-player`).
 const RUNTIME = ['core/time.js', 'core/evaluator.js', 'runtime/mixer.js', 'runtime/layout.js', 'runtime/player.js', 'runtime/cue-player.js'];
 const COMPILER = ['core/parser.js', 'core/compiler.js', 'core/timeline.js'];
 const STUB = "async function compileSource() { throw new Error('This export contains a precompiled timeline; Cue source is not supported here.'); }";

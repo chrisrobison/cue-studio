@@ -87,7 +87,7 @@ cue.addEventListener('ready' | 'timeupdate' | 'play' | 'pause' | 'seeked' | 'end
 ```
 
 * Attributes: `src`, `controls`, `autohide` (opt-in, needs `controls`: the bar is hidden until playback starts or the pointer moves, fades after 2 s idle while playing, stays up while paused or focused; `autohide="3000"` sets the delay), `autoplay`, `loop`, `muted`, `webaudio` (sample-accurate Web Audio mixer for audio clips). Events also include `stalled` and `resumed`; the controls bar is `part="controls"` for styling.
-* **From a CDN or npm:** the `cue-player` package (`packages/player/`) is this element as one dependency-free file (about 22 KB gzipped) that includes the compiler: `<script src="https://cdn.jsdelivr.net/npm/cue-player@0.3"></script>`, or `npm install cue-player` and `import 'cue-player'`. Rebuild it with `node packages/player/build.mjs` (the committed `dist/` is checked by a test).
+* **From a CDN or npm:** the `@cdr420/cue-player` package (`packages/player/`) is this element as one dependency-free file (about 22 KB gzipped) that includes the compiler: `<script src="https://cdn.jsdelivr.net/npm/@cdr420/cue-player@0.3"></script>`, or `npm install @cdr420/cue-player` and `import '@cdr420/cue-player'`. Rebuild it with `node packages/player/build.mjs` (the committed `dist/` is checked by a test).
 * Shadow DOM isolates styles; any number of players can share a page. Removing the element releases media and blob URLs.
 * Media paths resolve relative to the `.cue` URL (external source) or the document base (inline). `el.baseUrl` and
   `el.assets = { "name.mp4": url }` override this when you supply a precompiled `el.timeline`.
