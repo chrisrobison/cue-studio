@@ -4,11 +4,7 @@
 import { evaluate, mediaPosition } from '../core/evaluator.js';
 import { clamp } from '../core/time.js';
 import { WebAudioMixer } from './mixer.js';
-
-const ANCHORS = { // [x%, y%, text-align]
-  center: [50, 50, 'center'], top: [50, 0, 'center'], bottom: [50, 100, 'center'], left: [0, 50, 'left'], right: [100, 50, 'right'],
-  'top-left': [0, 0, 'left'], 'top-right': [100, 0, 'right'], 'bottom-left': [0, 100, 'left'], 'bottom-right': [100, 100, 'right'],
-};
+import { boxSpec, textSpec } from './layout.js';
 
 export class CuePlayer {
   /**
@@ -219,24 +215,23 @@ export class CuePlayer {
   }
 
   _style(el, clip) {
-    const p = clip.props, s = el.style, full = clip.type !== 'text' && p.width == null && p.height == null;
+    const s = el.style, spec = boxSpec(clip, this.timeline.composition);
     s.position = 'absolute'; s.pointerEvents = 'none'; s.margin = '0';
-    const [ax, ay, align] = typeof p.position === 'string' ? ANCHORS[p.position] : [p.position.x, p.position.y, 'center'];
-    if (full) {
-      Object.assign(s, { left: '0', top: '0', width: '100%', height: '100%', objectFit: p.fit });
-      if (typeof p.position === 'string') s.objectPosition = `${ax}% ${ay}%`;
+    if (spec.full) {
+      Object.assign(s, { left: '0', top: '0', width: '100%', height: '100%', objectFit: spec.fit });
+      if (spec.objectPosition) s.objectPosition = `${spec.objectPosition[0]}% ${spec.objectPosition[1]}%`;
       return;
     }
-    const { width: W, height: H } = this.timeline.composition, m = Math.round(Math.min(W, H) * 0.03);
-    const inset = (pct, margin) => pct === 0 ? `${margin}px` : pct === 100 ? `calc(100% - ${margin}px)` : `${pct}%`;
-    s.left = inset(ax, m); s.top = inset(ay, m);
-    s.transform = `translate(${-ax}%, ${-ay}%)`; // anchor the element's own matching point
-    const dim = v => v == null ? 'auto' : /%$/.test(v) ? v : `${v}px`;
+    s.left = `${spec.anchor.x}px`; s.top = `${spec.anchor.y}px`;
+    s.transform = `translate(${-spec.origin[0]}%, ${-spec.origin[1]}%)`; // anchor the element's own matching point
     if (clip.type === 'text') {
-      Object.assign(s, { fontSize: `${p.size}px`, color: p.color, textAlign: align, whiteSpace: 'pre-wrap', maxWidth: '90%', fontFamily: p.font ? `${JSON.stringify(p.font)}, system-ui, sans-serif` : 'system-ui, sans-serif', fontWeight: String(p.weight ?? 700), fontStyle: p.italic ? 'italic' : 'normal', lineHeight: '1.1', textShadow: p.outline ? 'none' : '0 2px 14px rgba(0,0,0,.55)' });
-      if (p.outline) { s.webkitTextStroke = `${p.outline.width * 2}px ${p.outline.color}`; s.paintOrder = 'stroke fill'; }
+      const t = textSpec(clip, this.timeline.composition);
+      Object.assign(s, { fontSize: `${t.size}px`, color: t.color, textAlign: t.align, whiteSpace: 'pre-wrap', width: 'max-content', maxWidth: `${t.maxWidth}px`,
+        fontFamily: t.family, fontWeight: String(t.weight), fontStyle: t.italic ? 'italic' : 'normal', lineHeight: String(t.lineHeight),
+        textShadow: t.shadow ? `${t.shadow.x}px ${t.shadow.y}px ${t.shadow.blur}px ${t.shadow.color}` : 'none' });
+      if (t.outline) { s.webkitTextStroke = `${t.outline.width * 2}px ${t.outline.color}`; s.paintOrder = 'stroke fill'; }
     } else {
-      Object.assign(s, { width: dim(p.width), height: dim(p.height), objectFit: p.fit });
+      Object.assign(s, { width: spec.width == null ? 'auto' : `${spec.width}px`, height: spec.height == null ? 'auto' : `${spec.height}px`, objectFit: spec.fit });
     }
   }
 
@@ -264,7 +259,7 @@ export class CuePlayer {
     const state = evaluate(this.timeline, this.time);
     const alive = new Set();
     this._waiting = false;
-    const mixed = [];
+    const mixed = []; let paint = 0;
     for (const layer of state.layers) {
       if (layer.type === 'audio' && !this.opts.audio) continue;
       if (this.mixer && layer.type === 'audio') {
@@ -280,7 +275,7 @@ export class CuePlayer {
       if (!e.mounted) { e.mounted = true; e.fresh = true; if (e.clip.type !== 'audio') this.stage.append(e.el); }
       if (e.clip.type !== 'audio') {
         e.el.style.opacity = String(layer.opacity);
-        e.el.style.zIndex = String(this.order.get(layer.id));
+        e.el.style.zIndex = String(paint++); // evaluate() lists layers in paint order: track layer, then start time
       }
       this._sync(e, layer, strict);
     }
