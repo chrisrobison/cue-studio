@@ -3,36 +3,264 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cue: a DSL for media timelines</title>
+<title>Cue: write a timeline as text, play it anywhere</title>
+<meta name="description" content="Cue is a plain-text language for video, audio, images and text over time. Play it with one script tag, edit it on a visual timeline, export an HTML page or render a video.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23e7b958%27/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:dark;--bg:#11141a;--pane:#1a1f29;--edge:#313947;--fg:#e8edf5;--muted:#9da9b9;--accent:#e7b958}
-*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;padding:32px}
-main{max-width:720px}h1{font-size:40px;letter-spacing:-1px;margin:0 0 10px}h1 span{color:var(--accent)}
-p{color:#c3ccd9}.lead{font-size:18px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:26px 0}
-a.card{display:block;background:var(--pane);border:1px solid var(--edge);border-radius:12px;padding:16px 18px;text-decoration:none;color:var(--fg)}
-a.card:hover{border-color:var(--accent)}a.card b{display:block;color:var(--accent);font-size:17px;margin-bottom:4px}a.card span{color:var(--muted);font-size:14px}
-pre{background:#0d1016;border:1px solid var(--edge);border-radius:10px;padding:14px 16px;overflow:auto;color:#c7e5d6;font-size:13px;line-height:1.55}
-small{color:var(--muted)}small a{color:var(--accent)}
+:root{
+  --paper:#e8ebef; --ink:#0f1923; --slate:#55606c; --rule:#c5ccd4; --code:#0f1923; --amber:#e7b958;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"URW Palladio L","Book Antiqua",Georgia,serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:19px/1.6 var(--serif);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration-color:var(--slate);text-underline-offset:.18em}
+a:hover{text-decoration-color:var(--ink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* masthead */
+.top{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 0}
+.mark{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;letter-spacing:-.02em;text-decoration:none}
+.mark i{width:15px;height:15px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--ink)}
+.top nav{display:flex;gap:26px;font-size:17px}
+.top nav a{text-decoration:none}.top nav a:hover{text-decoration:underline}
+
+/* hero */
+.hero{padding:44px 0 28px}
+h1{font-size:clamp(40px,6.4vw,84px);line-height:1.02;letter-spacing:-.035em;font-weight:600;margin:0 0 22px;max-width:15ch}
+.lede{font-size:clamp(19px,2vw,23px);max-width:34em;text-wrap:pretty;color:#27323d;margin:0 0 28px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:46px}
+.btn{display:inline-block;padding:11px 22px;border-radius:3px;border:2px solid var(--ink);font:600 17px/1.2 var(--serif);text-decoration:none;background:transparent;color:var(--ink);cursor:pointer}
+.btn.fill{background:var(--ink);color:var(--paper)}
+.btn:hover{background:var(--amber);border-color:var(--ink);color:var(--ink)}
+
+/* the demo: script and player side by side */
+.demo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0;align-items:stretch;background:var(--code);border-radius:4px;overflow:hidden}
+.script{margin:0;padding:22px 0;font:13.5px/1.75 var(--mono);color:#aebccb;overflow:auto;counter-reset:ln}
+.script .ln{display:block;padding:0 22px 0 16px;border-left:3px solid transparent;white-space:pre;transition:background-color .25s,border-color .25s}
+.script .ln::before{counter-increment:ln;content:counter(ln);display:inline-block;width:2.2em;margin-right:12px;text-align:right;color:#56677a}
+.script .ln.on{background:rgba(231,185,88,.16);border-left-color:var(--amber);color:#f3f6f9}
+.script .k{color:#8fb7d9}.script .s{color:#ecd9a4}.script .t{color:#86d1be}.script .c{color:#6a7b8d}
+.stage{background:var(--code);display:flex;align-items:center;padding:22px 22px 22px 6px}
+.stage cue-player{border-radius:3px;overflow:hidden}
+.stage cue-player{width:100%}
+.demo-note{margin:14px 0 0;color:var(--slate);font-size:16px}
+
+/* sections */
+section{padding:84px 0 0}
+h2{font-size:clamp(30px,3.6vw,44px);line-height:1.1;letter-spacing:-.025em;font-weight:600;margin:0 0 14px;max-width:26ch;text-wrap:balance}
+section>.wrap>p,.split p{max-width:34em;margin:0 0 18px;color:#27323d}
+.split{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:56px;align-items:start}
+pre.snip{margin:0;position:relative;background:var(--code);color:#d6dee6;font:13px/1.7 var(--mono);padding:52px 24px 22px;border-radius:4px;overflow:auto;white-space:pre}
+.snip .k{color:#8fb7d9}.snip .s{color:#ecd9a4}.snip .c{color:#6a7b8d}
+.copy{position:absolute;top:12px;left:16px;font:600 13px/1 var(--serif);padding:7px 11px;border-radius:3px;border:1px solid #3b4a5a;background:#19262f;color:#d6dee6;cursor:pointer}
+.copy:hover{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.facts{margin:22px 0 0;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.facts li{padding:11px 0;border-bottom:1px solid var(--rule);font-size:17px}
+.facts b{font-weight:700}
+.shot{display:block;margin-top:34px;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px var(--rule)}
+.shot img{display:block;width:100%;height:auto}
+.shotcap{margin:14px 0 0;color:var(--slate);font-size:16px;max-width:40em}
+
+/* examples: plain pictures with captions, no card chrome */
+.ex{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:30px}
+.ex a{text-decoration:none;display:block}
+.ex .pic{aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:3px}
+.ex img{width:100%;height:100%;object-fit:contain;display:block}
+.ex b{display:block;margin-top:9px;font-size:17px;line-height:1.3}.ex a:hover b{text-decoration:underline}
+.ex span{display:block;color:var(--slate);font-size:15px;line-height:1.4;margin-top:2px}
+.more{margin-top:26px}
+
+/* outputs */
+.out{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:30px;border-top:1px solid var(--rule);padding-top:26px}
+.out h3{margin:0 0 6px;font-size:21px;letter-spacing:-.01em}.out p{margin:0;font-size:17px;color:#27323d}
+.out code,section code{font:.86em var(--mono);background:rgba(15,25,35,.08);padding:1px 5px;border-radius:3px}
+
+footer{margin-top:96px;border-top:1px solid var(--rule);padding:26px 0 48px;color:var(--slate);font-size:16px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
+footer nav{display:flex;gap:22px;flex-wrap:wrap}
+
+@media(max-width:900px){
+  .demo{grid-template-columns:1fr}.stage{order:-1;padding:14px}.script{max-height:340px}
+  .split{grid-template-columns:1fr;gap:28px}.ex{grid-template-columns:repeat(2,minmax(0,1fr))}.out{grid-template-columns:1fr;gap:22px}
+  section{padding-top:64px}
+}
+@media(max-width:520px){.top nav{gap:16px;font-size:16px}.wrap{padding:0 18px}body{font-size:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.script .ln{transition:none}}
 </style>
 </head>
 <body>
-<main>
-  <h1><span>◉</span> Cue</h1>
-  <p class="lead">A plain-text language for media timelines. Describe video, audio, images and text over time; play it in any browser, export it as one HTML file, or render it to a video. No build step, no dependencies.</p>
-<pre>at 1s
-  text "HELLO WORLD" on track title
-    position center  size 72  duration 5s
-    fade in 1s out 1s
-at 7s
-  video "scene2.mp4" on track background duration 13s crossfade 1s</pre>
-  <div class="cards">
-    <a class="card" href="examples/"><b>Examples</b><span>Twelve scripts with previews: signage, kiosks, slide decks, broadcast, social, music.</span></a>
-    <a class="card" href="packages/studio/"><b>Cue Studio</b><span>Edit on a visual timeline or in text, preview, export HTML, render video in your browser.</span></a>
-    <a class="card" href="https://github.com/chrisrobison/cue-studio"><b>Source &amp; docs</b><span>README, language spec and tests on GitHub.</span></a>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="./"><i></i>Cue</a>
+    <nav aria-label="Main">
+      <a href="examples/">Examples</a>
+      <a href="packages/studio/">Studio</a>
+      <a href="https://github.com/chrisrobison/cue-studio">GitHub</a>
+      <a href="https://www.npmjs.com/package/cue-player">npm</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <h1>Write the timeline. Watch it play.</h1>
+      <p class="lede">Cue is a plain-text language for video, audio, images and text over time. Describe a show in a few lines, then play it on any web page with one script tag.</p>
+      <div class="actions">
+        <a class="btn fill" href="packages/studio/">Open Studio</a>
+        <a class="btn" href="examples/">Browse the examples</a>
+      </div>
+
+      <div class="demo" id="demo">
+        <pre class="script" id="script" aria-label="The Cue script that is playing"></pre>
+        <div class="stage">
+          <cue-player id="player" controls autohide muted loop>
+            <script type="text/cue">
+              show "Cue"
+              size 1280x720
+              duration 12s
+
+              at 0s
+                image "examples/media/bg-deck.jpg"
+                  fit cover
+                  duration 12s
+              at 1s
+                text "Write it as text." as one
+                  size 60
+                  duration 3s
+                  fade in 600ms out 600ms
+              after one
+                text "Cue plays it." as two
+                  size 60
+                  duration 3s
+                  fade in 600ms out 600ms
+              after two
+                text "Edit it on a timeline." as three
+                  size 60
+                  duration 3s
+                  fade in 600ms out 600ms
+            </script>
+          </cue-player>
+        </div>
+      </div>
+      <p class="demo-note">The player on the right is a <code>&lt;cue-player&gt;</code> reading the script on the left. The highlighted lines are the clips on screen right now.</p>
+    </div>
+
+    <section id="embed">
+      <div class="wrap split" style="padding:0">
+        <div>
+          <h2>Add it to any page</h2>
+          <p>One file, about 22 KB gzipped, no dependencies and no build step. Put a script inside the element, or point it at a <code>.cue</code> file.</p>
+          <ul class="facts">
+            <li><b>Plays</b> video, audio, images and styled text, with fades, crossfades and in-points</li>
+            <li><b>Controls</b> that stay out of the way with <code>autohide</code></li>
+            <li><b>Works with</b> plain HTML, any framework, or <code>npm install cue-player</code></li>
+          </ul>
+        </div>
+        <pre class="snip" id="snip"><button class="copy" type="button" id="copy">Copy</button><span class="s">&lt;script src="https://cdn.jsdelivr.net/npm/cue-player@0.3"&gt;&lt;/script&gt;</span>
+
+<span class="k">&lt;cue-player</span> src="show.cue" controls autohide<span class="k">&gt;&lt;/cue-player&gt;</span>
+
+<span class="c">&lt;!-- or write the show inline --&gt;</span>
+<span class="k">&lt;cue-player</span> controls<span class="k">&gt;</span>
+  <span class="k">&lt;script</span> type="text/cue"<span class="k">&gt;</span>
+    show "Hello"
+    size 1280x720
+    duration 6s
+    at 0s
+      text "Hello, Cue" size 96 duration 5s
+  <span class="k">&lt;/script&gt;</span>
+<span class="k">&lt;/cue-player&gt;</span></pre>
+      </div>
+    </section>
+
+    <section id="studio">
+      <div class="wrap" style="padding:0">
+        <h2>Or edit it on a timeline</h2>
+        <p>Cue Studio puts the script beside a visual timeline. Drag clips, trim and split them, ramp volume and opacity. Every change is a small edit to the text, so the script stays yours: comments and layout survive, and typing in the text updates the timeline.</p>
+        <a class="shot" href="packages/studio/?example=news-lower-thirds.cue"><img src="assets/studio.jpg" width="1500" height="960" alt="Cue Studio showing a news graphics script beside its timeline, with one lower-third selected and its properties open" loading="lazy"></a>
+        <p class="shotcap">The lower-third on screen is selected: the clips that start relative to it are outlined, and the panel on the right lists every option the language has.</p>
+      </div>
+    </section>
+
+    <section id="examples">
+      <div class="wrap" style="padding:0">
+        <h2>Start from something that works</h2>
+        <p>Twelve complete scripts: a café menu board, a lobby kiosk that loops all day, a pitch deck, news graphics, a countdown, a lyric video.</p>
+        <div class="ex">
+          <a href="packages/studio/?example=signage-menu-board.cue"><div class="pic"><img src="examples/thumbs/signage-menu-board.jpg" alt="" loading="lazy"></div><b>Café menu board</b><span>Panels that rotate all day</span></a>
+          <a href="packages/studio/?example=pitch-deck.cue"><div class="pic"><img src="examples/thumbs/pitch-deck.jpg" alt="" loading="lazy"></div><b>Pitch deck</b><span>Slides that advance on their own</span></a>
+          <a href="packages/studio/?example=news-lower-thirds.cue"><div class="pic"><img src="examples/thumbs/news-lower-thirds.jpg" alt="" loading="lazy"></div><b>News lower thirds</b><span>Name cards and a live bug</span></a>
+          <a href="packages/studio/?example=lyric-video.cue"><div class="pic"><img src="examples/thumbs/lyric-video.jpg" alt="" loading="lazy"></div><b>Lyric video</b><span>Timed in bars, so a tempo change re-times it</span></a>
+        </div>
+        <p class="more"><a href="examples/">See all twelve examples</a></p>
+      </div>
+    </section>
+
+    <section id="output">
+      <div class="wrap" style="padding:0">
+        <h2>Take it with you</h2>
+        <div class="out">
+          <div><h3>One HTML file</h3><p>Export a page with the media inside it, or a folder for large video. It runs offline and fits in an iframe.</p></div>
+          <div><h3>A video file</h3><p>Render MP4 or WebM in your own browser with no upload, or on a server with ffmpeg for pixel-exact frames.</p></div>
+          <div><h3>A still frame</h3><p>Save any moment as a PNG or JPEG for a thumbnail or a poster image.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>Cue v0.3.1, MIT license</span>
+    <nav aria-label="Footer"><a href="https://github.com/chrisrobison/cue-studio">Source</a><a href="https://github.com/chrisrobison/cue-studio/blob/main/SPEC.md">Language spec</a><a href="https://github.com/chrisrobison/cue-studio/blob/main/CHANGELOG.md">Changelog</a><a href="https://www.npmjs.com/package/cue-player">npm</a></nav>
   </div>
-  <small>Rendering to video in the browser needs a browser with WebCodecs (Chrome or Edge). Server-side render and thumbnails need <a href="https://github.com/chrisrobison/cue-studio#cue-studio"><code>cue studio</code></a> running locally.</small>
-</main>
+</footer>
+
+<script src="packages/player/dist/cue-player.js"></script>
+<script>
+(() => {
+  const player = document.getElementById('player'), box = document.getElementById('script');
+
+  // Show the script that the player is reading, with light syntax colour. Line numbers match the compiler's.
+  const inline = player.querySelector('script[type="text/cue"]').textContent;
+  const lines = inline.replace(/^\s*\n/, '').replace(/\s+$/, '').split('\n');
+  const ind = Math.min(...lines.filter(l => l.trim()).map(l => l.match(/^ */)[0].length));
+  const src = lines.map(l => l.slice(ind));
+  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const KEYS = /^(show|size|duration|at|after|with|every|text|image|video|audio|track|pool|fade|position|fit|loop|volume|as|in|out|on|choose)$/;
+  const colour = line => esc(line).replace(/("[^"]*")|(\b\d+(?:\.\d+)?(?:ms|s|x\d+)?\b)|([A-Za-z-]+)/g, (m, str, num, word) =>
+    str ? `<span class="s">${str}</span>` : num ? `<span class="t">${num}</span>` : KEYS.test(word) ? `<span class="k">${word}</span>` : m);
+  box.innerHTML = src.map(l => `<span class="ln">${colour(l) || ' '}</span>`).join('');
+  const rows = [...box.children];
+
+  // Which lines belong to a clip: its own line plus the indented property lines under it.
+  const indent = l => l.match(/^ */)[0].length;
+  const extent = line => { let end = line; while (end < src.length && (!src[end].trim() || indent(src[end]) > indent(src[line - 1]))) end++; return [line - 1, end]; };
+  let current = '';
+  const sync = () => {
+    const tl = player.timeline; if (!tl) return;
+    const t = player.currentTime, on = new Set();
+    for (const c of tl.clips) if (c.type === 'text' && t >= c.start && t < c.end) { const [a, b] = extent(c.line); for (let i = a; i < b; i++) on.add(i); }
+    const key = [...on].join(',');
+    if (key === current) return; current = key;
+    rows.forEach((r, i) => r.classList.toggle('on', on.has(i)));
+  };
+  player.addEventListener('timeupdate', sync); player.addEventListener('seeked', sync);
+
+  // Autoplay (muted, looping) unless the visitor prefers reduced motion; then it waits for a click.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) player.removeAttribute('loop');
+  else player.setAttribute('autoplay', '');
+  player.addEventListener('ready', sync);
+
+  const btn = document.getElementById('copy');
+  btn.addEventListener('click', async () => {
+    const text = document.getElementById('snip').innerText.replace(/^Copy\n/, '');
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Select and copy'; }
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+  });
+})();
+</script>
 </body>
 </html>

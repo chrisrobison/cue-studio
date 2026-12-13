@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1
+
+- `cue-player` npm package (`packages/player/`): the `<cue-player>` web component as one dependency-free file that includes the compiler, for CDN use (`<script src="https://cdn.jsdelivr.net/npm/cue-player@0.3">`) or `import 'cue-player'`. Types included. Build with `node packages/player/build.mjs`.
+- Landing page redesign with a live demo (script lines light up as their clips play) and a real Studio screenshot.
+- MIT license.
+
 ## v0.3.0
 
 **Language and runtime**

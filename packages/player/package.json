@@ -1,0 +1,21 @@
+{
+  "name": "cue-player",
+  "version": "0.3.1",
+  "description": "<cue-player>: a web component that plays Cue, a plain-text DSL for media timelines. One file, no dependencies.",
+  "keywords": ["cue", "timeline", "video", "audio", "web-component", "custom-element", "dsl", "player", "signage", "presentation"],
+  "license": "MIT",
+  "homepage": "https://chrisrobison.github.io/cue-studio/",
+  "repository": { "type": "git", "url": "git+https://github.com/chrisrobison/cue-studio.git", "directory": "packages/player" },
+  "bugs": "https://github.com/chrisrobison/cue-studio/issues",
+  "author": "Chris Robison",
+  "type": "module",
+  "main": "dist/cue-player.js",
+  "module": "dist/cue-player.js",
+  "unpkg": "dist/cue-player.js",
+  "jsdelivr": "dist/cue-player.js",
+  "types": "cue-player.d.ts",
+  "exports": { ".": { "types": "./cue-player.d.ts", "default": "./dist/cue-player.js" }, "./package.json": "./package.json" },
+  "sideEffects": true,
+  "files": ["dist/cue-player.js", "cue-player.d.ts", "README.md", "LICENSE"],
+  "scripts": { "build": "node build.mjs", "prepublishOnly": "node build.mjs" }
+}
