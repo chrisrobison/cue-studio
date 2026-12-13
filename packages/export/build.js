@@ -14,7 +14,7 @@ export const readRuntimeSource = rel => readFile(join(ROOT, rel), 'utf8');
  * @returns {Promise<{html:string, files:string[], warnings:object[], missing:object[], mode:string}>}
  * Throws CueError for source errors and Error('missing assets') (with .missing) unless allowMissing.
  */
-export async function buildPresentation({ input, output, embed = false, assetsDir = false, runtimeUrl, allowMissing = false, seed, controls = true, autoplay = false, loop = false, muted = false, webAudio = false }) {
+export async function buildPresentation({ input, output, embed = false, assetsDir = false, runtimeUrl, allowMissing = false, seed, controls = true, autohide = false, autoplay = false, loop = false, muted = false, webAudio = false }) {
   const text = await readFile(input, 'utf8');
   const timeline = compileTimeline(text, { seed });
   const { found, missing } = await resolveFromDisk(timeline, dirname(resolve(input)));
@@ -44,7 +44,7 @@ export async function buildPresentation({ input, output, embed = false, assetsDi
     }
     tl = rewriteSources(timeline, map);
   }
-  const html = buildHtml({ timeline: tl, assets, runtime, runtimeUrl, controls, autoplay, loop, muted, webAudio });
+  const html = buildHtml({ timeline: tl, assets, runtime, runtimeUrl, controls, autohide, autoplay, loop, muted, webAudio });
   await mkdir(dirname(htmlPath), { recursive: true });
   await writeFile(htmlPath, html);
   return { html, files: files.map(f => relative(process.cwd(), f) || f), warnings: timeline.warnings, missing, mode };

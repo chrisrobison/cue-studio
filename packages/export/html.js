@@ -12,10 +12,10 @@ const safeJson = v => JSON.stringify(v).replace(/</g, '\\u003c').replace(/[\u202
  * @param {string} [o.runtime]         bundled runtime JavaScript to inline
  * @param {string} [o.runtimeUrl]      OR: URL of a hosted cue-player.js module (external runtime mode)
  */
-export function buildHtml({ timeline, assets, runtime, runtimeUrl, controls = true, autoplay = false, loop = false, muted = false, webAudio = false }) {
+export function buildHtml({ timeline, assets, runtime, runtimeUrl, controls = true, autohide = false, autoplay = false, loop = false, muted = false, webAudio = false }) {
   if (!runtime && !runtimeUrl) throw new Error('buildHtml: need runtime source or runtimeUrl');
   const { title, width, height } = timeline.composition;
-  const attrs = [controls && 'controls', autoplay && 'autoplay', loop && 'loop', muted && 'muted', webAudio && 'webaudio'].filter(Boolean).join(' ');
+  const attrs = [controls && 'controls', controls && autohide && 'autohide', autoplay && 'autoplay', loop && 'loop', muted && 'muted', webAudio && 'webaudio'].filter(Boolean).join(' ');
   const script = runtimeUrl ? `<script type="module" src="${esc(runtimeUrl)}"></script>` : `<script type="module">\n${runtime.replace(/<\/script/gi, '<\\/script')}\n</script>`;
   return `<!doctype html>
 <html lang="en">

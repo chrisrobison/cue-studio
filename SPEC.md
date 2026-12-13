@@ -220,7 +220,7 @@ a fixed-size stage scaled to its container (composition px stay meaningful). Beh
 
 * `packages/bin/cue.js build file.cue -o out.html [--embed-assets]` / `-o dist/` / `--runtime-url URL` (see README).
   The exported page contains the Timeline IR and the runtime; no parser and no `.cue` source.
-* `<cue-player>` (`packages/runtime/cue-player.js`): `src`, `controls`, `autoplay`, `loop`, `muted`; inline
+* `<cue-player>` (`packages/runtime/cue-player.js`): `src`, `controls`, `autohide`, `autoplay`, `loop`, `muted`; `autohide` is opt-in and only meaningful with `controls`: the bar stays hidden until playback starts or the pointer moves, fades out after 2 s idle while playing (`autohide="3000"` sets the delay in ms), returns on pointer movement or keyboard focus, and stays visible while paused, stalled or ended (the fade is instant under `prefers-reduced-motion`; the bar is `part="controls"`); inline
   `<script type="text/cue">`; or a compiled `<script type="application/cue-timeline+json">`; or `el.timeline = ir`.
 * Exported pages host the same `<cue-player>` element, so the three distribution paths share one renderer.
 

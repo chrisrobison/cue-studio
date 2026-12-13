@@ -32,6 +32,10 @@ const CSS = `
 .bar button{background:none;border:0;color:#fff;font-size:18px;cursor:pointer;width:28px;padding:0}
 .bar input{flex:1;accent-color:#e7b958}
 .bar span{font-variant-numeric:tabular-nums;font-size:12px;min-width:92px;text-align:right}
+/* autohide (opt-in, needs controls): hidden until playback starts or the pointer moves, fades while playing and idle */
+:host([autohide]) .bar{opacity:0;pointer-events:none;transition:opacity .4s ease}
+:host([autohide]) .frame.show .bar,:host([autohide]) .bar:focus-within{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){:host([autohide]) .bar{transition:none}}
 `;
 const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const dedent = t => {
@@ -41,7 +45,7 @@ const dedent = t => {
 };
 
 export class CuePlayerElement extends HTMLElement {
-  static observedAttributes = ['src', 'controls', 'loop', 'muted'];
+  static observedAttributes = ['src', 'controls', 'loop', 'muted', 'autohide'];
 
   constructor() {
     super();
@@ -52,6 +56,12 @@ export class CuePlayerElement extends HTMLElement {
     this._stage = root.querySelector('.stage'); this._overlay = root.querySelector('.overlay');
     this._pp = root.querySelector('.pp'); this._seek = root.querySelector('.seek'); this._time = root.querySelector('.time');
     this._timeline = null; this._assets = null; this._baseUrl = null; this._player = null; this._gen = 0; this._blobs = [];
+    this._frame = root.querySelector('.frame'); this._bar = root.querySelector('.bar');
+    const reveal = () => this._ahReveal();
+    this._frame.addEventListener('pointermove', reveal); this._frame.addEventListener('pointerdown', reveal);
+    this._frame.addEventListener('pointerleave', () => { clearTimeout(this._ahTimer); this._ahTimer = setTimeout(() => this._ahHide(), 400); });
+    this._bar.addEventListener('focusin', reveal);
+    this._bar.addEventListener('focusout', () => { clearTimeout(this._ahTimer); this._ahTimer = setTimeout(() => this._ahHide(), this._ahMs()); });
     this._pp.addEventListener('click', () => (this.paused ? this.play() : this.pause()));
     this._seek.addEventListener('input', () => this.seek(+this._seek.value));
     this._overlay.addEventListener('click', () => { if (!this._overlay.classList.contains('error')) { this._hideOverlay(); this.play(); } });
@@ -70,6 +80,7 @@ export class CuePlayerElement extends HTMLElement {
     if (name === 'src' && this._connected) this.load(val).catch(() => {});
     if (name === 'muted') this._player?.setMuted(this.muted);
     if (name === 'loop') { /* read at 'ended' */ }
+    if (name === 'autohide') { clearTimeout(this._ahTimer); this._ahPlayed = false; this._ahSeen = false; this._frame.classList.remove('show'); this._updateUi(); }
   }
 
   _autoload() {
@@ -89,6 +100,9 @@ export class CuePlayerElement extends HTMLElement {
   // --- public API ------------------------------------------------------------------------------
   get src() { return this.getAttribute('src'); } set src(v) { v == null ? this.removeAttribute('src') : this.setAttribute('src', v); }
   get controls() { return this.hasAttribute('controls'); } set controls(v) { this.toggleAttribute('controls', !!v); }
+  /** Opt-in (with `controls`): the bar stays hidden until playback starts or the pointer moves, fades out after a few idle seconds
+   *  while playing (`autohide="3000"` sets the delay in ms; default 2000), returns on pointer movement or keyboard focus, and stays up while paused. */
+  get autohide() { return this.hasAttribute('autohide'); } set autohide(v) { this.toggleAttribute('autohide', !!v); }
   get autoplay() { return this.hasAttribute('autoplay'); } set autoplay(v) { this.toggleAttribute('autoplay', !!v); }
   get loop() { return this.hasAttribute('loop'); } set loop(v) { this.toggleAttribute('loop', !!v); }
   /** The underlying CuePlayer (renderer), or null before a timeline is loaded. Used by the offline renderer. */
@@ -155,6 +169,7 @@ export class CuePlayerElement extends HTMLElement {
     p.setMuted(this.muted); if (this._vol != null) p.setVolume(this._vol);
     const fwd = type => p.on(type, d => { this._updateUi(); this.dispatchEvent(new CustomEvent(type, { detail: d })); });
     ['play', 'pause', 'seeked', 'timeupdate', 'stalled', 'resumed'].forEach(fwd);
+    this._stalled = false; p.on('stalled', () => { this._stalled = true; }); p.on('resumed', () => { this._stalled = false; });
     p.on('ended', d => {
       this._updateUi();
       this.dispatchEvent(new CustomEvent('ended', { detail: d }));
@@ -201,6 +216,23 @@ export class CuePlayerElement extends HTMLElement {
     this._pp.textContent = this.paused ? '▶' : '❚❚';
     this._seek.value = this.currentTime;
     this._time.textContent = `${fmt(this.currentTime)} / ${fmt(this.duration)}`;
+    this._ahSync();
+  }
+  // --- autohide --------------------------------------------------------------------------------
+  _ahMs() { const n = parseInt(this.getAttribute('autohide'), 10); return n > 0 ? n : 2000; }
+  _ahCanHide() { return !this.paused && !this._stalled && !this._bar.matches(':focus-within'); }
+  _ahHide() { if (this.autohide && this._ahCanHide()) this._frame.classList.remove('show'); }
+  _ahReveal() {
+    if (!this.autohide) return;
+    this._ahSeen = true; this._frame.classList.add('show');
+    clearTimeout(this._ahTimer);
+    if (this._ahCanHide()) this._ahTimer = setTimeout(() => this._ahHide(), this._ahMs());
+  }
+  /** Follow playback state: show when playback starts, and keep the bar up while paused, stalled or ended. */
+  _ahSync() {
+    if (!this.autohide) return;
+    if (!this.paused && !this._stalled) { if (!this._ahPlayed) { this._ahPlayed = true; this._ahReveal(); } }
+    else { this._ahPlayed = false; if (this._ahSeen) { clearTimeout(this._ahTimer); this._frame.classList.add('show'); } }
   }
 }
 

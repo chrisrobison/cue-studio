@@ -38,20 +38,20 @@ test('gallery page', { skip: !chromePath() && 'Chrome not found', timeout: 60_00
   assert.equal(await page.eval(`(() => { const q = document.getElementById('q'); q.value = 'kiosk'; q.dispatchEvent(new Event('input')); return document.querySelectorAll('.card').length > 0; })()`), true);
   await page.eval(`(() => { const q = document.getElementById('q'); q.value = ''; q.dispatchEvent(new Event('input')); })()`);
 
-  assert.equal(await page.eval(`document.querySelector('.shot').classList.contains('showctl')`), false, 'no controls before the example is clicked');
+  assert.equal(await page.eval(`!!document.querySelector('.shot cue-player')`), false, 'no player (so no controls) before the example is clicked');
   await page.eval(`document.querySelector('.shot').click()`);
   await wait(`document.querySelector('.shot cue-player')?.duration > 0`);
   assert.equal(await page.eval(`document.querySelectorAll('.shot cue-player').length`), 1);
 
   // controls: hidden before playback starts, visible once playing, faded after ~2 s idle, back on mouse movement
-  const ctl = () => page.eval(`(() => { const s = document.querySelector('.shot'); return [s.classList.contains('showctl'), +getComputedStyle(s.querySelector('cue-player'), '::part(controls)').opacity || 0]; })()`);
-  await page.eval(`(async () => { const s = document.querySelector('.shot'); const p = s.querySelector('cue-player'); p.pause(); s.classList.remove('showctl'); })()`);
+  const ctl = () => page.eval(`(() => { const s = document.querySelector('.shot'); return [s.querySelector('cue-player').shadowRoot.querySelector('.frame').classList.contains('show')]; })()`);
+  await page.eval(`document.querySelector('.shot cue-player').pause()`);
   await page.eval(`(() => { const s = document.querySelector('.shot'); s.querySelector('cue-player').play(); })()`);
-  await wait(`document.querySelector('.shot').classList.contains('showctl')`);
+  await wait(`document.querySelector('.shot cue-player')?.shadowRoot.querySelector('.frame').classList.contains('show')`);
   assert.equal((await ctl())[0], true, 'controls appear when playback starts');
-  await wait(`!document.querySelector('.shot').classList.contains('showctl')`); // fades away on its own (~2 s)
+  await wait(`!document.querySelector('.shot cue-player')?.shadowRoot.querySelector('.frame').classList.contains('show')`); // fades away on its own (~2 s)
   assert.equal((await ctl())[0], false);
-  await page.eval(`document.querySelector('.shot').dispatchEvent(new PointerEvent('pointermove', { bubbles: true }))`);
+  await page.eval(`document.querySelector('.shot cue-player').shadowRoot.querySelector('.frame').dispatchEvent(new PointerEvent('pointermove', { bubbles: true }))`);
   assert.equal((await ctl())[0], true, 'mouse movement brings them back');
   await page.eval(`document.querySelector('.shot cue-player').pause()`);
   await new Promise(r => setTimeout(r, 2600));

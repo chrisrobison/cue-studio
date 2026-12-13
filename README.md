@@ -55,6 +55,9 @@ npm test                            # Node's built-in test runner
 <script type="module" src="packages/runtime/cue-player.js"></script>
 <cue-player src="show.cue" controls autoplay muted loop></cue-player>
 
+<!-- opt-in: controls hidden until playback starts, fade after 2 s idle, back on mouse movement or keyboard focus -->
+<cue-player src="show.cue" controls autohide></cue-player>
+
 <cue-player controls>
   <script type="text/cue">
     show "Hello"
@@ -92,7 +95,7 @@ node packages/bin/cue.js build show.cue -o show.html --runtime-url https://host/
 node packages/bin/cue.js compile show.cue                             # print the Timeline IR
 ```
 
-Options: `--allow-missing` (warn instead of fail), `--autoplay --loop --muted --controls=false`, `--seed S`.
+Options: `--allow-missing` (warn instead of fail), `--autoplay --loop --muted --controls=false --autohide`, `--seed S`.
 Asset paths resolve relative to the `.cue` file; missing files are reported with script line numbers; absolute paths are
 refused; media is copied or embedded unmodified (no transcoding). The page contains the compiled timeline and runtime
 only: no parser, no source, no network requests. In Studio, **Export HTML** offers the single file or a `.zip`

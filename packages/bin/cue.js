@@ -22,6 +22,7 @@ options:
   --runtime-url URL           reference a hosted cue-player.js instead of inlining the runtime
   --allow-missing             warn instead of failing on missing media files
   --controls=false  --autoplay  --loop  --muted    default attributes of the player
+  --autohide                  hide the controls until playback starts and while idle (needs controls)
   --webaudio                  play audio clips through the Web Audio mixer
   --seed S                    pool-selection seed
 studio options:
@@ -36,7 +37,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     o: { type: 'string', short: 'o' }, 'embed-assets': { type: 'boolean' }, 'assets-dir': { type: 'boolean' }, 'runtime-url': { type: 'string' },
-    'allow-missing': { type: 'boolean' }, controls: { type: 'string' }, autoplay: { type: 'boolean' }, loop: { type: 'boolean' }, muted: { type: 'boolean' }, webaudio: { type: 'boolean' },
+    'allow-missing': { type: 'boolean' }, controls: { type: 'string' }, autohide: { type: 'boolean' }, autoplay: { type: 'boolean' }, loop: { type: 'boolean' }, muted: { type: 'boolean' }, webaudio: { type: 'boolean' },
     seed: { type: 'string' }, fps: { type: 'string' }, crf: { type: 'string' }, 'no-audio': { type: 'boolean' }, t: { type: 'string', short: 't' }, port: { type: 'string' }, root: { type: 'string' }, open: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
   },
 });
@@ -63,7 +64,7 @@ try {
   } else if (cmd === 'build') {
     const r = await buildPresentation({
       input, output: values.o, embed: values['embed-assets'], assetsDir: values['assets-dir'], runtimeUrl: values['runtime-url'],
-      allowMissing: values['allow-missing'], seed: values.seed, controls: values.controls !== 'false', autoplay: values.autoplay, loop: values.loop, muted: values.muted, webAudio: values.webaudio,
+      allowMissing: values['allow-missing'], seed: values.seed, controls: values.controls !== 'false', autohide: values.autohide, autoplay: values.autoplay, loop: values.loop, muted: values.muted, webAudio: values.webaudio,
     });
     for (const w of r.warnings) console.warn(`warning: line ${w.line}: ${w.message}`);
     for (const m of r.missing) console.warn(`warning: missing ${m.source} (line ${m.lines.join(', ')})`);
