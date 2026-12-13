@@ -412,5 +412,8 @@ $('#render-go').onclick = async () => {
 window.cueStudio = { editor: tle, history, player, compile, get timeline() { return timeline; } };
 window.cueStudio.setMixer = setMixer; Object.defineProperty(window.cueStudio, 'server', { get: () => caps });
 await loadExampleList();
-await loadExample(EXAMPLES[0].file);
+const wanted = new URLSearchParams(location.search).get('example'); // deep link from the examples gallery
+const first = EXAMPLES.find(e => e.file === wanted)?.file ?? EXAMPLES[0].file;
+$('#examples').value = first;
+await loadExample(first);
 detectServer();
