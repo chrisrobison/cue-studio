@@ -45,7 +45,9 @@ test('browser render writes valid WebM and MP4 files', { skip: SKIP, timeout: 18
       const detail = errs && (() => {
         const rows = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'packet=pts_time,duration_time,size', '-of', 'csv=p=0', file], { encoding: 'utf8' }).stdout.trim().split('\n');
         const small = rows.filter(r => +r.split(',')[2] < 60).slice(0, 8);
-        return `packets=${rows.length} small=${JSON.stringify(small)} last=${JSON.stringify(rows.slice(-4))}`;
+        const dump = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_packets', '-show_data', '-of', 'default', file], { encoding: 'utf8' }).stdout.split('[PACKET]').slice(1);
+        const head = i => (dump.at(i)?.match(/\n([0-9a-f]{8}: [0-9a-f ]{20})/) ?? [])[1];
+        return `heads first=${head(0)} second=${head(1)} mid=${head(50)} last=${head(-1)} packets=${rows.length} small=${JSON.stringify(small)} last=${JSON.stringify(rows.slice(-4))}`;
       })();
       assert.equal(errs, '', `ffmpeg decodes the whole file without errors ${detail ?? ''}`);
       // the picture is the painted frame: the middle of the video is not black
