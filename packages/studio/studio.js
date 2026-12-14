@@ -48,7 +48,10 @@ function gotoLine(n) {
 }
 
 // --- compile ---------------------------------------------------------------------------------------
-function compile() {
+// Explicit compiles (button, Ctrl/Cmd+Enter) are acknowledged visibly: the status flashes and shows the time, so a
+// click on an already-compiled script still reads as "done" rather than as nothing happening.
+function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+function compile(explicit = false) {
   mediaErrors.clear();
   try {
     const doc = parse(editor.value);
@@ -56,6 +59,7 @@ function compile() {
   } catch (e) {
     msg(e.message, true);
     problems([{ kind: 'err', line: e.line, text: e.detail ?? e.message }]);
+    if (explicit === true) flash($('#message'));
     return false;
   }
   problems(timeline.warnings.map(w => ({ kind: 'warn', line: w.line, text: w.message })));
@@ -63,7 +67,9 @@ function compile() {
   $('#showname').textContent = timeline.composition.title;
   const n = timeline.clips.length;
   $('#summary').textContent = `${n} clip${n === 1 ? '' : 's'} · ${timeline.tracks.length} tracks · ${num(timeline.composition.duration)}s · ${timeline.composition.width}×${timeline.composition.height}`;
-  msg(timeline.warnings.length ? `Compiled with ${timeline.warnings.length} warning(s)` : 'Compiled ✓');
+  const at = explicit === true ? ` · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : '';
+  msg((timeline.warnings.length ? `Compiled with ${timeline.warnings.length} warning(s)` : 'Compiled ✓') + at);
+  if (explicit === true) { flash($('#message')); flash($('#compile')); }
   if (lastText != null && lastText !== editor.value && !internalEdit) { past.push(lastText); future.length = 0; } // a hand edit in the source is one undo step
   lastText = editor.value;
   tle.render();
@@ -179,8 +185,8 @@ async function loadExampleList() {
   }
 }
 $('#examples').onchange = e => loadExample(e.target.value);
-$('#compile').onclick = compile;
-editor.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); compile(); } });
+$('#compile').onclick = () => compile(true);
+editor.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); compile(true); } });
 $('#open').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   baseUrl = location.href; setSource(await f.text(), location.href); $('#exdesc').hidden = true;
