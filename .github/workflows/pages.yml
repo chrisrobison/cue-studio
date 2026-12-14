@@ -1,20 +1,47 @@
-# Publishes the static site (landing page, examples gallery, Cue Studio) to GitHub Pages on every push to main.
-# Everything is plain files: there is no build step.
-name: Deploy to GitHub Pages
+# Runs the test suite on every push and pull request; publishes the static site (landing page, examples gallery, docs,
+# Cue Studio) to GitHub Pages only from main, and only after the tests pass. There is no build step.
+name: Test and deploy
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Browser and video tools
+        # The headless-Chrome and ffmpeg tests skip themselves when those are missing; fail loudly instead so a skip can't hide a regression.
+        run: |
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+          command -v google-chrome >/dev/null || { echo "google-chrome not found"; exit 1; }
+          google-chrome --version
+          ffmpeg -version | head -1
+      - name: npm test
+        run: npm test
+        env:
+          CI: "true"
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
