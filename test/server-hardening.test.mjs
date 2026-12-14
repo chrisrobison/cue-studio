@@ -116,3 +116,14 @@ test('studio server: a ../ media path is not read; finished renders are capped',
   assert.equal((await raw(server.url + done.url, { headers: { Range: `bytes=${size}-` } })).status, 416);
   assert.equal((await raw(server.url + done.url, { headers: { Range: 'bytes=-8' } })).body.length, 8);
 });
+
+test('WebM muxer drops empty audio packets (players reject them)', async () => {
+  const { WebmMuxer } = await import('../packages/runtime/mux/webm.js');
+  const m = new WebmMuxer({ width: 16, height: 16, audio: { sampleRate: 48000, channels: 2 } });
+  m.addVideo(new Uint8Array([1, 2, 3]), 0, 33000, true);
+  m.addAudio(new Uint8Array([0xfc, 1, 2]), 0, 20000);
+  m.addAudio(new Uint8Array(0), 20000, 20000);
+  m.addAudio(undefined, 40000, 20000);
+  assert.equal(m.blocks.filter(b => b.track === 2).length, 1);
+  assert.ok(m.finalize().byteLength > 0);
+});

@@ -116,7 +116,8 @@ test('studio server: API and Studio buttons', { skip: SKIP, timeout: 180_000 }, 
     assert.deepEqual(r.serverThumb, [false, true, 'image/png']);
     assert.deepEqual(r.dlg, [true, 5, 'browser', false]);
     assert.deepEqual([r.browserRender[0], r.browserRender[1], r.browserRender[2], r.browserRender[4], r.browserRender[5]], [true, true, 't.mp4', 'blob', null], JSON.stringify(r.browserRender));
-    assert.match(r.browserRender[3], /^320×180 · 5 frames @ 5 fps · [\d.]+ MB · with audio$/);
+    // headless Chrome on Linux has no AAC encoder: the dialog then says so and renders silently, which is correct behaviour
+    assert.match(r.browserRender[3], /^320×180 · 5 frames @ 5 fps · [\d.]+ MB · (with audio|no audio · 1 warning\(s\): this browser cannot encode the audio codec.*)$/);
     assert.deepEqual([r.serverRender[0], r.serverRender[2], r.serverRender[4]], [true, 't.mp4', 'http'], JSON.stringify(r.serverRender));
     assert.match(r.serverRender[3], /^320×180 · 5 frames @ 5 fps · [\d.]+ MB · with audio$/);
     await page.close();

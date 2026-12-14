@@ -74,7 +74,9 @@ test('browser: component, Studio and both export modes', { skip: SKIP, timeout: 
     await checkStates(page, 'cue-player');
     const media = await page.eval(`[...document.querySelector('cue-player').shadowRoot.querySelectorAll('video')].map(v => v.currentSrc.split('/').slice(-2).join('/'))`);
     assert.ok(media.every(m => m.startsWith('assets/')), media.join());
-    const rs = await page.eval(`(async () => { const el = document.querySelector('cue-player'); await (${SNAP})(el, 3); return el.shadowRoot.querySelector('video').readyState; })()`);
+    // real footage can take a moment to buffer on a slow machine: wait for it rather than sampling once
+    const rs = await page.eval(`(async () => { const el = document.querySelector('cue-player'); await (${SNAP})(el, 3); const v = el.shadowRoot.querySelector('video');
+      for (let i = 0; i < 50 && v.readyState < 2; i++) await new Promise(r => setTimeout(r, 100)); return v.readyState; })()`);
     assert.ok(rs >= 2, `video readyState ${rs}`);
     await page.close();
   });

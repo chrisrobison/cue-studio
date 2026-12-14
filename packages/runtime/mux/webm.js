@@ -38,6 +38,7 @@ export class WebmMuxer {
   }
   addAudio(data, timestampUs, durationUs = 0) {
     if (!this.audio) throw new Error('muxer was created without an audio track');
+    if (!data?.byteLength) return;   // an empty packet is not a valid Opus frame (some encoders emit one at the end); players reject the file
     this.blocks.push({ track: 2, ts: Math.round(timestampUs / 1000), key: true, data: new Uint8Array(data), end: Math.round((timestampUs + durationUs) / 1000) });
   }
 
