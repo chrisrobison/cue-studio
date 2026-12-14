@@ -14,10 +14,10 @@ export const readRuntimeSource = rel => readFile(join(ROOT, rel), 'utf8');
  * @returns {Promise<{html:string, files:string[], warnings:object[], missing:object[], mode:string}>}
  * Throws CueError for source errors and Error('missing assets') (with .missing) unless allowMissing.
  */
-export async function buildPresentation({ input, output, embed = false, assetsDir = false, runtimeUrl, allowMissing = false, seed, controls = true, autohide = false, autoplay = false, loop = false, muted = false, webAudio = false }) {
+export async function buildPresentation({ input, output, embed = false, assetsDir = false, runtimeUrl, allowMissing = false, seed, controls = true, autohide = false, autoplay = false, loop = false, muted = false, webAudio = false, root }) {
   const text = await readFile(input, 'utf8');
   const timeline = compileTimeline(text, { seed });
-  const { found, missing } = await resolveFromDisk(timeline, dirname(resolve(input)));
+  const { found, missing } = await resolveFromDisk(timeline, dirname(resolve(input)), { root });
   if (missing.length && !allowMissing) {
     const err = new Error(`missing assets:\n${missing.map(m => `  ${m.source} (line ${m.lines.join(', ')}): ${m.reason}`).join('\n')}`);
     err.missing = missing; throw err;

@@ -15,6 +15,39 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
   '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.webm': 'video/webm', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg' };
 
 /**
+ * Parse a Range header for a file of `size` bytes. Returns {start, end} (inclusive), {unsatisfiable: true} when the range
+ * lies wholly past the end, or null when there is nothing usable (no header, malformed, multi-range): serve the whole file.
+ * Handles `bytes=a-b`, `bytes=a-` and the suffix form `bytes=-n` (the last n bytes).
+ */
+export function parseRange(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(header ?? '').trim());
+  if (!m || (m[1] === '' && m[2] === '')) return null;
+  let start, end;
+  if (m[1] === '') {                                   // suffix: the last n bytes
+    const n = +m[2];
+    if (n === 0) return { unsatisfiable: true };
+    start = Math.max(0, size - n); end = size - 1;
+  } else {
+    start = +m[1]; end = m[2] === '' ? size - 1 : Math.min(+m[2], size - 1);
+    if (m[2] !== '' && +m[2] < start) return null;     // last < first is invalid: ignore the header
+  }
+  return start >= size ? { unsatisfiable: true } : { start, end };
+}
+
+/** Send `file` (stat result `st`) honouring a Range header: 200, 206 or 416. */
+export function sendFile(req, res, file, st, type, extra = {}) {
+  const range = parseRange(req.headers.range, st.size);
+  if (range?.unsatisfiable) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}`, ...extra }).end(); return; }
+  if (range) {
+    res.writeHead(206, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${range.start}-${range.end}/${st.size}`, 'Content-Length': range.end - range.start + 1, ...extra });
+    createReadStream(file, range).pipe(res);
+  } else {
+    res.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': st.size, ...extra });
+    createReadStream(file).pipe(res);
+  }
+}
+
+/**
  * Static file server with Range support (needed for video seeking).
  * `handler(req, res)` may claim a request first (return true) so callers can add API routes.
  */
@@ -22,26 +55,18 @@ export function serve(root, { handler, host = '127.0.0.1', port = 0 } = {}) {
   const base = resolve(root);
   const server = createServer(async (req, res) => {
     if (handler) { try { if (await handler(req, res)) return; } catch (e) { if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain' }); res.end(String(e?.message ?? e)); return; } }
-    const path = resolve(join(base, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+    let path; try { path = resolve(join(base, decodeURIComponent(new URL(req.url, 'http://x').pathname))); } catch { res.writeHead(400).end(); return; }
     if (!path.startsWith(base + sep) && path !== base) { res.writeHead(403).end(); return; }
     let st; try { st = statSync(path); if (st.isDirectory()) st = statSync(join(path, 'index.html')); } catch { res.writeHead(404).end(); return; }
     const file = st.isDirectory?.() ? path : (statSync(path).isDirectory() ? join(path, 'index.html') : path);
-    const type = TYPES[extname(file)] ?? 'application/octet-stream', m = /bytes=(\d*)-(\d*)/.exec(req.headers.range ?? '');
-    if (m) {
-      const start = m[1] ? +m[1] : 0, end = m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
-      res.writeHead(206, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': end - start + 1 });
-      createReadStream(file, { start, end }).pipe(res);
-    } else {
-      res.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': st.size });
-      createReadStream(file).pipe(res);
-    }
+    sendFile(req, res, file, statSync(file), TYPES[extname(file)] ?? 'application/octet-stream');
   });
   return new Promise(ok => server.listen(port, host, () => ok({ url: `http://${host}:${server.address().port}`, port: server.address().port, close: () => { server.close(); server.closeAllConnections?.(); } })));
 }
 
 export async function launch() {
   const dir = await mkdtemp(join(tmpdir(), 'cue-chrome-'));
-  const proc = spawn(chromePath(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check',
+  const proc = spawn(chromePath(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, ...(process.env.CI || process.env.CHROME_NO_SANDBOX ? ['--no-sandbox'] : []), '--no-first-run', '--no-default-browser-check',
     '--autoplay-policy=no-user-gesture-required', '--disable-gpu', '--hide-scrollbars', '--force-color-profile=srgb', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const wsUrl = await new Promise((ok, no) => {
     let buf = ''; const t = setTimeout(() => no(new Error('chrome did not start')), 15000);

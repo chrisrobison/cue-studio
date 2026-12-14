@@ -21,16 +21,16 @@ function need({ ffmpeg = false } = {}) {
 }
 
 /** Compile the script, export it to a temp site, open it in headless Chrome at the composition size. */
-async function openStage(input, { seed, allowMissing = false } = {}) {
+async function openStage(input, { seed, allowMissing = false, root } = {}) {
   const source = await readFile(input, 'utf8');
   const timeline = compileTimeline(source, { seed });
   const baseDir = dirname(resolve(input));
-  const { found, missing } = await resolveFromDisk(timeline, baseDir);
+  const { found, missing } = await resolveFromDisk(timeline, baseDir, { root });
   if (missing.length && !allowMissing) {
     throw new Error(`missing assets:\n${missing.map(m => `  ${m.source} (line ${m.lines.join(', ')}): ${m.reason}`).join('\n')}`);
   }
   const work = await mkdtemp(join(tmpdir(), 'cue-render-'));
-  await buildPresentation({ input, output: join(work, 'site') + '/', controls: false, allowMissing, seed });
+  await buildPresentation({ input, output: join(work, 'site') + '/', controls: false, allowMissing, seed, root });
   const server = await serve(work), chrome = await launch();
   const cleanup = async () => { await chrome.close(); server.close(); await rm(work, { recursive: true, force: true }); };
   try {
@@ -61,10 +61,10 @@ async function withInput({ input, source, baseDir }, fn) {
 const endOf = tl => Math.min(tl.composition.duration, tl.composition.stopAt ?? Infinity);
 
 /** Render one frame at time `at` (seconds) to a PNG/JPEG file. Returns { output, time, width, height }. */
-export async function renderStill({ input, source, baseDir, output, at = 0, format, seed, allowMissing = false }) {
+export async function renderStill({ input, source, baseDir, output, at = 0, format, seed, allowMissing = false, root }) {
   need();
   return withInput({ input, source, baseDir }, async file => {
-  const stage = await openStage(file, { seed, allowMissing });
+  const stage = await openStage(file, { seed, allowMissing, root });
   try {
     const { duration, width, height } = stage.timeline.composition;
     if (at < 0 || at >= duration) throw new Error(`--at ${at}s is outside the composition (0..${duration}s)`);
@@ -90,19 +90,20 @@ const ENCODERS = {
  * @param {number} [o.fps]  default: the script's `fps`
  * @param {number} [o.crf]  quality (lower = better)
  * @param {boolean} [o.audio=true]
+ * @param {string} [o.root]  refuse media that resolves outside this folder (the Studio server sets it)
  * @param {string} [o.source]   OR: Cue source text, with `baseDir` as the folder its media paths are relative to
  * @param {AbortSignal} [o.signal]  abort to cancel (rejects with an AbortError and removes the partial file)
  * @param {(p:{frame:number,frames:number,time:number})=>void} [o.onProgress]
  */
-export async function renderVideo({ input, source, baseDir, output, fps, crf, audio = true, seed, allowMissing = false, onProgress, signal }) {
+export async function renderVideo({ input, source, baseDir, output, fps, crf, audio = true, seed, allowMissing = false, onProgress, signal, root }) {
   need({ ffmpeg: true });
-  return withInput({ input, source, baseDir }, file => renderVideoFile({ input: file, output, fps, crf, audio, seed, allowMissing, onProgress, signal }));
+  return withInput({ input, source, baseDir }, file => renderVideoFile({ input: file, output, fps, crf, audio, seed, allowMissing, onProgress, signal, root }));
 }
 
-async function renderVideoFile({ input, output, fps, crf, audio, seed, allowMissing, onProgress, signal }) {
+async function renderVideoFile({ input, output, fps, crf, audio, seed, allowMissing, onProgress, signal, root }) {
   const enc = ENCODERS[extname(output).toLowerCase()];
   if (!enc) throw new Error(`unsupported output '${extname(output) || output}': use ${Object.keys(ENCODERS).join(', ')}`);
-  const stage = await openStage(input, { seed, allowMissing });
+  const stage = await openStage(input, { seed, allowMissing, root });
   const warnings = [];
   try {
     const tl = stage.timeline, { width, height } = tl.composition, rate = fps ?? tl.composition.fps, end = endOf(tl);

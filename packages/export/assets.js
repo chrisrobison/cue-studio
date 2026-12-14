@@ -37,16 +37,25 @@ export function rewriteSources(timeline, map) {
   return t;
 }
 
-/** Node only. Resolve sources relative to baseDir. Returns {found:[{source,abs,mime,size}], missing:[{source,lines,reason}]}. */
-export async function resolveFromDisk(timeline, baseDir) {
-  const { stat } = await import('node:fs/promises');
-  const { resolve, isAbsolute } = await import('node:path');
+/**
+ * Node only. Resolve sources relative to baseDir. Returns {found:[{source,abs,mime,size}], missing:[{source,lines,reason}]}.
+ * With `root`, a source that resolves (after following symlinks) to anywhere outside that folder is reported as missing
+ * instead of being read. The CLI leaves it unset (the user's own files); the Studio server always sets it.
+ */
+export async function resolveFromDisk(timeline, baseDir, { root } = {}) {
+  const { stat, realpath } = await import('node:fs/promises');
+  const { resolve, isAbsolute, sep } = await import('node:path');
   const found = [], missing = [];
+  const lexRoot = root ? resolve(root) : null, realRoot = root ? await realpath(lexRoot).catch(() => lexRoot) : null;
+  const under = (p, r) => p === r || p.startsWith(r + sep);
+  const inside = p => under(p, lexRoot) || under(p, realRoot);
   for (const { source, lines } of collectSources(timeline)) {
     const clean = decodeURI(source.split(/[?#]/)[0]);
     if (isAbsolute(clean)) { missing.push({ source, lines, reason: 'absolute paths are not allowed; use a path relative to the .cue file' }); continue; }
     const abs = resolve(baseDir, clean);
     try {
+      if (realRoot && !inside(abs)) { missing.push({ source, lines, reason: 'outside the served folder' }); continue; }
+      if (realRoot && !under(await realpath(abs), realRoot)) { missing.push({ source, lines, reason: 'outside the served folder' }); continue; }
       const st = await stat(abs);
       if (!st.isFile()) throw new Error('not a file');
       found.push({ source, abs, mime: mimeOf(clean), size: st.size });
