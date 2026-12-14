@@ -42,7 +42,11 @@ test('browser render writes valid WebM and MP4 files', { skip: SKIP, timeout: 18
       if (r.audio) { assert.equal(a.codec_name, acodec); assert.equal(+a.channels, 2); assert.equal(+a.sample_rate, 48000); }
       else assert.ok(r.warnings.length, 'audio dropped with a warning');
       const errs = decodeErrors(file);
-      const detail = errs && spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'packet=pts_time,duration_time,size,flags', '-show_entries', 'stream=codec_name,extradata_size,sample_rate,channels', '-of', 'csv=p=0', file], { encoding: 'utf8' }).stdout.split('\n').slice(0, 12).join(' | ');
+      const detail = errs && (() => {
+        const rows = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'packet=pts_time,duration_time,size', '-of', 'csv=p=0', file], { encoding: 'utf8' }).stdout.trim().split('\n');
+        const small = rows.filter(r => +r.split(',')[2] < 60).slice(0, 8);
+        return `packets=${rows.length} small=${JSON.stringify(small)} last=${JSON.stringify(rows.slice(-4))}`;
+      })();
       assert.equal(errs, '', `ffmpeg decodes the whole file without errors ${detail ?? ''}`);
       // the picture is the painted frame: the middle of the video is not black
       const px = spawnSync('ffmpeg', ['-v', 'error', '-ss', '1', '-i', file, '-frames:v', '1', '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { encoding: 'buffer' }).stdout;
