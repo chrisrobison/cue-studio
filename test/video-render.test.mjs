@@ -41,7 +41,9 @@ test('browser render writes valid WebM and MP4 files', { skip: SKIP, timeout: 18
       assert.ok(Math.abs(parseFloat(p.format.duration) - 2) < 0.2, `duration ${p.format.duration}`);
       if (r.audio) { assert.equal(a.codec_name, acodec); assert.equal(+a.channels, 2); assert.equal(+a.sample_rate, 48000); }
       else assert.ok(r.warnings.length, 'audio dropped with a warning');
-      assert.equal(decodeErrors(file), '', 'ffmpeg decodes the whole file without errors');
+      const errs = decodeErrors(file);
+      const detail = errs && spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'packet=pts_time,duration_time,size,flags', '-show_entries', 'stream=codec_name,extradata_size,sample_rate,channels', '-of', 'csv=p=0', file], { encoding: 'utf8' }).stdout.split('\n').slice(0, 12).join(' | ');
+      assert.equal(errs, '', `ffmpeg decodes the whole file without errors ${detail ?? ''}`);
       // the picture is the painted frame: the middle of the video is not black
       const px = spawnSync('ffmpeg', ['-v', 'error', '-ss', '1', '-i', file, '-frames:v', '1', '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { encoding: 'buffer' }).stdout;
       assert.ok(px.length === 3 && px[0] + px[1] + px[2] > 60, `frame colour ${[...px]}`);
