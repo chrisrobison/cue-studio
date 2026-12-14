@@ -4,6 +4,14 @@ An embeddable Cue editor, live preview and compact timeline in one custom elemen
 (`core/timeline.js`) and the real renderer (`runtime/player.js`); there is no second engine and no framework. Plain ES
 modules, so it works from any static host (GitHub Pages included). All URLs are relative, so repository sub-paths are fine.
 
+**From npm or a CDN** (one classic script, about 36 KB gzipped, compiler and renderer included):
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-playground@0.4"></script>
+```
+
+or `npm install @cue-studio/cue-playground` and `import '@cue-studio/cue-playground'`. **From this repository**, as ES modules with no build step:
+
 ```html
 <script type="module" src="packages/playground/cue-playground.js"></script>
 

@@ -1,0 +1,19 @@
+{
+  "name": "@cue-studio/cue-playground",
+  "version": "0.4.0",
+  "description": "<cue-playground>: an editable Cue source, live preview and compact timeline in one dependency-free web component.",
+  "keywords": ["cue", "timeline", "video", "playground", "editor", "web-component", "custom-element", "dsl", "live-preview"],
+  "license": "MIT",
+  "homepage": "https://chrisrobison.github.io/cue-studio/",
+  "repository": { "type": "git", "url": "git+https://github.com/chrisrobison/cue-studio.git", "directory": "packages/playground" },
+  "bugs": "https://github.com/chrisrobison/cue-studio/issues",
+  "author": "Chris Robison",
+  "type": "module",
+  "main": "dist/cue-playground.js",
+  "unpkg": "dist/cue-playground.js",
+  "jsdelivr": "dist/cue-playground.js",
+  "exports": { ".": { "default": "./dist/cue-playground.js" }, "./package.json": "./package.json" },
+  "sideEffects": true,
+  "files": ["dist/cue-playground.js", "README.md", "LICENSE"],
+  "scripts": { "build": "node build.mjs", "prepublishOnly": "node build.mjs" }
+}

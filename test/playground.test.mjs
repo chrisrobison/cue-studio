@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { compileTimeline } from '../packages/core/index.js';
 import { encodeSource, decodeSource, buildFragment, parseFragment, putHandoff, takeHandoff, externalMedia, MAX_FRAGMENT } from '../packages/playground/share.js';
 import { applyExperiment } from '../packages/playground/experiments.js';
@@ -169,4 +170,21 @@ test('<cue-playground> in a real browser', { skip: !chromePath() && 'Chrome not 
     ta.value = ta.value.replace('3s fade in 300ms out 300ms\\n', '5s fade in 300ms out 300ms\\n'); ta.dispatchEvent(new Event('input')); await new Promise(r => setTimeout(r, 600));
     return { d: pg.duration, valid: pg.valid, starts: pg.timeline.clips.map(c => c.start) }; })()`);
   assert.equal(r8.valid, true); assert.equal(r8.d, 6); assert.equal(r8.starts.length, 2);
+});
+
+test('dist/cue-playground.js is current and the npm package is publishable', () => {
+  const pkgPath = `${ROOT}packages/playground/package.json`, pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+  const dist = `${ROOT}packages/playground/dist/cue-playground.js`, before = readFileSync(dist, 'utf8');
+  assert.equal(spawnSync('node', [`${ROOT}packages/playground/build.mjs`]).status, 0);
+  assert.equal(readFileSync(dist, 'utf8'), before, 'run `node packages/playground/build.mjs` and commit dist/');
+  assert.match(before, /^\/\*! @cue-studio\/cue-playground \d+\.\d+\.\d+/);
+  assert.doesNotMatch(before, /^\s*(import|export)\s/m, 'no module syntax: usable as a classic script');
+  assert.equal(pkg.name, '@cue-studio/cue-playground');
+  assert.deepEqual([...pkg.files].sort(), ['LICENSE', 'README.md', 'dist/cue-playground.js']);
+  const root = JSON.parse(readFileSync(`${ROOT}package.json`, 'utf8')).version;
+  assert.equal(pkg.version, root, 'root and playground versions match');
+  assert.equal(JSON.parse(readFileSync(`${ROOT}packages/player/package.json`, 'utf8')).version, root, 'root and player versions match');
+  const pack = spawnSync('npm', ['pack', '--dry-run', '--json'], { cwd: `${ROOT}packages/playground`, encoding: 'utf8' });
+  assert.equal(pack.status, 0, pack.stderr);
+  assert.deepEqual(JSON.parse(pack.stdout)[0].files.map(f => f.path).sort(), ['LICENSE', 'README.md', 'dist/cue-playground.js', 'package.json']);
 });

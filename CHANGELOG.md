@@ -1,7 +1,23 @@
 # Changelog
 
-## Unreleased
+## v0.4.0 (2026-12-13)
 
+### Security and robustness
+- **Studio server**: media paths are now confined to the served root. A path such as `../../x.jpg`, or a symlink pointing out of the root, is refused (a render fails with "outside the served folder"; a thumbnail draws the usual missing-media placeholder), as `base` already was. `resolveFromDisk` and the render/export APIs take a new optional `root`; the CLI leaves it unset so your own files keep working.
+- **Studio server**: every request must carry this server's own `Host` (defeats DNS rebinding), browser requests with a foreign `Origin` or `Sec-Fetch-Site` are refused, and the POST endpoints accept only `application/json` (415 otherwise). A web page you visit can no longer start a render or read files through the local server.
+- **Range requests** (both servers): suffix ranges (`bytes=-500`) now mean the last 500 bytes instead of `0-500`, and a range past the end of the file returns 416 with `Content-Range: bytes */size`. A malformed `%` escape in a URL returns 400 instead of crashing the static server.
+- The Studio server keeps only the last three finished renders and deletes older ones; a failed or cancelled render leaves no partial file.
+
+### Studio
+- **Compile** (button and Ctrl/Cmd+Enter) now acknowledges itself: the status and the button flash and the status shows the time, so compiling an unchanged script no longer looks like nothing happened.
+
+### CI
+- The GitHub Actions workflow now runs `npm test` (with Chrome and ffmpeg, failing if either is missing so browser tests cannot skip silently) on every push and pull request. The Pages deploy runs only from `main` and only after the tests pass.
+
+### Packages
+- New npm package **`@cue-studio/cue-playground`** (`packages/playground/`, one classic script, about 36 KB gzipped). The three versions (root, player, playground) move together; a test checks that `dist/` is current and the package contents.
+
+### New since v0.3.1
 - **`<cue-playground>`** (`packages/playground/`): an embeddable editor + live preview + compact timeline as one dependency-free custom element. Debounced live compile that keeps the last good preview, `Line N, column M` diagnostics, syntax highlighting, line numbers, auto-indent, undo/redo, highlight of the lines on screen, seekable timeline with transition ramps, play/restart/scrub/mute/loop/fullscreen, Reset / Copy / Download / Share / **Open in Studio** (the edited source travels, via same-origin `localStorage` or a `#cue=` link fragment), guided experiments that edit the source text, lazy start and full cleanup. Link-supplied source cannot load external media until allowed. Standalone classic-script build: `node packages/playground/build.mjs` -> `dist/cue-playground.js`. API reference in `packages/playground/README.md`.
 - Landing page: the hero is now a live, editable playground; new "Cue in eighteen seconds" flagship (`examples/cue-in-18-seconds.cue`, with portrait and square variants as explicit source edits).
 - Example media is now real: the generated gradient images and the colour-bar test video are replaced by Unsplash photos and two CC0 time-lapse clips (`examples/media/CREDITS.md`).

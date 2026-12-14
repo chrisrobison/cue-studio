@@ -1,5 +1,5 @@
 // Builds dist/cue-playground.js: one self-contained classic script (compiler + renderer + <cue-playground>), no dependencies.
-//   <script src="https://cdn.jsdelivr.net/gh/chrisrobison/cue-studio@main/packages/playground/dist/cue-playground.js"></script>
+//   <script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-playground@0.4"></script>
 // Run: node packages/playground/build.mjs
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
@@ -21,10 +21,10 @@ for (const path of MODULES) {
   s = s.replace(/^export\s+(?=class|function|async|const|let)/gm, '');
   parts.push(`// --- ${path}\n${names.length ? `const { ${names.join(', ')} } = (() => {\n${s.trim()}\nreturn { ${names.join(', ')} };\n})();` : `{\n${s.trim()}\n}`}`);
 }
-const { version, name } = JSON.parse(await readFile(new URL('player/package.json', root), 'utf8'));
+const { version, name } = JSON.parse(await readFile(new URL('playground/package.json', root), 'utf8'));
 const body = `(() => {\n'use strict';\n${parts.join('\n\n')}\n})();`;
 new Function(body); // syntax check: catches duplicate top-level names between modules
-const out = `/*! cue-playground (${name} ${version}) | MIT | https://github.com/chrisrobison/cue-studio */\n${body}\n`;
+const out = `/*! ${name} ${version} | MIT | https://github.com/chrisrobison/cue-studio */\n${body}\n`;
 await mkdir(new URL('playground/dist/', root), { recursive: true });
 await writeFile(new URL('playground/dist/cue-playground.js', root), out);
 console.log(`dist/cue-playground.js  ${(out.length / 1024).toFixed(1)} KB (${(gzipSync(out).length / 1024).toFixed(1)} KB gzip)`);
