@@ -57,7 +57,7 @@ footer{max-width:1200px;margin:0 auto;padding:0 24px 48px;color:var(--muted);fon
   <div class="bar" id="filters"><input type="search" id="q" placeholder="Search examples…" aria-label="Search examples"></div>
 </header>
 <main><div class="grid" id="grid"></div><div class="empty" id="empty" hidden>No examples match.</div></main>
-<footer>Examples live in <code>examples/</code> and are described in <code>examples/index.json</code> (title, features, suggested experiments). Serve the project folder over http (for example <code>node packages/bin/cue.js studio --open</code>) so playback and Studio links work.</footer>
+<footer>Every example is a short <code>.cue</code> text file in <a href="https://github.com/chrisrobison/cue-studio/tree/main/examples">examples/</a>, described in <code>examples/index.json</code> (title, features, suggested experiments). Run <code>node packages/bin/cue.js studio --open</code> from a checkout to use Studio with server-side thumbnails and video render.</footer>
 <script type="module">
 import '../packages/playground/cue-playground.js';
 

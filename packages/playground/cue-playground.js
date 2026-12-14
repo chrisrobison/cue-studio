@@ -205,10 +205,10 @@ export class CuePlaygroundElement extends HTMLElement {
   /** Base URL that relative media paths resolve against (default: the `.cue` file's folder, else the `base` attribute, else the page). */
   get baseUrl() { return this._baseUrl ?? document.baseURI; } set baseUrl(u) { this._baseUrl = u; }
 
-  async play() { await this._ensurePlayer(); await this._player?.play(); this._sync(); }
+  async play() { await this._ensurePlayer(); if (this._posterShown) { this._posterShown = false; this._player?.seek(0); } await this._player?.play(); this._sync(); }
   pause() { this._player?.pause(); this._wantPlay = false; this._sync(); }
   toggle() { return this.paused ? this.play() : this.pause(); }
-  seek(t) { this._player?.seek(t); this._sync(); }
+  seek(t) { this._posterShown = false; this._player?.seek(t); this._sync(); }
   restart() { this.seek(0); return this.play(); }
   /** Restore the source the playground started with. Undoable with Ctrl/Cmd+Z. */
   reset() { this._setSource(this._original, { undoable: true }); this._clearExperimentState(); this._toast('Reset to the original'); }
@@ -523,7 +523,7 @@ export class CuePlaygroundElement extends HTMLElement {
       else if (this._visible) this._createPlayer(tl, base);
     }
     this._sync();
-    if (this._firstPlay === undefined && this._player) { this._firstPlay = true; if (this.hasAttribute('autoplay')) this.play().catch(() => {}); }
+    if (this._firstPlay === undefined && this._player) { this._firstPlay = true; if (this.hasAttribute('autoplay')) this.play().catch(() => {}); else this._applyPoster(); }
   }
 
   async _ensurePlayer() {
@@ -540,7 +540,7 @@ export class CuePlaygroundElement extends HTMLElement {
       if (this.loop) { p.seek(0); p.play().catch(() => {}); }
     });
     p.on('mediaerror', d => { this._media.set(d.source, d); this._drawDiag(); this._status(); this._emit('mediaerror', d); });
-    p.on('autoplayblocked', () => { p.pause(); this._showClickToPlay(); });
+    p.on('autoplayblocked', () => { p.pause(); this._applyPoster(); this._showClickToPlay(); });
   }
 
   _destroyPlayer() { try { this._player?.destroy(); } catch { /* already gone */ } this._player = null; this._lastKey = null; }
@@ -602,9 +602,15 @@ export class CuePlaygroundElement extends HTMLElement {
     if (playing) this._hideMsg(true);
   }
 
+  /** `poster` (seconds): while nothing has played, show that moment instead of frame 0 (a title that fades in is not on screen at 0 s). Playing starts from 0. */
+  _applyPoster() {
+    const t = parseFloat(this.getAttribute('poster')), p = this._player;
+    if (!(t > 0) || !p || p.playing || p.currentTime >= 1) return;
+    p.seek(Math.min(t, this.duration)); this._posterShown = true; this._sync();
+  }
   _showClickToPlay() {
     this._msg.hidden = false; this._msg.innerHTML = `<button type="button" class="big" aria-label="Play">${ICON.play}</button>`;
-    this._msg.querySelector('button').addEventListener('click', e => { e.stopPropagation(); this._hideMsg(true); this._player?.play(); });
+    this._msg.querySelector('button').addEventListener('click', e => { e.stopPropagation(); this._hideMsg(true); this.play().catch(() => {}); });
     this._msg.dataset.kind = 'click';
   }
   _showMsg(text) { this._msg.hidden = false; this._msg.dataset.kind = 'info'; this._msg.textContent = text; }

@@ -264,7 +264,8 @@ const mediaBase = () => new URL(baseUrl, location.href).pathname.replace(/[^/]*$
 const request = extra => ({ source: editor.value, base: mediaBase(), seed: /^\s*seed\s+daily/m.test(editor.value) ? undefined : 'studio', ...extra });
 let caps = null;
 async function detectServer() {
-  if (/^https?:$/.test(location.protocol)) {
+  // GitHub Pages has no server: skip the probe there rather than log a 404 on every visit
+  if (/^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) {
     try {
       const res = await fetch(api('/api/capabilities'));
       if (res.ok && (res.headers.get('content-type') ?? '').includes('json')) caps = await res.json();

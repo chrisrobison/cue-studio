@@ -38,6 +38,7 @@ or `npm install @cue-studio/cue-playground` and `import '@cue-studio/cue-playgro
 | `show-source` | Show the source pane (read-only unless `editable`). |
 | `show-timeline` | Show the compact timeline under the controls. |
 | `show-toolbar` | Show Undo/Redo, Reset, Copy, Download, Share and Open in Studio. |
+| `poster` | Seconds. Until something has played, show that moment instead of frame 0 (useful when the title fades in after 0 s, and when the browser blocks autoplay). Play starts from the beginning. |
 | `autoplay` | Play when first compiled. Browsers only allow this when `muted`. |
 | `loop` / `muted` | Loop playback / start muted. Both can be toggled from the control bar. |
 | `layout` | `horizontal`, `vertical`, or `auto` (default: side by side when the element is 760px wide or more). |

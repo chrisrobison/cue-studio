@@ -188,3 +188,27 @@ test('dist/cue-playground.js is current and the npm package is publishable', () 
   assert.equal(pack.status, 0, pack.stderr);
   assert.deepEqual(JSON.parse(pack.stdout)[0].files.map(f => f.path).sort(), ['LICENSE', 'README.md', 'dist/cue-playground.js', 'package.json']);
 });
+
+test('poster shows a chosen moment until something plays, then play starts from 0', { skip: !chromePath() && 'Chrome not found', timeout: 60_000 }, async t => {
+  const server = await serve(ROOT), chrome = await launch();
+  t.after(async () => { await chrome.close(); server.close(); });
+  const page = await chrome.page(`${server.url}/packages/playground/demo.html`);
+  const r = await page.eval(`(async () => {
+    const w = ms => new Promise(r => setTimeout(r, ms));
+    await customElements.whenDefined('cue-playground');
+    const mk = attrs => { const e = document.createElement('cue-playground'); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+      e.innerHTML = '<script type="text/cue">show "p"\\nsize 640x360\\nduration 10s\\nat 0.5s\\n  text "Title" duration 8s<\\/script>'; document.body.append(e); e.scrollIntoView(); return e; };   // elements boot lazily, once visible
+    const a = mk({ poster: '3', editable: '' }); await a.ready; await w(300);
+    const out = { posterTime: a.currentTime, paused: a.paused };
+    await a.play(); await w(300); out.afterPlay = [a.currentTime < 1, a.paused];
+    a.pause(); a.seek(5); out.afterSeek = a.currentTime;
+    const b = mk({ editable: '' }); await b.ready; await w(300); out.noPoster = b.currentTime;
+    const c = mk({ poster: '99' }); await c.ready; await w(300); out.clamped = c.currentTime;
+    return out;
+  })()`);
+  assert.ok(Math.abs(r.posterTime - 3) < 0.05 && r.paused, JSON.stringify(r));
+  assert.deepEqual(r.afterPlay, [true, false], 'playing starts from the beginning');
+  assert.equal(r.afterSeek, 5);
+  assert.equal(r.noPoster, 0);
+  assert.equal(r.clamped, 10, 'poster is clamped to the duration');
+});
