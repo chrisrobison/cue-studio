@@ -3,7 +3,7 @@
 `<cue-player>`: a web component that plays **Cue**, a plain-text language for media timelines. One file, no dependencies, no build step.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-player@0.3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-player@0.4"></script>
 
 <cue-player controls autohide>
   <script type="text/cue">
