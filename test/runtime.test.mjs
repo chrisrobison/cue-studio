@@ -118,3 +118,33 @@ test('destroy releases everything', () => {
   player.seek(7.5); player.destroy();
   assert.ok(doc.created.filter(e => e.tagName !== 'DIV').every(e => e.paused && e.src === ''));
 });
+
+function audioWithErrorHandler() {
+  const { doc, container } = makeDom();
+  let found = null;
+  const mk = doc.createElement;
+  doc.createElement = tag => {
+    const e = mk(tag);
+    e.loads = 0; e.load = () => { e.loads++; };
+    e.addEventListener = (type, fn) => { if (type === 'error') found = [e, fn]; };
+    return e;
+  };
+  const player = new CuePlayer(container, compileTimeline('duration 5s\nat 0s\n  audio "beep.mp3" on track t duration 2s'), { raf: null, now: () => 0, baseUrl: 'http://test/' });
+  const errors = []; player.on('mediaerror', d => errors.push(d.source));
+  player.seek(0);
+  return { el: found[0], fire: found[1], errors };
+}
+test('a network-class media error is retried (twice at most) before it is reported', () => {
+  const { el, fire, errors } = audioWithErrorHandler();
+  el.error = { code: 2 };                         // MEDIA_ERR_NETWORK, e.g. Chrome's "demuxer seek failed" on a host without range support
+  fire(); fire();
+  assert.equal(el.loads, 2); assert.deepEqual(errors, [], 'two retries, nothing reported');
+  fire();
+  assert.equal(el.loads, 2); assert.deepEqual(errors, ['beep.mp3'], 'the third failure is real');
+});
+test('a missing or undecodable file is reported at once, without a retry', () => {
+  const { el, fire, errors } = audioWithErrorHandler();
+  el.error = { code: 4 };                         // MEDIA_ERR_SRC_NOT_SUPPORTED
+  fire();
+  assert.equal(el.loads, 0); assert.deepEqual(errors, ['beep.mp3']);
+});

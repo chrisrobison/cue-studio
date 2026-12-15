@@ -17,6 +17,10 @@ v0.5 is about naming and reusing things in a script, and about getting media int
 - Media listing: `cue studio` serves `GET /api/library?base=...` (media under the script's folder, three levels deep, no symlinks, confined to the served root); static hosting uses the new `examples/library.json` (`node examples/make-library.mjs` regenerates it; a test checks it is current).
 - A drag carries only a tile id that Studio resolves itself, so a foreign page cannot drop text into your script.
 
+### Fixes
+- **Media**: Chrome could fail a seek on a small audio or video file served without HTTP range support (GitHub Pages, simple static servers) with "demuxer seek failed", which showed as a spurious "Could not load media" warning on the landing-page demo. The player now waits for an element's metadata before seeking it and reloads an element once or twice after a network-class error before reporting it; missing or undecodable files are still reported immediately.
+- **Studio**: the header no longer clips the Compile button or wraps button labels on laptop-width windows; it wraps onto a second row when it has to.
+
 ### Examples
 - The news lower-thirds example now plays over a reporter clip (`examples/media/reporter.mp4`, AI-generated with MiniMax H3 Swift via OpenArt.ai, 864x480; credited in `examples/media/CREDITS.md`).
 

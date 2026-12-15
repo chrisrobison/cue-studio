@@ -1,10 +1,10 @@
 :root{color-scheme:dark;--bg:#11141a;--pane:#1a1f29;--edge:#313947;--fg:#e8edf5;--muted:#9da9b9;--accent:#e7b958}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif;margin:0}
-header{height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 21px;background:#191d25;border-bottom:1px solid var(--edge);gap:20px}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif;margin:0;display:flex;flex-direction:column;height:100vh}
+header{min-height:62px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:0 21px;background:#191d25;border-bottom:1px solid var(--edge);gap:20px}
 .brand{font-weight:800;font-size:21px;letter-spacing:-.6px;white-space:nowrap}.brand span{color:var(--accent)}
 .brand small{font-weight:400;font-size:12px;color:var(--muted);letter-spacing:0;margin-left:14px}
-.actions{display:flex;gap:8px;align-items:center}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 button,.file,select,summary{background:#2b3240;color:var(--fg);border:1px solid #414a59;border-radius:7px;padding:8px 13px;font:inherit;cursor:pointer}
 button:hover,.file:hover,summary:hover{border-color:var(--accent)}
 button.primary{background:var(--accent);color:#16191e;font-weight:800;border-color:var(--accent)}
@@ -13,7 +13,7 @@ input[type=file]{display:none}
 .menu{position:relative}.menu summary{list-style:none}.menu summary::-webkit-details-marker{display:none}
 .menu>div{position:absolute;right:0;top:40px;z-index:20;background:var(--pane);border:1px solid var(--edge);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:6px;min-width:210px}
 .menu button{text-align:left}.menu small{color:var(--muted)}
-.layout{display:grid;grid-template-columns:minmax(340px,38%) 1fr;height:calc(100vh - 62px)}
+.layout{display:grid;grid-template-columns:minmax(340px,38%) 1fr;flex:1;min-height:0}
 aside{min-width:0;border-right:1px solid var(--edge);display:flex;flex-direction:column}
 main{min-width:0;display:flex;flex-direction:column;overflow:auto}
 .panelhead{padding:12px 18px;border-bottom:1px solid var(--edge);display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -158,3 +158,12 @@ aside.show-library .edwrap,aside.show-library #problems,aside.show-library foote
 .ltile.inuse .used{display:block}
 .ladd{position:absolute;right:8px;bottom:6px;width:22px;height:22px;padding:0;line-height:1;border-radius:50%;font-size:15px;opacity:0}
 .ltile:hover .ladd,.ltile:focus-within .ladd{opacity:1}
+/* laptop widths: keep every header button on one line */
+.actions>*,.actions button,.actions .file,.actions summary,.toggle{white-space:nowrap}
+@media(max-width:1500px){
+  header{padding:0 14px;gap:12px}
+  .brand small{display:none}
+  .actions{gap:6px}
+  .actions button,.actions .file,.actions select,.actions summary{padding:7px 10px;font-size:13px}
+  .actions select{max-width:170px}
+}

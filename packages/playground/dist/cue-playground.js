@@ -1582,7 +1582,13 @@ class CuePlayer {
       el = d.createElement(type);
       el.preload = 'auto'; el.loop = !!p.loop; el.playsInline = true;
       el.src = this._url(clip.source);
-      el.addEventListener?.('error', () => { entry.failed = true; this.emit('mediaerror', { clip: clip.id, line: clip.line, source: clip.source, url: el.src }); });
+      el.addEventListener?.('error', () => {
+        // Chrome reports a network-class error ("demuxer seek failed") when a seek lands on a file served without range support
+        // (GitHub Pages, simple static servers), even though the file is fine. Reload the element (twice at most) before calling it a failure;
+        // a missing or undecodable file is a different error code and is reported straight away.
+        if (el.error?.code === 2 && (entry.retries = (entry.retries ?? 0) + 1) <= 2) { try { el.load(); } catch { /* element already gone */ } return; }
+        entry.failed = true; this.emit('mediaerror', { clip: clip.id, line: clip.line, source: clip.source, url: el.src });
+      });
       media = el;
     } else if (type === 'image') {
       el = d.createElement('img'); el.src = this._url(clip.source); el.draggable = false;
@@ -1628,7 +1634,9 @@ class CuePlayer {
     let diff = Math.abs(cur - want);
     if (known && props.loop) { const span = dur - props.from; if (span > 0) diff = Math.min(diff, span - diff); }
     const tol = this.playing && !entry.fresh && !strict ? this.opts.driftTolerance : 0.02;
-    if (diff > tol) { try { m.currentTime = want; } catch { /* metadata not ready yet; retried next frame */ } }
+    // Seeking before the element knows its metadata is what trips that error on servers without range support, so wait for it (retried next frame).
+    const ready = typeof m.readyState !== 'number' || m.readyState >= 1;
+    if (diff > tol && ready) { try { m.currentTime = want; } catch { /* metadata not ready yet; retried next frame */ } }
     entry.fresh = false;
     const buffering = typeof m.readyState === 'number' && m.readyState < 3 && !entry.failed && !entry.gaveUp && !finished;
     if (this.playing && buffering) this._waiting = true;
