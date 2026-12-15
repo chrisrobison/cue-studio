@@ -5,7 +5,7 @@ import { parse } from './parser.js';
 import { compile } from './compiler.js';
 
 export const TIMELINE_FORMAT = 'cue-timeline';
-export const TIMELINE_VERSION = '0.3';
+export const TIMELINE_VERSION = '0.5';
 const EPS = 1e-9;
 
 const DEFAULTS = {
@@ -21,7 +21,8 @@ export function seedFor(doc, { seed, date = new Date() } = {}) {
   return doc.seed === 'daily' ? date.toISOString().slice(0, 10) : doc.seed === 'fixed' ? 'fixed' : 'local-session';
 }
 
-export function buildTimeline(events, doc) {
+export function buildTimeline(events, source) {
+  const doc = events.doc ?? source;
   const D = doc.duration, warnings = [];
   const warn = (line, message) => warnings.push({ line, message });
   const stops = events.filter(e => e.op === 'stop'), fades = events.filter(e => e.op === 'fade');
@@ -122,19 +123,21 @@ export function buildTimeline(events, doc) {
       automation: automation.get(c).sort((a, b) => a.start - b.start),
     };
     if (e.name) clip.name = e.name;
+    if (e.bind) clip.bind = e.bind;
+    if (e.file) clip.file = e.file;
     return clip;
   });
 
   return {
     format: TIMELINE_FORMAT, version: TIMELINE_VERSION,
     composition: { title: doc.title, width: doc.width, height: doc.height, fps: doc.fps, duration: D, bpm: doc.bpm, key: doc.key, stopAt },
-    tracks, clips, warnings,
+    variables: doc.variables ?? {}, tracks, clips, warnings,
   };
 }
 
 /** Compile `.cue` source (or a parsed AST) straight to a normalized timeline. */
 export function compileTimeline(sourceOrDoc, opts = {}) {
   const doc = typeof sourceOrDoc === 'string' ? parse(sourceOrDoc) : sourceOrDoc;
-  const events = compile(doc, { seed: seedFor(doc, opts), horizon: opts.horizon ?? doc.duration });
+  const events = compile(doc, { seed: seedFor(doc, opts), horizon: opts.horizon ?? doc.duration, params: opts.params });
   return buildTimeline(events, doc);
 }

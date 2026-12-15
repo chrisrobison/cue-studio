@@ -52,7 +52,7 @@ test('default tracks by media type', () => {
 test('timeline IR: explicit start, end, track, source, props, transitions, automation; plain JSON', () => {
   const t = compileTimeline(FIRST);
   assert.equal(t.format, 'cue-timeline');
-  assert.equal(t.version, '0.3');
+  assert.equal(t.version, '0.5');
   assert.deepEqual(t.composition, { title: 'My First Cue', width: 1920, height: 1080, fps: 30, duration: 20, bpm: 85, key: 'Am', stopAt: null });
   assert.deepEqual(JSON.parse(JSON.stringify(t)), t);
   assert.equal(t.clips.length, 5);

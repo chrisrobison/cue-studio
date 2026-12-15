@@ -3,5 +3,6 @@ export { seconds, CueError } from './time.js';
 export { parse } from './parser.js';
 export { compile, hash, pick, kindOf } from './compiler.js';
 export { buildTimeline, compileTimeline, seedFor, TIMELINE_FORMAT, TIMELINE_VERSION } from './timeline.js';
+export { link, typeOf, joinPath } from './link.js';
 export { evaluate, clipLevels, mediaPosition } from './evaluator.js';
 export { mixdown, audioSources, SAMPLE_RATE } from './mixdown.js';

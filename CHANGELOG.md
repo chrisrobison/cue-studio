@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (v0.5 milestone, in progress)
+
+### Phase 1: language foundations
+- `const`, `param` and `var` declarations with `$ref` and `${ref}` references, typed substitution (never textual), nested namespaces, circular and undefined reference errors, parameter defaults and overrides (`compileTimeline(src, { params })`, `cue --param NAME=VALUE`).
+- Reusable `sequence NAME(params)` and `use NAME(args) [as INSTANCE]` with per-instance local time origin and namespace.
+- `include "file.cue" [as NS]` and `display NS [as INSTANCE]` with per-instance parameters; media resolve relative to the declaring file; circular and missing includes reported with file and line. New async loader layer (`packages/loader`) keeps the core pure; the Node adapter confines includes to an authorized root (realpath, symlink-safe).
+- Timeline IR 0.5: `variables`, clip `bind` and `file`; `evaluate(timeline, t, context)` takes runtime variable values. v0.2 to v0.4 timelines still play.
+
 ## v0.4.0 (2026-12-13)
 
 ### Security and robustness

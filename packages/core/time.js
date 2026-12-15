@@ -1,14 +1,16 @@
 // Cue Core: time parsing and shared error type. No DOM, no I/O.
 
 export class CueError extends Error {
-  constructor(line, detail) {
-    super(line ? `Line ${line}: ${detail}` : detail);
+  /** `file` is set for errors in an included file (path relative to the entry file); the entry file's errors stay `Line N: ...`. */
+  constructor(line, detail, file = null) {
+    super(`${file ? `${file}: ` : ''}${line ? `Line ${line}: ` : ''}${detail}`);
     this.name = 'CueError';
     this.line = line || null;
+    this.file = file;
     this.detail = detail;
   }
 }
-export const fail = (line, msg) => { throw new CueError(line, msg); };
+export const fail = (line, msg, file = null) => { throw new CueError(line, msg, file); };
 
 const UNIT = { ms: .001, s: 1, m: 60, h: 3600 };
 

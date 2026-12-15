@@ -3,7 +3,8 @@
 import { parseArgs } from 'node:util';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { compileTimeline, seconds } from '../core/index.js';
+import { seconds } from '../core/index.js';
+import { compileFile } from '../loader/node.js';
 import { buildPresentation } from '../export/build.js';
 import { renderVideo, renderStill } from '../render/render.js';
 
@@ -25,6 +26,7 @@ options:
   --autohide                  hide the controls until playback starts and while idle (needs controls)
   --webaudio                  play audio clips through the Web Audio mixer
   --seed S                    pool-selection seed
+  --param NAME=VALUE          set a composition param (repeatable; numbers and true/false are typed, JSON allowed)
 studio options:
   --port N  --root DIR  --open   port (default 8080), folder to serve (default: this project), open a browser
 render/thumb options:
@@ -38,10 +40,17 @@ const { values, positionals } = parseArgs({
   options: {
     o: { type: 'string', short: 'o' }, 'embed-assets': { type: 'boolean' }, 'assets-dir': { type: 'boolean' }, 'runtime-url': { type: 'string' },
     'allow-missing': { type: 'boolean' }, controls: { type: 'string' }, autohide: { type: 'boolean' }, autoplay: { type: 'boolean' }, loop: { type: 'boolean' }, muted: { type: 'boolean' }, webaudio: { type: 'boolean' },
-    seed: { type: 'string' }, fps: { type: 'string' }, crf: { type: 'string' }, 'no-audio': { type: 'boolean' }, t: { type: 'string', short: 't' }, port: { type: 'string' }, root: { type: 'string' }, open: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+    seed: { type: 'string' }, param: { type: 'string', multiple: true }, fps: { type: 'string' }, crf: { type: 'string' }, 'no-audio': { type: 'boolean' }, t: { type: 'string', short: 't' }, port: { type: 'string' }, root: { type: 'string' }, open: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, input] = positionals;
+const params = Object.fromEntries((values.param ?? []).map(kv => {
+  const i = kv.indexOf('=');
+  if (i < 1) throw new Error(`--param expects NAME=VALUE, got '${kv}'`);
+  const raw = kv.slice(i + 1);
+  let v = raw; try { v = JSON.parse(raw); } catch { /* a bare word is a string */ }
+  return [kv.slice(0, i), v];
+}));
 try {
   if (cmd === 'studio' && !values.help) {
     const { startStudio } = await import('../studio/server.js');
@@ -60,11 +69,11 @@ try {
   }
   if (values.help || !cmd || !input) { console.log(USAGE); process.exit(values.help ? 0 : 2); }
   if (cmd === 'compile') {
-    console.log(JSON.stringify(compileTimeline(await readFile(input, 'utf8'), { seed: values.seed }), null, 2));
+    console.log(JSON.stringify((await compileFile(input, { seed: values.seed, params })).timeline, null, 2));
   } else if (cmd === 'build') {
     const r = await buildPresentation({
       input, output: values.o, embed: values['embed-assets'], assetsDir: values['assets-dir'], runtimeUrl: values['runtime-url'],
-      allowMissing: values['allow-missing'], seed: values.seed, controls: values.controls !== 'false', autohide: values.autohide, autoplay: values.autoplay, loop: values.loop, muted: values.muted, webAudio: values.webaudio,
+      allowMissing: values['allow-missing'], seed: values.seed, params, controls: values.controls !== 'false', autohide: values.autohide, autoplay: values.autoplay, loop: values.loop, muted: values.muted, webAudio: values.webaudio,
     });
     for (const w of r.warnings) console.warn(`warning: line ${w.line}: ${w.message}`);
     for (const m of r.missing) console.warn(`warning: missing ${m.source} (line ${m.lines.join(', ')})`);
@@ -75,7 +84,7 @@ try {
     const num = (v, name) => { if (v == null) return undefined; const n = Number(v); if (!(n > 0)) throw new Error(`${name} must be a positive number`); return n; };
     let last = 0;
     const r = await renderVideo({
-      input, output: out, fps: num(values.fps, '--fps'), crf: num(values.crf, '--crf'), audio: !values['no-audio'], seed: values.seed, allowMissing: values['allow-missing'],
+      input, output: out, fps: num(values.fps, '--fps'), crf: num(values.crf, '--crf'), audio: !values['no-audio'], seed: values.seed, params, allowMissing: values['allow-missing'],
       onProgress: ({ frame, frames }) => { const now = Date.now(); if (process.stderr.isTTY && (now - last > 200 || frame === frames)) { last = now; process.stderr.write(`\rrendering frame ${frame}/${frames}`); } },
     });
     if (process.stderr.isTTY) process.stderr.write('\n');
@@ -85,7 +94,7 @@ try {
     const { parse } = await import('../core/index.js');
     const at = values.t == null ? 0 : (/^\d+(?:\.\d+)?$/.test(values.t) ? Number(values.t) : seconds(values.t, parse(await readFile(input, 'utf8')).bpm));
     const out = values.o ?? input.replace(/\.cue$/i, '') + '.png';
-    const r = await renderStill({ input, output: out, at, seed: values.seed, allowMissing: values['allow-missing'] });
+    const r = await renderStill({ input, output: out, at, seed: values.seed, params, allowMissing: values['allow-missing'] });
     console.log(`Wrote ${r.output} (${r.width}x${r.height} at ${r.time}s)`);
   } else { console.error(`Unknown command '${cmd}'\n${USAGE}`); process.exit(2); }
 } catch (e) {

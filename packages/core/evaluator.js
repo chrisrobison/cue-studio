@@ -40,9 +40,14 @@ export function clipLevels(clip, t) {
  * The complete state of the composition at time t (seconds).
  * A clip is active on the half-open interval [start, end). At t >= duration the composition has ended.
  * `layers` are in paint order (lowest first); audio-only clips are included (opacity 0).
+ * `context.variables` supplies runtime variable values (see SPEC §11); the same timeline, time and context always give the same result.
  */
-export function evaluate(timeline, t) {
+export function evaluate(timeline, t, context = {}) {
   const { duration } = timeline.composition;
+  // Runtime variables: `context.variables` (current values) over the timeline's declared initial values. Pure: the
+  // caller supplies the values; nothing here reads a clock, the DOM or the network.
+  const live = context.variables ?? {}, initial = timeline.variables ?? {};
+  const get = name => Object.hasOwn(live, name) ? live[name] : initial[name]?.value;
   const time = clamp(Number.isFinite(t) ? t : 0, 0, duration);
   const ended = time >= duration;
   const z = new Map(timeline.tracks.map((tr, i) => [tr.id, i]));
@@ -53,7 +58,7 @@ export function evaluate(timeline, t) {
       if (time >= c.end) continue;
       const { opacity, volume } = clipLevels(c, time);
       layers.push({
-        id: c.id, name: c.name, line: c.line, track: c.track, type: c.type, source: c.source, text: c.text,
+        id: c.id, name: c.name, line: c.line, track: c.track, type: c.type, source: c.source, text: c.bind ? boundText(c.bind, get) : c.text,
         start: c.start, end: c.end, localTime: time - c.start, remaining: c.end - time,
         z: z.get(c.track), opacity, volume, props: c.props,
       });
@@ -77,4 +82,14 @@ export function mediaPosition(props, localTime, mediaDuration) {
   if (props.loop && span > 0) return { position: from + ((pos - from) % span), finished: false };
   if (pos >= mediaDuration) return { position: mediaDuration, finished: true };
   return { position: pos, finished: false };
+}
+
+/** The text a binding shows. `get(name)` supplies a variable's value (initial values here, live values in the evaluator). */
+export function boundText(parts, get) {
+  return parts.map(p => {
+    if (typeof p === 'string') return p;
+    let v = get(p.var);
+    for (const seg of p.path ?? []) v = v?.[seg];
+    return v == null ? '' : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? '' : String(v);
+  }).join('');
 }

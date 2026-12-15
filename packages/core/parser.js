@@ -45,9 +45,47 @@ function time(tok, line, what) {
   return tok;
 }
 
+// --- References and values (v0.5) ---------------------------------------------------------------
+// `$name.path` is a whole-token reference; `${name.path}` interpolates inside a quoted string (`$${` escapes).
+// Neither is resolved here: the parser keeps tokens as written and the linker (link.js) substitutes typed values
+// into the token stream, so a value can never change the structure of the line it lands in.
+export const PATH = '[A-Za-z_][\\w-]*(?:\\.[A-Za-z_][\\w-]*)*';
+export const REF_TOKEN = new RegExp(`^\\$(${PATH})$`);
+export const INTERP = new RegExp(`(\\$\\$\\{)|\\$\\{\\s*(${PATH})\\s*\\}`, 'g');
+export const isRefToken = t => REF_TOKEN.test(t) || (isQuoted(t) && /\$\{/.test(t));
+const DECL_NAME = new RegExp(`^${PATH}$`);
+const TIME_WORD = /^\d+(?:\.\d+)?(?:ms|s|m|h|bars?)$/;
+/** One value token -> AST value: string, number, boolean, `{ $time }`, `{ $ref }`; strings may hold ${} interpolation. */
+function valueOf(tok, line) {
+  if (isQuoted(tok)) return str(tok, line);
+  const r = REF_TOKEN.exec(tok);
+  if (r) return { $ref: r[1] };
+  if (tok === 'true' || tok === 'false') return tok === 'true';
+  if (NUM.test(tok)) return Number(tok);
+  if (TIME_WORD.test(tok)) return { $time: tok };
+  if (/^#[0-9a-fA-F]{3,8}$/.test(tok)) return tok; // a bare color word
+  return fail(line, `expected a value (string, number, true/false, color, time or $reference), got '${tok}'`);
+}
+/** Split `a, "b, c", 3` on top-level commas. */
+function splitArgs(s, line) {
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (q) { cur += ch; if (ch === '\\') cur += s[++i] ?? ''; else if (ch === '"') q = false; }
+    else if (ch === '"') { q = true; cur += ch; }
+    else if (ch === ',') { out.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  if (q) fail(line, 'unterminated string in argument list');
+  if (cur.trim() || out.length) out.push(cur.trim());
+  if (out.some(a => !a)) fail(line, 'empty argument');
+  return out;
+}
+
 // --- Clip commands -----------------------------------------------------------------------------
 // op -> class.
 const CLASS = { video: 'video', audio: 'audio', image: 'image', text: 'text' };
+export const DEFAULT_TRACK = { video: 'background', audio: 'music', image: 'overlay', text: 'text' };
 const POSITIONS = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'];
 // option -> classes it applies to (undefined = all)
 export const APPLIES = {
@@ -170,10 +208,22 @@ function parseClip(words, line) {
   return node;
 }
 
+/** Rebuild a clip node from its recorded lines: `parts` = [{ words, line }] (head line, then property lines). */
+export function buildClip(parts) {
+  const node = parseClip(parts[0].words, parts[0].line);
+  for (const p of parts.slice(1)) parseOptions(node, p.words, p.line);
+  return node;
+}
+function scanName(parts) {
+  for (const p of parts) { const i = p.words.indexOf('as'); if (i >= 0 && NAME.test(p.words[i + 1] || '')) return p.words[i + 1]; }
+  return undefined;
+}
+
 // Block headers: `every T`, `at T`, `at NAME.start|end [+|- T]`, `after NAME [+|- T]`, `with NAME [+|- T]`.
 const REF = /^([A-Za-z_]\w*)(?:\.(start|end))?(?:\s*([+-])\s*(\d+(?:\.\d+)?(?:ms|s|m|h|bars?)))?$/;
 function block(op, words, line) {
   const node = { type: op === 'every' ? 'every' : 'at', time: null, ref: null, children: [], line };
+  if ((op === 'every' || op === 'at') && words.length === 2 && REF_TOKEN.test(words[1])) { node.timeRef = REF_TOKEN.exec(words[1])[1]; return node; }
   if (op === 'every') {
     if (words.length !== 2 || !isTime(words[1])) fail(line, 'expected every TIME');
     node.time = words[1]; return node;
@@ -208,10 +258,11 @@ function parseFade(args, line) {
 // --- Parser ------------------------------------------------------------------------------------
 const TOP = ['show', 'bpm', 'key', 'seed', 'duration', 'size', 'fps'];
 
-export function parse(source) {
+export function parse(source, { module = false } = {}) {
   const doc = {
     title: 'Untitled', bpm: 85, key: 'Am', seed: 'fixed', duration: 120,
     width: 1920, height: 1080, fps: 30, pools: {}, tracks: {}, names: {}, nodes: [],
+    decls: [], includes: [], sequences: {},
   };
   const stack = [{ indent: -1, type: 'root', nodes: doc.nodes }];
   const register = (node, line) => {
@@ -237,9 +288,84 @@ export function parse(source) {
     }
     if (parent.type === 'clip') { // property line: one or more options for the clip above
       if (!OPTIONS.has(op)) fail(line, `unknown property '${op}' for ${parent.node.op} (line ${parent.node.line})`);
-      const had = parent.node.name;
-      parseOptions(parent.node, words, line);
-      if (parent.node.name && !had) register(parent.node, line);
+      const had = parent.node.name, n = parent.node;
+      n.parts.push({ words, line });
+      if (words.some(isRefToken)) n.lazy = true;
+      if (n.lazy) { n.name ??= scanName([{ words }]); }
+      else parseOptions(n, words, line);
+      if (n.name && !had) register(n, line);
+      continue;
+    }
+    if (parent.type === 'decl') { // value lines under `var NAME` / `const NAME` / `param NAME`: array items or `key value` entries
+      const d = parent.decl;
+      if (words.length === 1) { if (d.entries.length) fail(line, 'cannot mix list items and key/value entries'); d.items.push(valueOf(words[0], line)); }
+      else if (words.length === 2 && DECL_NAME.test(words[0]) && !words[0].includes('.')) {
+        if (d.items.length) fail(line, 'cannot mix list items and key/value entries');
+        if (d.entries.some(e => e.key === words[0])) fail(line, `duplicate key '${words[0]}'`);
+        d.entries.push({ key: words[0], value: valueOf(words[1], line), line });
+      } else fail(line, 'expected one value (a list item) or KEY VALUE');
+      continue;
+    }
+    if (parent.type === 'display') {
+      if (op !== 'param' || words.length !== 3 || !DECL_NAME.test(words[1]) || words[1].includes('.')) fail(line, "expected 'param NAME VALUE' under display");
+      if (parent.node.params.some(p => p.name === words[1])) fail(line, `duplicate param '${words[1]}'`);
+      parent.node.params.push({ name: words[1], value: valueOf(words[2], line), line });
+      continue;
+    }
+    if (op === 'const' || op === 'param' || op === 'var') {
+      if (parent.type !== 'root') fail(line, `${op} must be top level`);
+      if (!DECL_NAME.test(words[1] || '')) fail(line, `expected a name after '${op}'`);
+      const decl = { kind: op, name: words[1], line, value: undefined, items: [], entries: [] };
+      if (words.length > 3) fail(line, `unexpected '${words[3]}' after ${op} value`);
+      if (words.length === 3) decl.value = valueOf(words[2], line);
+      if (doc.decls.some(d => d.name === decl.name)) fail(line, `duplicate ${op} '${decl.name}'`);
+      doc.decls.push(decl);
+      stack.push({ type: 'decl', indent, decl });
+      continue;
+    }
+    if (op === 'include') {
+      if (parent.type !== 'root') fail(line, 'include must be top level');
+      const a = words.slice(1);
+      if (!a.length || !isQuoted(a[0])) fail(line, "expected include \"path.cue\" [as NAME]");
+      const inc = { path: str(a[0], line), alias: null, line };
+      if (a.length > 1) {
+        if (a[1] !== 'as' || !NAME.test(a[2] || '') || a.length !== 3) fail(line, "expected include \"path.cue\" [as NAME]");
+        inc.alias = a[2];
+      }
+      if (doc.includes.some(i => (i.alias ?? i.path) === (inc.alias ?? inc.path) && i.alias)) fail(line, `duplicate include alias '${inc.alias}'`);
+      doc.includes.push(inc);
+      continue;
+    }
+    if (op === 'sequence') {
+      if (parent.type !== 'root') fail(line, 'sequence must be top level');
+      const m = /^sequence\s+([A-Za-z_][\w-]*)\s*\(([^()]*)\)\s*(?:#\s.*)?$/.exec(raw.trim());
+      if (!m) fail(line, 'expected sequence NAME(param, ...)');
+      if (doc.sequences[m[1]]) fail(line, `duplicate sequence '${m[1]}'`);
+      const ps = m[2].trim() ? m[2].split(',').map(x => x.trim()) : [];
+      for (const x of ps) if (!/^[A-Za-z_]\w*$/.test(x)) fail(line, `invalid sequence parameter '${x}'`);
+      if (new Set(ps).size !== ps.length) fail(line, 'duplicate sequence parameter');
+      const seq = { name: m[1], params: ps, nodes: [], line };
+      doc.sequences[m[1]] = seq;
+      stack.push({ type: 'block', nodes: seq.nodes, indent });
+      continue;
+    }
+    if (op === 'use') {
+      if (parent.type === 'root') fail(line, "'use' must be inside an at/every/after/with block");
+      const m = new RegExp(`^use\\s+(${PATH})\\s*\\((.*)\\)\\s*(?:as\\s+([A-Za-z_]\\w*))?\\s*(?:#\\s.*)?$`).exec(raw.trim());
+      if (!m) fail(line, 'expected use NAME(arg, ...) [as INSTANCE]');
+      const node = { op: 'use', seq: m[1], args: splitArgs(m[2], line).map(a => valueOf(a, line)), instance: m[3] ?? null, line };
+      if (node.instance) register({ name: node.instance, line }, line);
+      parent.nodes.push(node);
+      continue;
+    }
+    if (op === 'display') {
+      if (parent.type === 'root') fail(line, "'display' must be inside an at/every/after/with block");
+      const w = words.slice(1);
+      if (!new RegExp(`^${PATH}$`).test(w[0] || '') || (w.length > 1 && (w[1] !== 'as' || !NAME.test(w[2] || '') || w.length !== 3))) fail(line, 'expected display NAME [as INSTANCE]');
+      const node = { op: 'display', module: w[0], instance: w[2] ?? null, params: [], line };
+      if (node.instance) register({ name: node.instance, line }, line);
+      parent.nodes.push(node);
+      stack.push({ type: 'display', indent, node });
       continue;
     }
     if (TOP.includes(op)) {
@@ -281,12 +407,14 @@ export function parse(source) {
       if (words.length > 1) fail(line, `unexpected '${words[1]}' after stop`);
       parent.nodes.push({ op, line });
     } else if (CLASS[op]) {
-      const node = parseClip(words, line);
+      const lazy = words.some(isRefToken);
+      const node = lazy ? { op, line, lazy: true, name: scanName([{ words }]) } : parseClip(words, line);
+      node.parts = [{ words, line }];
       register(node, line);
       parent.nodes.push(node);
       stack.push({ type: 'clip', indent, node });
     } else fail(line, `unknown instruction '${op}'`);
   }
-  if (!doc.nodes.length) throw new Error('No timeline instructions found');
+  if (!doc.nodes.length && !module && !doc.includes.length) throw new Error('No timeline instructions found');
   return doc;
 }

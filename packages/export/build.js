@@ -2,7 +2,7 @@
 import { readFile, writeFile, mkdir, copyFile, stat } from 'node:fs/promises';
 import { dirname, basename, extname, join, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compileTimeline } from '../core/index.js';
+import { compileFile } from '../loader/node.js';
 import { resolveFromDisk, rewriteSources, assetPaths } from './assets.js';
 import { bundleRuntime } from './bundle.js';
 import { buildHtml } from './html.js';
@@ -14,9 +14,8 @@ export const readRuntimeSource = rel => readFile(join(ROOT, rel), 'utf8');
  * @returns {Promise<{html:string, files:string[], warnings:object[], missing:object[], mode:string}>}
  * Throws CueError for source errors and Error('missing assets') (with .missing) unless allowMissing.
  */
-export async function buildPresentation({ input, output, embed = false, assetsDir = false, runtimeUrl, allowMissing = false, seed, controls = true, autohide = false, autoplay = false, loop = false, muted = false, webAudio = false, root }) {
-  const text = await readFile(input, 'utf8');
-  const timeline = compileTimeline(text, { seed });
+export async function buildPresentation({ input, output, embed = false, assetsDir = false, runtimeUrl, allowMissing = false, seed, params, controls = true, autohide = false, autoplay = false, loop = false, muted = false, webAudio = false, root }) {
+  const { timeline } = await compileFile(input, { seed, params, root });
   const { found, missing } = await resolveFromDisk(timeline, dirname(resolve(input)), { root });
   if (missing.length && !allowMissing) {
     const err = new Error(`missing assets:\n${missing.map(m => `  ${m.source} (line ${m.lines.join(', ')}): ${m.reason}`).join('\n')}`);

@@ -142,7 +142,7 @@ export class CuePlayerElement extends HTMLElement {
       } else timeline = input;
       if (gen !== this._gen) return;
       if (timeline?.format !== 'cue-timeline') throw new Error('Not a Cue timeline (expected format "cue-timeline")');
-      if (!/^0\.[23]/.test(String(timeline.version))) throw new Error(`Unsupported timeline version ${timeline.version}`);
+      if (!/^0\.[2-5]/.test(String(timeline.version))) throw new Error(`Unsupported timeline version ${timeline.version}`);
       const fresh = await this._resolveAssets(this._assets);
       if (gen !== this._gen) { fresh.urls.forEach(u => URL.revokeObjectURL(u)); return; }
       this._teardown(); // releases the previous load's blob URLs, so adopt ours afterwards

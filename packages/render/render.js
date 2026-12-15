@@ -6,7 +6,7 @@ import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
-import { compileTimeline } from '../core/index.js';
+import { compileFile } from '../loader/node.js';
 import { resolveFromDisk } from '../export/assets.js';
 import { buildPresentation } from '../export/build.js';
 import { chromePath, launch, serve } from './chrome.js';
@@ -21,16 +21,15 @@ function need({ ffmpeg = false } = {}) {
 }
 
 /** Compile the script, export it to a temp site, open it in headless Chrome at the composition size. */
-async function openStage(input, { seed, allowMissing = false, root } = {}) {
-  const source = await readFile(input, 'utf8');
-  const timeline = compileTimeline(source, { seed });
+async function openStage(input, { seed, params, allowMissing = false, root } = {}) {
+  const { timeline } = await compileFile(input, { seed, params, root });
   const baseDir = dirname(resolve(input));
   const { found, missing } = await resolveFromDisk(timeline, baseDir, { root });
   if (missing.length && !allowMissing) {
     throw new Error(`missing assets:\n${missing.map(m => `  ${m.source} (line ${m.lines.join(', ')}): ${m.reason}`).join('\n')}`);
   }
   const work = await mkdtemp(join(tmpdir(), 'cue-render-'));
-  await buildPresentation({ input, output: join(work, 'site') + '/', controls: false, allowMissing, seed, root });
+  await buildPresentation({ input, output: join(work, 'site') + '/', controls: false, allowMissing, seed, params, root });
   const server = await serve(work), chrome = await launch();
   const cleanup = async () => { await chrome.close(); server.close(); await rm(work, { recursive: true, force: true }); };
   try {
@@ -61,10 +60,10 @@ async function withInput({ input, source, baseDir }, fn) {
 const endOf = tl => Math.min(tl.composition.duration, tl.composition.stopAt ?? Infinity);
 
 /** Render one frame at time `at` (seconds) to a PNG/JPEG file. Returns { output, time, width, height }. */
-export async function renderStill({ input, source, baseDir, output, at = 0, format, seed, allowMissing = false, root }) {
+export async function renderStill({ input, source, baseDir, output, at = 0, format, seed, params, allowMissing = false, root }) {
   need();
   return withInput({ input, source, baseDir }, async file => {
-  const stage = await openStage(file, { seed, allowMissing, root });
+  const stage = await openStage(file, { seed, params, allowMissing, root });
   try {
     const { duration, width, height } = stage.timeline.composition;
     if (at < 0 || at >= duration) throw new Error(`--at ${at}s is outside the composition (0..${duration}s)`);
@@ -95,15 +94,15 @@ const ENCODERS = {
  * @param {AbortSignal} [o.signal]  abort to cancel (rejects with an AbortError and removes the partial file)
  * @param {(p:{frame:number,frames:number,time:number})=>void} [o.onProgress]
  */
-export async function renderVideo({ input, source, baseDir, output, fps, crf, audio = true, seed, allowMissing = false, onProgress, signal, root }) {
+export async function renderVideo({ input, source, baseDir, output, fps, crf, audio = true, seed, params, allowMissing = false, onProgress, signal, root }) {
   need({ ffmpeg: true });
-  return withInput({ input, source, baseDir }, file => renderVideoFile({ input: file, output, fps, crf, audio, seed, allowMissing, onProgress, signal, root }));
+  return withInput({ input, source, baseDir }, file => renderVideoFile({ input: file, output, fps, crf, audio, seed, params, allowMissing, onProgress, signal, root }));
 }
 
-async function renderVideoFile({ input, output, fps, crf, audio, seed, allowMissing, onProgress, signal, root }) {
+async function renderVideoFile({ input, output, fps, crf, audio, seed, params, allowMissing, onProgress, signal, root }) {
   const enc = ENCODERS[extname(output).toLowerCase()];
   if (!enc) throw new Error(`unsupported output '${extname(output) || output}': use ${Object.keys(ENCODERS).join(', ')}`);
-  const stage = await openStage(input, { seed, allowMissing, root });
+  const stage = await openStage(input, { seed, params, allowMissing, root });
   const warnings = [];
   try {
     const tl = stage.timeline, { width, height } = tl.composition, rate = fps ?? tl.composition.fps, end = endOf(tl);
