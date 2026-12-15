@@ -15,6 +15,7 @@ at 0s
     opacity 0.15
 
 at 1s
+  audio "media/cue-overture.mp3" on track sting volume 0.8 duration 3s   # a sting as the title lands
   text "CUE" as headline on track title
     size 140
     position center

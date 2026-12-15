@@ -22,6 +22,7 @@ v0.5 is about naming and reusing things in a script, and about getting media int
 - **Studio**: the header no longer clips the Compile button or wraps button labels on laptop-width windows; it wraps onto a second row when it has to.
 
 ### Examples
+- New opening sting `examples/media/cue-overture.mp3` (2.8 s, stereo, 57 KB, converted from the project's `cue-overture.wav`), used in the news lower-thirds and titles examples; credited in `examples/media/CREDITS.md`, listed in the Library via `examples/library.json`.
 - The news lower-thirds example now plays over a reporter clip (`examples/media/reporter.mp4`, AI-generated with MiniMax H3 Swift via OpenArt.ai, 864x480; credited in `examples/media/CREDITS.md`).
 
 ### Packages

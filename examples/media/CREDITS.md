@@ -32,4 +32,6 @@ Both clips are CC0 (public domain) time-lapses from Wikimedia Commons, re-encode
 The clips carry a silent audio track so they behave like ordinary camera files.
 
 ## Audio and logo
+`cue-overture.mp3` is the project's opening sting (2.8 s, stereo), made by the project author and converted from `assets/cue-overture.wav` to a 160 kbps MP3 to keep the repository small.
+
 `music.mp3` and `logo.png` are the original project samples. `voice.mp3` and `beep.mp3` are synthesized by `make-media.sh`.
