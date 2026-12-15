@@ -31,7 +31,7 @@ for (const pg of document.querySelectorAll('cue-playground[data-exp]')) pg.exper
 <header><a href="../"><b>Cue</b></a><span><a href="../examples/">Examples</a> · <a href="https://github.com/chrisrobison/cue-studio/blob/main/GUIDE.md">Full guide</a> · <a href="https://github.com/chrisrobison/cue-studio/blob/main/SPEC.md">Spec</a></span></header>
 <h1>A tour of the language</h1>
 <p class="lede">Each idea below is a small, live composition. Edit the text, watch it play, and read the timeline. The text is always the source of truth. The buttons under a demo are shortcuts that edit it for you.</p>
-<nav class="toc" aria-label="Topics"><a href="#timing">Absolute timing</a><a href="#relative">Relative timing</a><a href="#named">Named clips and with</a><a href="#tracks">Tracks and layers</a><a href="#transitions">Fades and crossfades</a><a href="#pools">Pools and deterministic choice</a><a href="#repeat">Repetition</a><a href="#music">Musical timing</a><a href="#audio">Audio automation</a></nav>
+<nav class="toc" aria-label="Topics"><a href="#timing">Absolute timing</a><a href="#relative">Relative timing</a><a href="#named">Named clips and with</a><a href="#tracks">Tracks and layers</a><a href="#transitions">Fades and crossfades</a><a href="#pools">Pools and deterministic choice</a><a href="#repeat">Repetition</a><a href="#music">Musical timing</a><a href="#audio">Audio automation</a><a href="#values">Values and sequences</a></nav>
 
 <section id="timing">
   <h2>Absolute timing</h2>
@@ -204,6 +204,34 @@ for (const pg of document.querySelectorAll('cue-playground[data-exp]')) pg.exper
           audio "../examples/media/voice.mp3" on track voice
         at 10s
           fade music to 0.8 over 1s
+    </script>
+  </cue-playground>
+</section>
+
+<section id="values">
+  <h2>Values and sequences</h2>
+  <p><code>const</code> names a value once; <code>param</code> is a value with a default that can be overridden when you build. Use them with <code>$name</code>, or <code>${name}</code> inside a string. A <code>sequence</code> is a reusable block: <code>use</code> places it at the current moment with its own inputs. (<code>include</code> brings in other files; it works on the command line, not in this page.)</p>
+  <cue-playground editable show-source show-timeline muted data-exp='[{"label": "Rebrand in one place", "edits": [{"find": "const accent \"#e7b958\"", "replace": "const accent \"#7fc4f2\""}], "hint": "Both name cards pick up the new colour: it is written once.", "seek": 2}, {"label": "Add a third card", "edits": [{"find": "at 7s\n  use card(\"Dr. Ilan Peretz\", \"Transport economist\")", "replace": "at 7s\n  use card(\"Dr. Ilan Peretz\", \"Transport economist\")\nat 10s\n  use card(\"Priya Raman\", \"Reporting downtown\")"}], "seek": 11}]' layout="auto">
+    <script type="text/cue">
+        show "Values"
+        size 640x360
+        duration 14s
+
+        const accent "#e7b958"
+        param station "NEWS 24"
+
+        sequence card(name, role)
+          at 0s
+            text $name on track name position 8% 72% size 44 weight bold duration 3s fade in 300ms out 300ms
+          at 0.3s
+            text $role on track role position 8% 84% size 26 color $accent duration 2.7s fade in 300ms out 300ms
+
+        at 0s
+          text "${station}" on track bug position top-left size 30 weight bold color $accent duration 14s
+        at 1s
+          use card("Maya Okafor", "Harbour Authority") as first
+        at 7s
+          use card("Dr. Ilan Peretz", "Transport economist")
     </script>
   </cue-playground>
 </section>

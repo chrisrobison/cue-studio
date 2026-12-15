@@ -1,6 +1,6 @@
 {
   "name": "@cue-studio/cue-player",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "<cue-player>: a web component that plays Cue, a plain-text DSL for media timelines. One file, no dependencies.",
   "keywords": ["cue", "timeline", "video", "audio", "web-component", "custom-element", "dsl", "player", "signage", "presentation"],
   "license": "MIT",

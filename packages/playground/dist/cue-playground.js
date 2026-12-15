@@ -1,4 +1,4 @@
-/*! @cue-studio/cue-playground 0.4.0 | MIT | https://github.com/chrisrobison/cue-studio */
+/*! @cue-studio/cue-playground 0.5.0 | MIT | https://github.com/chrisrobison/cue-studio */
 (() => {
 'use strict';
 // --- core/time.js

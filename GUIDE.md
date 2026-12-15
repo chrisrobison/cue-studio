@@ -13,7 +13,7 @@ Contents: [1. A script is a timeline](#1-a-script-is-a-timeline) · [2. Moments]
 [6. Crossfades](#6-crossfades) · [7. Naming and relative timing](#7-naming-things-and-timing-relative-to-them) ·
 [8. Repeating](#8-repeating-with-every) · [9. Music and bars](#9-timing-to-music-bars-and-bpm) ·
 [10. Changing volume or opacity](#10-changing-a-tracks-level-over-time) · [11. Variety](#11-variety-pools-and-seeds) ·
-[12. Share it](#12-play-export-and-render) · [Cheat sheet](#cheat-sheet) · [Common mistakes](#common-mistakes)
+[12. Names and reuse](#12-names-reusable-pieces-and-includes) · [13. Share it](#13-play-export-and-render) · [Cheat sheet](#cheat-sheet) · [Common mistakes](#common-mistakes)
 
 ---
 
@@ -331,10 +331,47 @@ Inside an `every` block each repeat can pick a different line, so the example ab
 
 Whatever the seed, one play-through is always consistent: dragging the playhead around never changes what a moment shows.
 
-## 12. Play, export, and render
+## 12. Names, reusable pieces and includes
+
+Once a script grows, you will repeat yourself: the same colour, the same lower-third style, the same station name. Cue lets you name a value once and build reusable pieces.
+
+**Values.** `const` is a fixed value; `param` is a value with a default that can be overridden when you build (`cue build show.cue --param station="NEWS 7"`). Refer to either with `$name`, or inside a quoted string with `${name}`:
+
+```cue
+const navy "#08204a"
+param station "NEWS 24"
+const brand
+  size 48
+
+at 0s
+  text "${station}: LIVE" color $navy size $brand.size duration 5s
+```
+
+A value can never change the structure of the line it lands in (a name that contains `size 999` is just text), and nothing is ever run as code. Misspell a name or make two values refer to each other and you get an error with a line number.
+
+**Sequences.** A `sequence` is a block you can place again and again, with its own inputs. `use` puts it down at the current moment:
+
+```cue
+sequence lower-third(name, role)
+  at 0s
+    text $name on track name position 5% 80% size 56 duration 5s as card
+    text $role on track role position 5% 88% size 32 duration 5s
+
+at 4s
+  use lower-third("Maya Okafor", "Harbour Authority") as first
+at 12s
+  use lower-third("Dr. Ilan Peretz", "Transport economist") as second
+```
+
+Times inside a sequence are relative to where it is used, so it works at any moment. Two instances share their tracks, so the second replaces the first if they overlap (as with any two clips on one track).
+
+**Includes.** Put shared definitions (your colours, your sequences) in their own file and `include "brand.cue"` at the top of each episode. `include "ticker.cue" as ticker` brings in a whole component, which you show with `display ticker`. Paths are relative to the file that includes them, and media paths are relative to the file that names them. Includes are read by the command line (`cue build`, `cue render`, `cue thumb`); Studio's editor and the web player take a single script, so use `const`, `param` and `sequence` there.
+
+## 13. Play, export, and render
 
 * **Studio** is the workshop: edit the text or drag clips on the timeline (the text is always updated, it is the source of truth).
   Errors and warnings are listed under the editor; click one to jump to its line.
+* **The Library** tab beside the source lists your media and some ready-made text styles (title, lower third, caption, LIVE bug, ticker). Drag a tile onto a track, or double-click it to add it at the playhead; you can also drop files from your desktop straight onto the timeline.
 * **Export HTML** gives you one self-contained web page, or a page plus a folder of media for big videos.
 * **Render** writes an MP4 or WebM video file, in your own browser or on a server with ffmpeg.
 * **Embed** with one script tag and a `<cue-player>` element. See the [README](README.md#cue-player).
@@ -369,6 +406,8 @@ outline "#000" 3  pan -1..1      curve linear|equal-power
 
 # OTHER
 fade TRACK to 0.2 over 1s       stop            # a comment (note the space after #)
+const NAME value   param NAME value        # then $NAME, or ${NAME} inside a string
+sequence NAME(a, b) ...   use NAME(x, y)   include "file.cue"   # reuse (include: command line only)
 ```
 
 Default tracks: `video` → `background`, `audio` → `music`, `image` → `overlay`, `text` → `text`.

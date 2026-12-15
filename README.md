@@ -1,4 +1,4 @@
-# Cue v0.3: a DSL for media timelines
+# Cue v0.5: a DSL for media timelines
 
 Cue describes media over time in a plain text file, compiles it to a renderer-independent timeline, and plays it in
 any browser with no build step and no dependencies. Cue is independent of any application. **Cue Studio** adds a visual
@@ -23,6 +23,21 @@ at 7s
   video "media/scene2.mp4" on track background duration 13s crossfade 1s
 at 18s
   fade music to 0 over 2s
+```
+
+Scripts can name their values and reuse their parts (`const`, `param`, `sequence`/`use`, and `include` from the command line):
+
+```
+const navy "#08204a"
+param station "NEWS 24"
+
+sequence lower-third(name, role)
+  at 0s
+    text $name on track name duration 5s position 5% 80% size 56 color $navy
+    text $role on track role duration 5s position 5% 88% size 32
+
+at 4s
+  use lower-third("Maya Okafor", "Harbour Authority") as first
 ```
 
 New to Cue? Start with the **[guide](GUIDE.md)** (a tour of the language for content creators, with a one-page cheat sheet and the common mistakes). The full language and execution model are in **[SPEC.md](SPEC.md)**.
@@ -54,8 +69,9 @@ timeline or in the text, then export HTML or render a video.
 | `packages/runtime/offline-audio.js` | decode media to PCM in the browser for the offline mix | core mixdown |
 | `packages/export/` | HTML exporter: bundle, assets, zip | core |
 | `packages/render/` | offline video render and stills (headless Chrome + ffmpeg) | core, export, runtime |
-| `packages/bin/cue.js` | CLI | export, render |
-| `packages/studio/` | Cue Studio: source editor, preview, visual timeline editor (`editor.js`), properties inspector, export, mixer, thumbnails and render; `server.js` adds the server render/thumbnail paths | all of the above |
+| `packages/loader/` | the async layer that finds and reads `include`d files (`loadDocument`, `compileProject`; `node.js` adds `compileFile`, which confines includes to a root). The core stays pure and synchronous | core |
+| `packages/bin/cue.js` | CLI | export, render, loader |
+| `packages/studio/` | Cue Studio: source editor, preview, visual timeline editor (`editor.js`), media/text **Library** (`library.js`), properties inspector, export, mixer, thumbnails and render; `server.js` adds the server render/thumbnail paths and the folder listing the Library uses | all of the above |
 | `editors/vscode/` | VS Code extension: syntax highlighting, snippets and `#` comment toggling for `.cue` files (see its README to install) | nothing |
 | `packages/player/` | the npm package `@cue-studio/cue-player`: `<cue-player>` plus the compiler as one dependency-free file (`dist/`, built by `build.mjs`) | core, runtime (bundled) |
 | `packages/playground/` | `<cue-playground>`: editable source, live preview, timeline, experiments and sharing in one element (also a one-file build in `dist/`) | core, runtime, `studio/highlight.js` |
@@ -100,7 +116,7 @@ cue.addEventListener('ready' | 'timeupdate' | 'play' | 'pause' | 'seeked' | 'end
 ```
 
 * Attributes: `src`, `controls`, `autohide` (opt-in, needs `controls`: the bar is hidden until playback starts or the pointer moves, fades after 2 s idle while playing, stays up while paused or focused; `autohide="3000"` sets the delay), `autoplay`, `loop`, `muted`, `webaudio` (sample-accurate Web Audio mixer for audio clips). Events also include `stalled` and `resumed`; the controls bar is `part="controls"` for styling.
-* **From a CDN or npm:** the `@cue-studio/cue-player` package (`packages/player/`) is this element as one dependency-free file (about 22 KB gzipped) that includes the compiler: `<script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-player@0.4"></script>`, or `npm install @cue-studio/cue-player` and `import '@cue-studio/cue-player'`. Rebuild it with `node packages/player/build.mjs` (the committed `dist/` is checked by a test).
+* **From a CDN or npm:** the `@cue-studio/cue-player` package (`packages/player/`) is this element as one dependency-free file (about 30 KB gzipped) that includes the compiler: `<script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-player@0.4"></script>`, or `npm install @cue-studio/cue-player` and `import '@cue-studio/cue-player'`. Rebuild it with `node packages/player/build.mjs` (the committed `dist/` is checked by a test).
 * Shadow DOM isolates styles; any number of players can share a page. Removing the element releases media and blob URLs.
 * Media paths resolve relative to the `.cue` URL (external source) or the document base (inline). `el.baseUrl` and
   `el.assets = { "name.mp4": url }` override this when you supply a precompiled `el.timeline`.
@@ -142,7 +158,7 @@ frame at a time, and the soundtrack is mixed offline from the same fades, loops,
 
 ## Examples
 
-Fourteen runnable scripts in [`examples/`](examples/), listed in `examples/index.json` and in Studio's example menu. Media is in `examples/media/`; the photos and video are real stock media (sources and licences in [`examples/media/CREDITS.md`](examples/media/CREDITS.md)), and the stand-in voice and beep audio are regenerated by `examples/media/make-media.sh`.
+Fourteen runnable scripts in [`examples/`](examples/), listed in `examples/index.json` and in Studio's example menu. Media is in `examples/media/`; the photos and video are real stock media (sources and licences in [`examples/media/CREDITS.md`](examples/media/CREDITS.md); the reporter clip is AI-generated), and the stand-in voice and beep audio are regenerated by `examples/media/make-media.sh`.
 
 **Gallery:** open `examples/index.html` (over http, e.g. `/examples/` on `cue studio`) for every example with a preview picture, description and feature tags, filterable by category. Click a picture to play it in place (controls appear while playing and fade when idle); “Open in Studio” deep-links with `?example=`. Previews are `examples/thumbs/*.jpg`; regenerate after changing an example with `node examples/make-thumbs.mjs [name]` (needs Chrome). A new example needs an entry in `examples/index.json` and a preview; a test checks.
 
@@ -172,7 +188,7 @@ python3 -m http.server 8080                  # or any static server: everything 
 
 Source editor with line-numbered errors (click to jump), Compile (⌘/Ctrl+Enter), preview, play/pause, seek bar,
 the **timeline editor** (below), active-layer readout, a grouped example menu (kiosk-style examples turn on `loop`),
-open/save `.cue`, **Add media** for local files (matched by file name), and Export HTML.
+open/save `.cue`, **Add media** for local files (matched by file name), the **Library** (below), and Export HTML.
 
 ### Timeline editor
 
@@ -184,6 +200,15 @@ timeline. Undo/redo (⌘/Ctrl+Z, ⌘/Ctrl+Shift+Z) covers visual edits and each 
 * **Properties**: select a clip for an inspector with every option the DSL has, shown only where it applies (content, track, name, duration, fades, crossfade and curve, text styling, position, opacity, fit/size, volume, pan, loop, in-point, speed). An empty field means “not set” and removes the option. With nothing selected it edits the show (title, size, frame rate, duration, tempo) and **pools**.
 * **Timing and structure**: change a clip's block between *at a time*, *after a clip*, *with a clip* and *at a clip's start/end ± offset*; give clips names so others can depend on them (dependencies and dependents are outlined in the timeline and linked in the inspector); moving a clip that other clips follow moves them with it. Clips from an `every` block are shown (and selectable) but are edited in the source.
 * **Fades and transitions**: drag the dots at a clip's top corners for fade-in/out (or crossfade into the next clip); `fade TRACK to V over T` events appear as ramps on their track: drag to move, drag the right edge to change the length, edit level and track in the inspector; **+ Fade** adds one.
+
+### Library
+
+The **Library** tab beside the source is a shelf of things you can drag into the timeline. Dropping one writes an ordinary clip into the `.cue` text (so it undoes, snaps and edits like everything else).
+
+* **Media**: thumbnails of every image, video (hover to preview) and audio file the project can use, with durations. It lists what the script already references (marked with a dot), files you add, and the media folder next to the script: `cue studio` lists the real folder (to three levels deep), and static hosting such as GitHub Pages uses `examples/library.json` (regenerate it with `node examples/make-library.mjs` after changing `examples/media/`).
+* **Text styles**: Title, Lower third, Caption, LIVE bug and Ticker line, each a text clip with its styling already written.
+* **How to place things**: drag a tile onto a track (it lands at the time under the pointer, snapping to clip edges and the playhead; hold Shift to bypass; audio goes to an audio track even if dropped on a picture track), or double-click / press Enter / use the **+** on a tile to add it at the playhead. Drag images, video or audio **from your desktop** onto the Library or straight onto the timeline to add them (they behave like “Add media” files). Search and the All / Images / Video / Audio / Text filters narrow the shelf.
+* A track plays one clip at a time, so dropping onto a time that is already occupied on that track cuts the earlier clip short, exactly as moving a clip there would.
 
 ### Editing the text
 
@@ -202,18 +227,22 @@ The server paths run on the machine that serves Studio (headless Chrome + ffmpeg
 
 ## Status
 
-**Implemented and tested** (`npm test`: over 190 tests, including headless-Chrome and ffmpeg integration tests that are skipped when those are not found; set `CHROME_BIN` / `FFMPEG_BIN` to point at them):
-language v0.3, Timeline IR 0.3, deterministic evaluator, web renderer with stall handling, opt-in Web Audio mixer,
-`<cue-player>`, HTML export (embedded, directory, external runtime), video render and stills (in the browser, or on a server / CLI with ffmpeg), Studio with a visual timeline editor.
+**Implemented and tested** (`npm test`: about 230 tests, including headless-Chrome and ffmpeg integration tests that are skipped when those are not found; set `CHROME_BIN` / `FFMPEG_BIN` to point at them):
+language v0.5, Timeline IR 0.5 (players also read 0.2 to 0.4), deterministic evaluator, web renderer with stall handling, opt-in Web Audio mixer,
+`<cue-player>`, HTML export (embedded, directory, external runtime), video render and stills (in the browser, or on a server / CLI with ffmpeg), Studio with a visual timeline editor and a drag-and-drop Library.
+
+New in v0.5: `const` / `param` / `var` with typed `$ref` and `${ref}` substitution, `--param` overrides, reusable `sequence` / `use`, `include` and `display` components (via the loader, see below), Timeline IR 0.5 (`variables`, clip `bind` and `file`), the Studio Library (media bin and text styles with drag-and-drop), and a reporter clip in the news lower-thirds example. v0.5 stops here: the larger runtime and animation system sketched earlier (see SPEC §9) is deferred, not scheduled.
 
 New in v0.3: media in-points (`from`), `rate`, `pan`, `curve equal-power`, text `font`/`weight`/`italic`/`outline`,
 stall handling, Web Audio mixer, `cue render` / `cue thumb`, in-browser video render, the Studio timeline editor, the examples gallery, `<cue-player autohide>`. **Removed:** the v0.1 compatibility layer (`play`, `background`,
 scenes, `for`, bare `fade T`, the `stateAt` facade).
 
 **Known limitations**
+* `include` / `display` need the loader, which the CLI (`cue build`, `render`, `thumb`, `compile`) and the Studio *server* use. Studio's own editor, the playground and `<cue-player>` compile a single script in the browser, so an `include` there reports `has not been loaded`; `const`, `param`, `var` and `sequence` work everywhere.
+* `var` values are initial values in the timeline; changing them while a show plays (a runtime API on `<cue-player>`) is not implemented.
 * Default audio uses `HTMLMediaElement` (tens of ms of sync jitter); use `webaudio` for sample-accurate audio clips. A video's own sound is always element-based.
 * Browser autoplay policy; seeking video with sparse keyframes can be coarse in live playback (offline render waits for exact frames).
 * Fades and crossfades are linear (audio can use `curve equal-power`). Text styling is font/weight/italic/outline/size/colour/position.
 * Server render is serial and software-encoded; the server renders one video at a time and cannot see browser-only “Add media” files. Browser render needs WebCodecs (Chrome/Edge today; the Render dialog only offers formats the browser can encode), keeps the encoded video in memory, and needs the tab to stay visible.
 * Timeline editor: clips generated by an `every` block are selectable but edited in the source. A track plays one clip at a time, so a clip cut short by the next one is trimmed and split at its compiled end.
-* Layout: code lives in `packages/{core,runtime,export,render,bin,studio,player,playground}`; the top level holds `packages/`, `examples/`, `docs/`, `editors/`, `test/` and the documents.
+* Layout: code lives in `packages/{core,loader,runtime,export,render,bin,studio,player,playground}`; the top level holds `packages/`, `examples/`, `docs/`, `editors/`, `test/` and the documents.
