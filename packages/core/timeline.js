@@ -1,10 +1,10 @@
-// Cue Core, stage 2: events -> the normalized, renderer-independent timeline (see SPEC.md §5).
+// Qew Core, stage 2: events -> the normalized, renderer-independent timeline (see SPEC.md §5).
 // Resolves clip lifetimes (explicit duration, replacement on a track, crossfade overlap, stop),
 // transitions, track layering and fade automation. Output is plain JSON.
 import { parse } from './parser.js';
 import { compile } from './compiler.js';
 
-export const TIMELINE_FORMAT = 'cue-timeline';
+export const TIMELINE_FORMAT = 'qew-timeline';
 export const TIMELINE_VERSION = '0.5';
 const EPS = 1e-9;
 
@@ -135,7 +135,7 @@ export function buildTimeline(events, source) {
   };
 }
 
-/** Compile `.cue` source (or a parsed AST) straight to a normalized timeline. */
+/** Compile `.qew` source (or a parsed AST) straight to a normalized timeline. */
 export function compileTimeline(sourceOrDoc, opts = {}) {
   const doc = typeof sourceOrDoc === 'string' ? parse(sourceOrDoc) : sourceOrDoc;
   const events = compile(doc, { seed: seedFor(doc, opts), horizon: opts.horizon ?? doc.duration, params: opts.params });

@@ -1,4 +1,4 @@
-// Cue export: asset discovery and MIME types. Pure helpers (browser + Node) plus a Node disk resolver.
+// Qew export: asset discovery and MIME types. Pure helpers (browser + Node) plus a Node disk resolver.
 export const MIME = {
   mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', ogv: 'video/ogg',
   mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', opus: 'audio/ogg',
@@ -51,7 +51,7 @@ export async function resolveFromDisk(timeline, baseDir, { root } = {}) {
   const inside = p => under(p, lexRoot) || under(p, realRoot);
   for (const { source, lines } of collectSources(timeline)) {
     const clean = decodeURI(source.split(/[?#]/)[0]);
-    if (isAbsolute(clean)) { missing.push({ source, lines, reason: 'absolute paths are not allowed; use a path relative to the .cue file' }); continue; }
+    if (isAbsolute(clean)) { missing.push({ source, lines, reason: 'absolute paths are not allowed; use a path relative to the .qew file' }); continue; }
     const abs = resolve(baseDir, clean);
     try {
       if (realRoot && !inside(abs)) { missing.push({ source, lines, reason: 'outside the served folder' }); continue; }

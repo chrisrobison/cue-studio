@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse, compileTimeline, evaluate } from '../packages/core/index.js';
 
-const FIRST = readFileSync(new URL('../examples/first-cue.cue', import.meta.url), 'utf8');
+const FIRST = readFileSync(new URL('../examples/first-qew.qew', import.meta.url), 'utf8');
 const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m ?? ''} expected ${b}, got ${a}`);
 const tl = src => compileTimeline(`duration 20s\n${src}`);
 const layer = (t, time, track) => evaluate(t, time).layers.find(l => l.track === track);
@@ -11,7 +11,7 @@ const layer = (t, time, track) => evaluate(t, time).layers.find(l => l.track ===
 // --- language ----------------------------------------------------------------------------------------
 test('composition settings and the v0.2 example parse', () => {
   const doc = parse(FIRST);
-  assert.equal(doc.title, 'My First Cue');
+  assert.equal(doc.title, 'My First Qew');
   assert.deepEqual([doc.width, doc.height, doc.fps, doc.duration], [1920, 1080, 30, 20]);
 });
 test('inline options and indented property lines are equivalent', () => {
@@ -51,9 +51,9 @@ test('default tracks by media type', () => {
 // --- normalized timeline -----------------------------------------------------------------------------------
 test('timeline IR: explicit start, end, track, source, props, transitions, automation; plain JSON', () => {
   const t = compileTimeline(FIRST);
-  assert.equal(t.format, 'cue-timeline');
+  assert.equal(t.format, 'qew-timeline');
   assert.equal(t.version, '0.5');
-  assert.deepEqual(t.composition, { title: 'My First Cue', width: 1920, height: 1080, fps: 30, duration: 20, bpm: 85, key: 'Am', stopAt: null });
+  assert.deepEqual(t.composition, { title: 'My First Qew', width: 1920, height: 1080, fps: 30, duration: 20, bpm: 85, key: 'Am', stopAt: null });
   assert.deepEqual(JSON.parse(JSON.stringify(t)), t);
   assert.equal(t.clips.length, 5);
   for (const c of t.clips) for (const k of ['id', 'track', 'type', 'start', 'end', 'props', 'transitions', 'automation']) assert.ok(k in c, `${c.id} lacks ${k}`);

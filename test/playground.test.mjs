@@ -1,4 +1,4 @@
-// <cue-playground>: pure helpers (share links, hand-off, experiments, diagnostics) plus a headless-Chrome run of the real element.
+// <qew-playground>: pure helpers (share links, hand-off, experiments, diagnostics) plus a headless-Chrome run of the real element.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const LIST = JSON.parse(readFileSync(`${ROOT}examples/index.json`, 'utf8'));
 
 test('share links round-trip, including unicode, and reject junk', async () => {
-  const src = readFileSync(`${ROOT}examples/pitch-deck.cue`, 'utf8') + '\ntext "Café ☕ 🚀"';
+  const src = readFileSync(`${ROOT}examples/pitch-deck.qew`, 'utf8') + '\ntext "Café ☕ 🚀"';
   const enc = await encodeSource(src);
   assert.match(enc, /^[zu]\.[\w-]+$/);
   assert.equal(await decodeSource(enc), src);
@@ -81,48 +81,48 @@ test('experiments never partially apply', () => {
 test('relative-timing experiments really re-time dependants', () => {
   const run = (file, label) => { const src = readFileSync(`${ROOT}examples/${file}`, 'utf8'); const e = LIST.find(x => x.file === file).experiments.find(x => x.label === label); return [compileTimeline(src, { seed: 't' }), compileTimeline(applyExperiment(src, e).source, { seed: 't' })]; };
   const starts = (tl, track) => tl.clips.filter(c => c.track === track).map(c => +c.start.toFixed(3));
-  let [a, b] = run('pitch-deck.cue', 'Extend the opening slide to 12 s');
+  let [a, b] = run('pitch-deck.qew', 'Extend the opening slide to 12 s');
   assert.deepEqual(starts(a, 'slide'), [0, 8, 22, 36, 50]); assert.deepEqual(starts(b, 'slide'), [0, 12, 26, 40, 54]);
-  [a, b] = run('news-lower-thirds.cue', 'Move the second name card to 12 s');
+  [a, b] = run('news-lower-thirds.qew', 'Move the second name card to 12 s');
   assert.equal(a.clips.find(c => c.text?.startsWith('Transport')).start, 10); assert.equal(b.clips.find(c => c.text?.startsWith('Transport')).start, 12);
-  [a, b] = run('photo-slideshow.cue', '3 s dissolves');
+  [a, b] = run('photo-slideshow.qew', '3 s dissolves');
   assert.equal(a.clips.filter(c => c.track === 'photo').at(0).transitions.out.duration, 1.5); assert.equal(b.clips.filter(c => c.track === 'photo').at(0).transitions.out.duration, 3);
-  [a, b] = run('lyric-video.cue', 'Tempo 120 bpm');
+  [a, b] = run('lyric-video.qew', 'Tempo 120 bpm');
   assert.equal(starts(a, 'lyric')[1], 2.5); assert.equal(starts(b, 'lyric')[1], 2);
   const music = tl => tl.clips.find(c => c.track === 'music');
   assert.equal(music(a).props.rate, music(b).props.rate, 'plain BPM change does not claim to retime the soundtrack');
 });
 
 test('flagship and banner examples exist', () => {
-  assert.ok(LIST.find(e => e.file === 'cue-in-18-seconds.cue'));
-  const ad = compileTimeline(readFileSync(`${ROOT}examples/rich-media-300x250.cue`, 'utf8'));
+  assert.ok(LIST.find(e => e.file === 'qew-in-18-seconds.qew'));
+  const ad = compileTimeline(readFileSync(`${ROOT}examples/rich-media-300x250.qew`, 'utf8'));
   assert.deepEqual([ad.composition.width, ad.composition.height], [300, 250]);
 });
 
-test('<cue-playground> in a real browser', { skip: !chromePath() && 'Chrome not found', timeout: 90_000 }, async t => {
+test('<qew-playground> in a real browser', { skip: !chromePath() && 'Chrome not found', timeout: 90_000 }, async t => {
   const server = await serve(ROOT), chrome = await launch();
   t.after(async () => { await chrome.close(); server.close(); });
   const page = await chrome.page(`${server.url}/packages/playground/demo.html`);
   await page.viewport(1300, 900);
   const wait = cond => page.eval(`new Promise(r => { const t0 = Date.now(); const f = () => (${cond}) ? r(true) : Date.now() - t0 > 8000 ? r(false) : setTimeout(f, 80); f(); })`);
-  assert.ok(await wait(`document.querySelector('#full')?.timeline?.clips.length`), 'compiled the .cue file');
+  assert.ok(await wait(`document.querySelector('#full')?.timeline?.clips.length`), 'compiled the .qew file');
   const R = code => page.eval(`(async () => { const pg = document.querySelector('#full'); const ta = pg.shadowRoot.querySelector('textarea'); const sleep = ms => new Promise(r => setTimeout(r, ms)); ${code} })()`);
 
   // live compile: edit text -> debounced -> preview and timeline update; playhead is kept
-  const r1 = await R(`pg.seek(2); ta.value = ta.value.replace('HELLO WORLD', 'HELLO CUE'); ta.dispatchEvent(new Event('input')); await sleep(600);
-    return { text: pg.timeline.clips.find(c => c.type === 'text').text, t: pg.currentTime, valid: pg.valid, bar: [...pg.shadowRoot.querySelectorAll('.tlv .clip')].some(c => c.textContent.includes('HELLO CUE')) };`);
-  assert.deepEqual(r1, { text: 'HELLO CUE', t: 2, valid: true, bar: true });
+  const r1 = await R(`pg.seek(2); ta.value = ta.value.replace('HELLO WORLD', 'HELLO QEW'); ta.dispatchEvent(new Event('input')); await sleep(600);
+    return { text: pg.timeline.clips.find(c => c.type === 'text').text, t: pg.currentTime, valid: pg.valid, bar: [...pg.shadowRoot.querySelectorAll('.tlv .clip')].some(c => c.textContent.includes('HELLO QEW')) };`);
+  assert.deepEqual(r1, { text: 'HELLO QEW', t: 2, valid: true, bar: true });
 
   // relative timing reaches the timeline view
   // invalid source: diagnostics with line + column, last good preview kept
   const r2 = await R(`ta.value += '\\nat 3s\\n  bogus "x"\\n'; ta.dispatchEvent(new Event('input')); await sleep(600);
     return { valid: pg.valid, d: pg.diagnostics[0], keeps: pg.timeline.clips.find(c => c.type === 'text').text, pill: pg.shadowRoot.querySelector('.pill').textContent, marked: pg.shadowRoot.querySelectorAll('.gut .bad').length, screen: !!pg.shadowRoot.querySelector('.stagebox video, .stagebox img, .stagebox div') };`);
-  assert.equal(r2.valid, false); assert.equal(r2.d.line, 35); assert.ok(r2.d.column >= 1); assert.equal(r2.keeps, 'HELLO CUE');
+  assert.equal(r2.valid, false); assert.equal(r2.d.line, 35); assert.ok(r2.d.column >= 1); assert.equal(r2.keeps, 'HELLO QEW');
   assert.match(r2.pill, /^✕ Line 35/); assert.equal(r2.marked, 1); assert.ok(r2.screen);
 
   // reset restores the original and is undoable text-wise; API round trip
   const r3 = await R(`pg.reset(); await sleep(200); const ok = pg.source.includes('HELLO WORLD') && pg.valid; pg.source = pg.source.replace('20s', '25s'); await sleep(100); return { ok, dur: pg.duration, url: await pg.shareUrl() };`);
-  assert.ok(r3.ok); assert.equal(r3.dur, 25); assert.match(r3.url, /#pg=full&cue=z\./);
+  assert.ok(r3.ok); assert.equal(r3.dur, 25); assert.match(r3.url, /#pg=full&qew=z\./);
 
   // scrubbing from the timeline: click at 50% of the lanes seeks to half the duration
   const r4 = await R(`const lanes = pg.shadowRoot.querySelector('.tlv .lanes'); const b = lanes.getBoundingClientRect();
@@ -131,20 +131,20 @@ test('<cue-playground> in a real browser', { skip: !chromePath() && 'Chrome not 
   assert.ok(Math.abs(r4.t - r4.d / 2) < 0.6, `timeline click seeks (${r4.t} of ${r4.d})`);
 
   // the inline-source instance, and cleanup when removed
-  const r5 = await page.eval(`(async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); const pg = document.querySelectorAll('cue-playground')[1]; await pg.ready; const n = pg.timeline.composition.title;
-    pg.remove(); await sleep(50); return { n, left: document.querySelectorAll('cue-playground').length }; })()`);
-  assert.equal(r5.n, 'Hello Cue'); assert.equal(r5.left, 2);
+  const r5 = await page.eval(`(async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); const pg = document.querySelectorAll('qew-playground')[1]; await pg.ready; const n = pg.timeline.composition.title;
+    pg.remove(); await sleep(50); return { n, left: document.querySelectorAll('qew-playground').length }; })()`);
+  assert.equal(r5.n, 'Hello Qew'); assert.equal(r5.left, 2);
 
   // experiments edit the source and mark their button
   const r6 = await page.eval(`(async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); const pg = document.querySelector('#full');
-    pg.experiments = [{ label: 'Retitle', hint: 'h', edits: [{ find: 'HELLO WORLD', replace: 'HI THERE' }] }]; pg.source = pg.source.replace('HELLO CUE', 'HELLO WORLD');
+    pg.experiments = [{ label: 'Retitle', hint: 'h', edits: [{ find: 'HELLO WORLD', replace: 'HI THERE' }] }]; pg.source = pg.source.replace('HELLO QEW', 'HELLO WORLD');
     await sleep(100); pg.shadowRoot.querySelector('.exp button[data-i="0"]').click(); await sleep(500);
     return { src: pg.source.includes('HI THERE'), pressed: pg.shadowRoot.querySelector('.exp button[data-i="0"]').getAttribute('aria-pressed'), text: pg.timeline.clips.find(c => c.type === 'text').text }; })()`);
   assert.deepEqual(r6, { src: true, pressed: 'true', text: 'HI THERE' });
 
   // a share link restores the composition into an element with the same id (and blocks external media until allowed)
   const enc = await encodeSource('show "Shared"\nsize 640x360\nduration 4s\nat 0s\n  image "https://evil.example/x.png"\n  text "from a link" duration 3s');
-  const p2 = await chrome.page(`${server.url}/packages/playground/demo.html#pg=full&cue=${enc}`);
+  const p2 = await chrome.page(`${server.url}/packages/playground/demo.html#pg=full&qew=${enc}`);
   await p2.viewport(1300, 900);
   const r7 = await p2.eval(`(async () => { const pg = document.querySelector('#full'); await pg.ready; await new Promise(r => setTimeout(r, 400));
     return { title: pg.timeline.composition.title, blocked: pg.diagnostics.some(d => /Blocked external media/.test(d.message)), imgs: [...pg.shadowRoot.querySelectorAll('.stagebox img')].map(i => i.src) }; })()`);
@@ -152,13 +152,13 @@ test('<cue-playground> in a real browser', { skip: !chromePath() && 'Chrome not 
 
   // Open in Studio: the *modified* source arrives (same-origin hand-off, then a link fragment)
   const handed = 'show "Edited in playground"\nsize 640x360\nduration 3s\nat 0s\n  text "mine" duration 2s';
-  await page.eval(`localStorage.setItem('cue-studio:handoff', JSON.stringify({ source: ${JSON.stringify(handed)}, base: location.origin + '/examples/', at: Date.now() }))`);
+  await page.eval(`localStorage.setItem('qew-studio:handoff', JSON.stringify({ source: ${JSON.stringify(handed)}, base: location.origin + '/examples/', at: Date.now() }))`);
   const studio = await chrome.page(`${server.url}/packages/studio/index.html#handoff`);
   await studio.viewport(1300, 900);
   const wantStudio = code => studio.eval(`new Promise(r => { const t0 = Date.now(); const f = () => { const v = (${code}); return v ? r(v) : Date.now() - t0 > 8000 ? r(null) : setTimeout(f, 100); }; f(); })`);
-  assert.equal(await wantStudio(`document.querySelector('#editor')?.value.startsWith('show "Edited in playground"') && window.cueStudio?.timeline?.composition.title`), 'Edited in playground');
-  assert.equal(await studio.eval(`localStorage.getItem('cue-studio:handoff')`), null, 'hand-off is consumed');
-  const studio2 = await chrome.page(`${server.url}/packages/studio/index.html#cue=${await encodeSource(handed)}`);
+  assert.equal(await wantStudio(`document.querySelector('#editor')?.value.startsWith('show "Edited in playground"') && window.qewStudio?.timeline?.composition.title`), 'Edited in playground');
+  assert.equal(await studio.eval(`localStorage.getItem('qew-studio:handoff')`), null, 'hand-off is consumed');
+  const studio2 = await chrome.page(`${server.url}/packages/studio/index.html#qew=${await encodeSource(handed)}`);
   await studio2.viewport(1300, 900);
   assert.equal(await studio2.eval(`new Promise(r => { const t0 = Date.now(); const f = () => document.querySelector('#editor')?.value.includes('Edited in playground') ? r(true) : Date.now() - t0 > 8000 ? r(false) : setTimeout(f, 100); f(); })`), true, 'fragment hand-off works across origins');
 
@@ -172,21 +172,21 @@ test('<cue-playground> in a real browser', { skip: !chromePath() && 'Chrome not 
   assert.equal(r8.valid, true); assert.equal(r8.d, 6); assert.equal(r8.starts.length, 2);
 });
 
-test('dist/cue-playground.js is current and the npm package is publishable', () => {
+test('dist/qew-playground.js is current and the npm package is publishable', () => {
   const pkgPath = `${ROOT}packages/playground/package.json`, pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-  const dist = `${ROOT}packages/playground/dist/cue-playground.js`, before = readFileSync(dist, 'utf8');
+  const dist = `${ROOT}packages/playground/dist/qew-playground.js`, before = readFileSync(dist, 'utf8');
   assert.equal(spawnSync('node', [`${ROOT}packages/playground/build.mjs`]).status, 0);
   assert.equal(readFileSync(dist, 'utf8'), before, 'run `node packages/playground/build.mjs` and commit dist/');
-  assert.match(before, /^\/\*! @cue-studio\/cue-playground \d+\.\d+\.\d+/);
+  assert.match(before, /^\/\*! @qew-studio\/qew-playground \d+\.\d+\.\d+/);
   assert.doesNotMatch(before, /^\s*(import|export)\s/m, 'no module syntax: usable as a classic script');
-  assert.equal(pkg.name, '@cue-studio/cue-playground');
-  assert.deepEqual([...pkg.files].sort(), ['LICENSE', 'README.md', 'dist/cue-playground.js']);
+  assert.equal(pkg.name, '@qew-studio/qew-playground');
+  assert.deepEqual([...pkg.files].sort(), ['LICENSE', 'README.md', 'dist/qew-playground.js']);
   const root = JSON.parse(readFileSync(`${ROOT}package.json`, 'utf8')).version;
   assert.equal(pkg.version, root, 'root and playground versions match');
   assert.equal(JSON.parse(readFileSync(`${ROOT}packages/player/package.json`, 'utf8')).version, root, 'root and player versions match');
   const pack = spawnSync('npm', ['pack', '--dry-run', '--json'], { cwd: `${ROOT}packages/playground`, encoding: 'utf8' });
   assert.equal(pack.status, 0, pack.stderr);
-  assert.deepEqual(JSON.parse(pack.stdout)[0].files.map(f => f.path).sort(), ['LICENSE', 'README.md', 'dist/cue-playground.js', 'package.json']);
+  assert.deepEqual(JSON.parse(pack.stdout)[0].files.map(f => f.path).sort(), ['LICENSE', 'README.md', 'dist/qew-playground.js', 'package.json']);
 });
 
 test('poster shows a chosen moment until something plays, then play starts from 0', { skip: !chromePath() && 'Chrome not found', timeout: 60_000 }, async t => {
@@ -195,9 +195,9 @@ test('poster shows a chosen moment until something plays, then play starts from 
   const page = await chrome.page(`${server.url}/packages/playground/demo.html`);
   const r = await page.eval(`(async () => {
     const w = ms => new Promise(r => setTimeout(r, ms));
-    await customElements.whenDefined('cue-playground');
-    const mk = attrs => { const e = document.createElement('cue-playground'); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-      e.innerHTML = '<script type="text/cue">show "p"\\nsize 640x360\\nduration 10s\\nat 0.5s\\n  text "Title" duration 8s<\\/script>'; document.body.append(e); e.scrollIntoView(); return e; };   // elements boot lazily, once visible
+    await customElements.whenDefined('qew-playground');
+    const mk = attrs => { const e = document.createElement('qew-playground'); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+      e.innerHTML = '<script type="text/qew">show "p"\\nsize 640x360\\nduration 10s\\nat 0.5s\\n  text "Title" duration 8s<\\/script>'; document.body.append(e); e.scrollIntoView(); return e; };   // elements boot lazily, once visible
     const a = mk({ poster: '3', editable: '' }); await a.ready; await w(300);
     const out = { posterTime: a.currentTime, paused: a.paused };
     await a.play(); await w(300); out.afterPlay = [a.currentTime < 1, a.paused];

@@ -1,4 +1,4 @@
-// Cue Web Runtime: a minimal MP4 muxer (ISO BMFF, "faststart": moov before mdat). Zero dependencies, plain Uint8Array in and
+// Qew Web Runtime: a minimal MP4 muxer (ISO BMFF, "faststart": moov before mdat). Zero dependencies, plain Uint8Array in and
 // out. One H.264 video track and an optional AAC track, fed with the encoded chunks WebCodecs produces.
 //
 //   const m = new Mp4Muxer({ width, height, avcC, audio: { sampleRate: 48000, channels: 2, asc } });

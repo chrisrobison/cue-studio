@@ -15,14 +15,14 @@ const SKIP = !chromePath() ? 'Chrome not found (set CHROME_BIN)' : false;
 
 test('media kinds are recognised by extension', () => {
   assert.equal(kindOf('a/b.JPG'), 'image'); assert.equal(kindOf('x.mp4'), 'video'); assert.equal(kindOf('x.mp3'), 'audio');
-  assert.equal(kindOf('notes.txt'), null); assert.equal(kindOf('x.cue'), null);
+  assert.equal(kindOf('notes.txt'), null); assert.equal(kindOf('x.qew'), null);
 });
 
 test('scanMedia lists media only, sorted, shallow-limited, without following symlinks or dot folders', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'cue-lib-'));
+  const dir = await mkdtemp(join(tmpdir(), 'qew-lib-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await mkdir(join(dir, 'media/deep/er/est/too'), { recursive: true }); await mkdir(join(dir, '.hidden')); await mkdir(join(dir, 'node_modules'));
-  const outside = await mkdtemp(join(tmpdir(), 'cue-out-'));
+  const outside = await mkdtemp(join(tmpdir(), 'qew-out-'));
   t.after(() => rm(outside, { recursive: true, force: true }));
   await writeFile(join(outside, 'secret.jpg'), 'x'); await symlink(outside, join(dir, 'link')); await symlink(join(outside, 'secret.jpg'), join(dir, 'ln.jpg'));
   for (const f of ['b.png', 'a.mp4', 'notes.txt', 'media/c.mp3', 'media/deep/d.webm', 'media/deep/er/est/too/e.jpg', '.hidden/h.jpg', 'node_modules/n.jpg']) await writeFile(join(dir, f), 'data');
@@ -39,10 +39,10 @@ test('examples/library.json lists exactly the files in examples/media', async ()
 });
 
 test('server: GET /api/library lists a folder and stays inside the root', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'cue-libsrv-'));
+  const dir = await mkdtemp(join(tmpdir(), 'qew-libsrv-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await mkdir(join(dir, 'show/media'), { recursive: true });
-  await writeFile(join(dir, 'show/media/a.jpg'), '12345'); await writeFile(join(dir, 'show/x.cue'), 'duration 1s');
+  await writeFile(join(dir, 'show/media/a.jpg'), '12345'); await writeFile(join(dir, 'show/x.qew'), 'duration 1s');
   const s = await startStudio({ root: dir });
   t.after(() => s.close());
   const get = p => fetch(`${s.url}${p}`);
@@ -57,21 +57,21 @@ test('server: GET /api/library lists a folder and stays inside the root', async 
 test('library panel', { skip: SKIP, timeout: 120_000 }, async t => {
   const server = await serve(ROOT), chrome = await launch();
   t.after(async () => { await chrome.close(); server.close(); });
-  const page = await chrome.page(`${server.url}/packages/studio/index.html?example=first-cue.cue`);
+  const page = await chrome.page(`${server.url}/packages/studio/index.html?example=first-qew.qew`);
   await page.viewport(1500, 1000);
-  await page.eval(`new Promise(r => { const f = () => window.cueStudio?.player.duration && window.cueStudio.library.count ? r() : setTimeout(f, 100); f(); })`);
+  await page.eval(`new Promise(r => { const f = () => window.qewStudio?.player.duration && window.qewStudio.library.count ? r() : setTimeout(f, 100); f(); })`);
   await page.eval(`(() => {
     const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
     window.T = {
       $, $$,
       text: () => $('#editor').value,
-      load(src) { $('#editor').value = src; window.cueStudio.history.reset(); window.cueStudio.editor.selected = null; window.cueStudio.compile(); },
+      load(src) { $('#editor').value = src; window.qewStudio.history.reset(); window.qewStudio.editor.selected = null; window.qewStudio.compile(); },
       tile: id => $$('.ltile').find(t => t.dataset.id === id),
       // synthesize a drag of a library tile onto a track bar at a time (seconds)
       dropOn(id, track, sec, files) {
         const dt = new DataTransfer();
-        if (files) for (const f of files) dt.items.add(f); else dt.setData('application/x-cue-asset', JSON.stringify({ id }));
-        const bar = $('.bar[data-track=' + track + ']'), r = bar.getBoundingClientRect(), x = r.left + sec / window.cueStudio.timeline.composition.duration * r.width, y = r.top + r.height / 2;
+        if (files) for (const f of files) dt.items.add(f); else dt.setData('application/x-qew-asset', JSON.stringify({ id }));
+        const bar = $('.bar[data-track=' + track + ']'), r = bar.getBoundingClientRect(), x = r.left + sec / window.qewStudio.timeline.composition.duration * r.width, y = r.top + r.height / 2;
         for (const type of ['dragover', 'drop']) bar.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y, shiftKey: true }));
       },
     };
@@ -106,35 +106,35 @@ test('library panel', { skip: SKIP, timeout: 120_000 }, async t => {
     await page.eval(`T.load('show "d"\\nsize 320x180\\nduration 20s\\ntrack bg layer 0\\ntrack fx layer 3\\n\\nat 0s\\n  text "Hello" on track fx duration 2s\\nat 18s\\n  text "End" on track bg duration 1s\\n')`);
     await page.eval(`T.dropOn('media:media/photo-1.jpg', 'bg', 8)`);
     assert.match(await text(), /at (7\.9\d*|8)s\n  image "media\/photo-1.jpg" on track bg duration 4s/); // pointer pixels are whole numbers, so allow a pixel's worth of slop
-    assert.ok(await page.eval(`window.cueStudio.timeline.clips.some(c => c.source === 'media/photo-1.jpg' && c.track === 'bg' && Math.abs(c.start - 8) < 0.1)`));
+    assert.ok(await page.eval(`window.qewStudio.timeline.clips.some(c => c.source === 'media/photo-1.jpg' && c.track === 'bg' && Math.abs(c.start - 8) < 0.1)`));
     assert.equal(await page.eval(`T.tile('media:media/photo-1.jpg').classList.contains('inuse')`), true, 'marked as used');
   });
 
   await t.test('an audio asset dropped on a visual track goes to an audio track, not the visual one', async () => {
     await page.eval(`T.load('show "d"\\nsize 320x180\\nduration 20s\\ntrack bg layer 0\\n\\nat 0s\\n  text "x" on track bg duration 2s\\n  audio "media/beep.mp3" on track music duration 1s\\n')`);
     await page.eval(`T.dropOn('media:media/music.mp3', 'bg', 5)`);
-    const c = await page.eval(`JSON.stringify(window.cueStudio.timeline.clips.filter(c => c.source === 'media/music.mp3').map(c => [c.track, Math.round(c.start)]))`);
+    const c = await page.eval(`JSON.stringify(window.qewStudio.timeline.clips.filter(c => c.source === 'media/music.mp3').map(c => [c.track, Math.round(c.start)]))`);
     assert.deepEqual(JSON.parse(c), [['music', 5]]);
   });
 
   await t.test('a text style becomes a styled text clip', async () => {
     await page.eval(`T.dropOn('preset:lower-third', 'bg', 3)`);
     assert.match(await text(), /text "Name Surname" on track bg duration 5s position 5% 80% size 56 weight bold outline "#000000" 4 fade in 300ms out 300ms/);
-    assert.ok(await page.eval(`window.cueStudio.timeline.clips.some(c => c.text === 'Name Surname')`));
+    assert.ok(await page.eval(`window.qewStudio.timeline.clips.some(c => c.text === 'Name Surname')`));
   });
 
   await t.test('double-click adds at the playhead; undo removes it', async () => {
-    const before = await page.eval(`window.cueStudio.timeline.clips.length`);
-    await page.eval(`window.cueStudio.player.seek(12)`);
+    const before = await page.eval(`window.qewStudio.timeline.clips.length`);
+    await page.eval(`window.qewStudio.player.seek(12)`);
     await page.eval(`T.tile('media:media/photo-2.jpg').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
-    assert.equal(await page.eval(`window.cueStudio.timeline.clips.length`), before + 1);
-    await page.eval(`window.cueStudio.history.undo()`);
-    assert.equal(await page.eval(`window.cueStudio.timeline.clips.length`), before);
+    assert.equal(await page.eval(`window.qewStudio.timeline.clips.length`), before + 1);
+    await page.eval(`window.qewStudio.history.undo()`);
+    assert.equal(await page.eval(`window.qewStudio.timeline.clips.length`), before);
   });
 
   await t.test('a foreign drag payload cannot write arbitrary text into the script', async () => {
     const was = await text();
-    await page.eval(`(() => { const dt = new DataTransfer(); dt.setData('application/x-cue-asset', JSON.stringify({ id: 'x', kind: 'text', text: 'pwned', source: 'a"\\nat 0s' })); const bar = T.$('.bar'); bar.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); })()`);
+    await page.eval(`(() => { const dt = new DataTransfer(); dt.setData('application/x-qew-asset', JSON.stringify({ id: 'x', kind: 'text', text: 'pwned', source: 'a"\\nat 0s' })); const bar = T.$('.bar'); bar.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); })()`);
     assert.equal(await text(), was);
   });
 

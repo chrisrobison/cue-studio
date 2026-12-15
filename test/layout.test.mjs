@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compileTimeline } from '../packages/core/index.js';
 import { boxSpec, textSpec, wrapPlan } from '../packages/runtime/layout.js';
-import { CuePlayer } from '../packages/runtime/player.js';
+import { QewPlayer } from '../packages/runtime/player.js';
 import { makeDom } from './fake-dom.mjs';
 
 const clip = (src, i = 0) => compileTimeline(src).clips[i];
@@ -41,7 +41,7 @@ test('wrapPlan wraps greedily at spaces, keeps explicit newlines, never splits a
 // --- DOM player behaviours ---------------------------------------------------------------------------------
 function player(src) {
   const { container } = makeDom();
-  return new CuePlayer(container, compileTimeline(src), { raf: null, baseUrl: 'http://t/' });
+  return new QewPlayer(container, compileTimeline(src), { raf: null, baseUrl: 'http://t/' });
 }
 test('DOM player stacks by track layer, not by clip start order (SPEC 4.3)', () => {
   const p = player('duration 10s\ntrack top layer 9\ntrack low layer 1\nat 0s\n  text "TOP" on track top\nat 1s\n  text "LOW" on track low');

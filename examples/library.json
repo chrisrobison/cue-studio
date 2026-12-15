@@ -31,11 +31,6 @@
    "size": 251367
   },
   {
-   "path": "media/cue-overture.mp3",
-   "kind": "audio",
-   "size": 57644
-  },
-  {
    "path": "media/intro.mp4",
    "kind": "video",
    "size": 417258
@@ -74,6 +69,11 @@
    "path": "media/photo-5.jpg",
    "kind": "image",
    "size": 155000
+  },
+  {
+   "path": "media/qew-overture.mp3",
+   "kind": "audio",
+   "size": 57644
   },
   {
    "path": "media/reporter.mp4",

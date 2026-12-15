@@ -1,4 +1,4 @@
-// Cue Web Runtime: a minimal WebM (Matroska) muxer. Zero dependencies, plain Uint8Array in and out, so it runs in the
+// Qew Web Runtime: a minimal WebM (Matroska) muxer. Zero dependencies, plain Uint8Array in and out, so it runs in the
 // browser (fed by WebCodecs) and in Node (tests). One video track (VP8/VP9/AV1) and an optional Opus track; everything is
 // buffered and written once at the end, with a SeekHead and Cues so players can seek.
 //
@@ -63,7 +63,7 @@ export class WebmMuxer {
     });
 
     const ebml = el(ID.EBML, concat([uint([0x42, 0x86], 1), uint([0x42, 0xF7], 1), uint([0x42, 0xF2], 4), uint([0x42, 0xF3], 8), str([0x42, 0x82], 'webm'), uint([0x42, 0x87], 4), uint([0x42, 0x85], 2)]));
-    const info = el(ID.Info, concat([uint([0x2A, 0xD7, 0xB1], 1000000), f64([0x44, 0x89], duration), str([0x4D, 0x80], 'cue'), str([0x57, 0x41], 'cue')]));
+    const info = el(ID.Info, concat([uint([0x2A, 0xD7, 0xB1], 1000000), f64([0x44, 0x89], duration), str([0x4D, 0x80], 'qew'), str([0x57, 0x41], 'qew')]));
     const tracks = [el([0xAE], concat([uint([0xD7], 1), uint([0x73, 0xC5], 1), uint([0x83], 1), uint([0x9C], 0), str([0x86], this.codec),
       el([0xE0], concat([uint([0xB0], this.width), uint([0xBA], this.height)]))]))];
     if (this.audio) {

@@ -1,5 +1,5 @@
 // Zero-dependency headless Chrome driver (DevTools protocol over Node's built-in WebSocket) + static server.
-// Used by the offline renderer (`cue render`, `cue thumb`) and by the browser tests.
+// Used by the offline renderer (`qew render`, `qew thumb`) and by the browser tests.
 import { spawn } from 'node:child_process';
 import { existsSync, createReadStream, statSync } from 'node:fs';
 import { mkdtemp } from 'node:fs/promises';
@@ -11,7 +11,7 @@ const CANDIDATES = [process.env.CHROME_BIN, '/Applications/Google Chrome.app/Con
   '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
 export const chromePath = () => CANDIDATES.find(p => existsSync(p));
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.cue': 'text/plain', '.json': 'application/json',
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.qew': 'text/plain', '.json': 'application/json',
   '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.webm': 'video/webm', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg' };
 
 /**
@@ -65,7 +65,7 @@ export function serve(root, { handler, host = '127.0.0.1', port = 0 } = {}) {
 }
 
 export async function launch() {
-  const dir = await mkdtemp(join(tmpdir(), 'cue-chrome-'));
+  const dir = await mkdtemp(join(tmpdir(), 'qew-chrome-'));
   const proc = spawn(chromePath(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, ...(process.env.CI || process.env.CHROME_NO_SANDBOX ? ['--no-sandbox'] : []), '--no-first-run', '--no-default-browser-check',
     '--autoplay-policy=no-user-gesture-required', '--disable-gpu', '--hide-scrollbars', '--force-color-profile=srgb', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const wsUrl = await new Promise((ok, no) => {

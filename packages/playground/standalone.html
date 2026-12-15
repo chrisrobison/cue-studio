@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>cue-playground, standalone build</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>qew-playground, standalone build</title>
 <!-- One classic script, no modules, no other files: drop this into any page. Run `node packages/playground/build.mjs` to rebuild. -->
-<script src="dist/cue-playground.js"></script></head>
+<script src="dist/qew-playground.js"></script></head>
 <body style="font:16px system-ui;max-width:900px;margin:24px auto;padding:0 16px">
 <h1>Standalone build</h1>
-<cue-playground id="solo" editable show-timeline muted>
-  <script type="text/cue">
+<qew-playground id="solo" editable show-timeline muted>
+  <script type="text/qew">
     show "Standalone"
     size 640x360
     duration 6s
@@ -14,5 +14,5 @@
     after a
       text "Just one script tag." duration 3s fade in 300ms out 300ms
   </script>
-</cue-playground>
+</qew-playground>
 </body></html>

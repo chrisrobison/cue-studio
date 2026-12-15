@@ -1,4 +1,4 @@
-// <cue-player controls autohide>: opt-in auto-hiding controls. Without the attribute nothing changes.
+// <qew-player controls autohide>: opt-in auto-hiding controls. Without the attribute nothing changes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildHtml } from '../packages/export/html.js';
@@ -11,7 +11,7 @@ const tlJson = compileTimeline('size 320x180\nduration 30s\nat 0s\n  text "x" du
 test('export flag: autohide is opt-in and only with controls', () => {
   const html = o => buildHtml({ timeline: tlJson, runtime: '/*rt*/', ...o });
   assert.doesNotMatch(html({}), /autohide/);
-  assert.match(html({ autohide: true }), /<cue-player[^>]*\bcontrols autohide\b/);
+  assert.match(html({ autohide: true }), /<qew-player[^>]*\bcontrols autohide\b/);
   assert.doesNotMatch(html({ controls: false, autohide: true }), /autohide/);
 });
 
@@ -20,9 +20,9 @@ test('autohide behaviour', { skip: !chromePath() && 'Chrome not found', timeout:
   t.after(async () => { await chrome.close(); server.close(); });
   const page = await chrome.page(`${server.url}/examples/embed.html`);
   await page.eval(`(async () => {
-    await import('/packages/runtime/cue-player.js');
+    await import('/packages/runtime/qew-player.js');
     const tl = ${JSON.stringify(tlJson)};
-    window.mk = async attrs => { const p = document.createElement('cue-player'); p.setAttribute('controls', ''); for (const [k, v] of Object.entries(attrs)) p.setAttribute(k, v); p.timeline = tl; document.body.append(p); await new Promise(r => p.addEventListener('ready', r, { once: true })); return p; };
+    window.mk = async attrs => { const p = document.createElement('qew-player'); p.setAttribute('controls', ''); for (const [k, v] of Object.entries(attrs)) p.setAttribute(k, v); p.timeline = tl; document.body.append(p); await new Promise(r => p.addEventListener('ready', r, { once: true })); return p; };
     window.bar = p => getComputedStyle(p.shadowRoot.querySelector('.bar'));
     window.frame = p => p.shadowRoot.querySelector('.frame');
     window.sleep = ms => new Promise(r => setTimeout(r, ms));

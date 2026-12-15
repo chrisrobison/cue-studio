@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cue: write a timeline as text, play it anywhere</title>
-<meta name="description" content="Cue is a plain-text language for video, audio, images and text over time. Play it with one script tag, edit it on a visual timeline, export an HTML page or render a video.">
+<title>Qew: write a timeline as text, play it anywhere</title>
+<meta name="description" content="Qew is a plain-text language for video, audio, images and text over time. Play it with one script tag, edit it on a visual timeline, export an HTML page or render a video.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23e7b958%27/%3E%3C/svg%3E">
 <style>
 :root{
@@ -38,7 +38,7 @@ h1{font-size:clamp(40px,6.4vw,84px);line-height:1.02;letter-spacing:-.035em;font
 
 /* the playground */
 .pgwrap{margin-top:6px}
-cue-playground{--radius:6px}
+qew-playground{--radius:6px}
 .demo-note{margin:14px 0 0;color:var(--slate);font-size:16px}
 .demo-note kbd{font:.85em var(--mono);border:1px solid var(--rule);border-radius:3px;padding:0 4px;background:#f4f5f7}
 .flag{margin-top:26px}
@@ -89,14 +89,14 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="mark" href="./"><i></i>Cue</a>
+    <a class="mark" href="./"><i></i>Qew</a>
     <nav aria-label="Main">
       <a href="examples/">Examples</a>
       <a href="docs/">Tour</a>
-      <a href="https://github.com/chrisrobison/cue-studio/blob/main/GUIDE.md">Guide</a>
+      <a href="https://github.com/chrisrobison/qew-studio/blob/main/GUIDE.md">Guide</a>
       <a href="packages/studio/">Studio</a>
-      <a href="https://github.com/chrisrobison/cue-studio">GitHub</a>
-      <a href="https://www.npmjs.com/package/@cue-studio/cue-player">npm</a>
+      <a href="https://github.com/chrisrobison/qew-studio">GitHub</a>
+      <a href="https://www.npmjs.com/package/@qew-studio/qew-player">npm</a>
     </nav>
   </header>
 
@@ -105,9 +105,9 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
       <h1>Multimedia as code.</h1>
       <p class="lede">Write a composition. Watch it play. Change the source. See what happens.</p>
       <div class="pgwrap">
-        <cue-playground id="hero" poster="2" hash editable show-toolbar show-timeline autoplay muted loop layout="auto">
-          <script type="text/cue">
-            show "Hello Cue"
+        <qew-playground id="hero" poster="2" hash editable show-toolbar show-timeline autoplay muted loop layout="auto">
+          <script type="text/qew">
+            show "Hello Qew"
             size 1280x720
             duration 10s
 
@@ -129,7 +129,7 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
                 duration 4s
                 fade in 600ms out 600ms
           </script>
-        </cue-playground>
+        </qew-playground>
       </div>
       <p class="demo-note">Everything on the right is drawn from the text on the left, live. Change a word, a time or a color; the timeline below the preview follows. Lines on screen at the playhead are highlighted. Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> to run at once.</p>
       <div class="actions" style="margin:26px 0 0">
@@ -141,9 +141,9 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
 
     <section id="flagship">
       <div class="wrap" style="padding:0">
-        <h2>Cue, in eighteen seconds</h2>
+        <h2>Qew, in eighteen seconds</h2>
         <p>The whole film is one short text file: video and image layers, animated type, ticks pinned to the words, four beats chained so that lengthening one moves the rest. The buttons under the preview edit the source to re-lay it out for portrait or square, and you can see exactly which lines changed.</p>
-        <cue-playground id="flag" poster="6" src="examples/cue-in-18-seconds.cue" show-source show-timeline show-toolbar editable loop layout="auto"></cue-playground>
+        <qew-playground id="flag" poster="6" src="examples/qew-in-18-seconds.qew" show-source show-timeline show-toolbar editable loop layout="auto"></qew-playground>
       </div>
     </section>
 
@@ -151,35 +151,35 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
       <div class="wrap split" style="padding:0">
         <div>
           <h2>Add it to any page</h2>
-          <p>One file, about 30 KB gzipped, no dependencies and no build step. Put a script inside the element, or point it at a <code>.cue</code> file.</p>
+          <p>One file, about 30 KB gzipped, no dependencies and no build step. Put a script inside the element, or point it at a <code>.qew</code> file.</p>
           <ul class="facts">
             <li><b>Plays</b> video, audio, images and styled text, with fades, crossfades and in-points</li>
             <li><b>Controls</b> that stay out of the way with <code>autohide</code></li>
-            <li><b>Works with</b> plain HTML, any framework, or <code>npm install @cue-studio/cue-player</code></li>
+            <li><b>Works with</b> plain HTML, any framework, or <code>npm install @qew-studio/qew-player</code></li>
           </ul>
         </div>
-        <pre class="snip" id="snip"><button class="copy" type="button" id="copy">Copy</button><span class="s">&lt;script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-player@0.4"&gt;&lt;/script&gt;</span>
+        <pre class="snip" id="snip"><button class="copy" type="button" id="copy">Copy</button><span class="s">&lt;script src="https://cdn.jsdelivr.net/npm/@qew-studio/qew-player@0.5"&gt;&lt;/script&gt;</span>
 
-<span class="k">&lt;cue-player</span> src="show.cue" controls autohide<span class="k">&gt;&lt;/cue-player&gt;</span>
+<span class="k">&lt;qew-player</span> src="show.qew" controls autohide<span class="k">&gt;&lt;/qew-player&gt;</span>
 
 <span class="c">&lt;!-- or write the show inline --&gt;</span>
-<span class="k">&lt;cue-player</span> controls<span class="k">&gt;</span>
-  <span class="k">&lt;script</span> type="text/cue"<span class="k">&gt;</span>
+<span class="k">&lt;qew-player</span> controls<span class="k">&gt;</span>
+  <span class="k">&lt;script</span> type="text/qew"<span class="k">&gt;</span>
     show "Hello"
     size 1280x720
     duration 6s
     at 0s
-      text "Hello, Cue" size 96 duration 5s
+      text "Hello, Qew" size 96 duration 5s
   <span class="k">&lt;/script&gt;</span>
-<span class="k">&lt;/cue-player&gt;</span></pre>
+<span class="k">&lt;/qew-player&gt;</span></pre>
       </div>
     </section>
 
     <section id="studio">
       <div class="wrap" style="padding:0">
         <h2>Or edit it on a timeline</h2>
-        <p>Cue Studio puts the script beside a visual timeline. Drag clips, trim and split them, ramp volume and opacity. A Library of your media and ready-made text styles sits beside the script: drag a photo, clip, sound or lower third onto a track and it becomes a line of the script. Every change is a small edit to the text, so the script stays yours: comments and layout survive, and typing in the text updates the timeline.</p>
-        <a class="shot" href="packages/studio/?example=news-lower-thirds.cue"><img src="assets/studio.jpg" width="1500" height="960" alt="Cue Studio showing the Library of media and text styles beside a news graphics preview, with the timeline and a selected lower-third below" loading="lazy"></a>
+        <p>Qew Studio puts the script beside a visual timeline. Drag clips, trim and split them, ramp volume and opacity. A Library of your media and ready-made text styles sits beside the script: drag a photo, clip, sound or lower third onto a track and it becomes a line of the script. Every change is a small edit to the text, so the script stays yours: comments and layout survive, and typing in the text updates the timeline.</p>
+        <a class="shot" href="packages/studio/?example=news-lower-thirds.qew"><img src="assets/studio.jpg" width="1500" height="960" alt="Qew Studio showing the Library of media and text styles beside a news graphics preview, with the timeline and a selected lower-third below" loading="lazy"></a>
         <p class="shotcap">The Library lists the project's media and text styles; drag any tile onto the timeline. The lower-third on screen is selected: the clips that start relative to it are outlined, and the panel on the right lists every option the language has.</p>
       </div>
     </section>
@@ -189,10 +189,10 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
         <h2>Start from something that works</h2>
         <p>Fourteen complete scripts: a café menu board, a lobby kiosk that loops all day, a pitch deck, news graphics, a countdown, a lyric video.</p>
         <div class="ex">
-          <a href="packages/studio/?example=signage-menu-board.cue"><div class="pic"><img src="examples/thumbs/signage-menu-board.jpg" alt="" loading="lazy"></div><b>Café menu board</b><span>Panels that rotate all day</span></a>
-          <a href="packages/studio/?example=pitch-deck.cue"><div class="pic"><img src="examples/thumbs/pitch-deck.jpg" alt="" loading="lazy"></div><b>Pitch deck</b><span>Slides that advance on their own</span></a>
-          <a href="packages/studio/?example=news-lower-thirds.cue"><div class="pic"><img src="examples/thumbs/news-lower-thirds.jpg" alt="" loading="lazy"></div><b>News lower thirds</b><span>Name cards and a live bug</span></a>
-          <a href="packages/studio/?example=lyric-video.cue"><div class="pic"><img src="examples/thumbs/lyric-video.jpg" alt="" loading="lazy"></div><b>Lyric video</b><span>Timed in bars, so a tempo change re-times it</span></a>
+          <a href="packages/studio/?example=signage-menu-board.qew"><div class="pic"><img src="examples/thumbs/signage-menu-board.jpg" alt="" loading="lazy"></div><b>Café menu board</b><span>Panels that rotate all day</span></a>
+          <a href="packages/studio/?example=pitch-deck.qew"><div class="pic"><img src="examples/thumbs/pitch-deck.jpg" alt="" loading="lazy"></div><b>Pitch deck</b><span>Slides that advance on their own</span></a>
+          <a href="packages/studio/?example=news-lower-thirds.qew"><div class="pic"><img src="examples/thumbs/news-lower-thirds.jpg" alt="" loading="lazy"></div><b>News lower thirds</b><span>Name cards and a live bug</span></a>
+          <a href="packages/studio/?example=lyric-video.qew"><div class="pic"><img src="examples/thumbs/lyric-video.jpg" alt="" loading="lazy"></div><b>Lyric video</b><span>Timed in bars, so a tempo change re-times it</span></a>
         </div>
         <p class="more"><a href="examples/">See all fourteen examples</a></p>
       </div>
@@ -213,13 +213,13 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
 
 <footer>
   <div class="wrap">
-    <span>Cue v0.5.0, MIT license</span>
-    <nav aria-label="Footer"><a href="https://github.com/chrisrobison/cue-studio">Source</a><a href="https://github.com/chrisrobison/cue-studio/blob/main/GUIDE.md">Guide</a><a href="https://github.com/chrisrobison/cue-studio/blob/main/SPEC.md">Language spec</a><a href="https://github.com/chrisrobison/cue-studio/blob/main/CHANGELOG.md">Changelog</a><a href="https://www.npmjs.com/package/@cue-studio/cue-player">npm</a></nav>
+    <span>Qew v0.5.0, MIT license</span>
+    <nav aria-label="Footer"><a href="https://github.com/chrisrobison/qew-studio">Source</a><a href="https://github.com/chrisrobison/qew-studio/blob/main/GUIDE.md">Guide</a><a href="https://github.com/chrisrobison/qew-studio/blob/main/SPEC.md">Language spec</a><a href="https://github.com/chrisrobison/qew-studio/blob/main/CHANGELOG.md">Changelog</a><a href="https://www.npmjs.com/package/@qew-studio/qew-player">npm</a></nav>
   </div>
 </footer>
 
 <script type="module">
-import './packages/playground/cue-playground.js';
+import './packages/playground/qew-playground.js';
 
 const hero = document.getElementById('hero'), flag = document.getElementById('flag');
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) { hero.removeAttribute('autoplay'); hero.removeAttribute('loop'); }
@@ -232,7 +232,7 @@ hero.experiments = [
 ];
 try {
   const list = await (await fetch('examples/index.json')).json();
-  const entry = list.find(e => e.file === 'cue-in-18-seconds.cue');
+  const entry = list.find(e => e.file === 'qew-in-18-seconds.qew');
   flag.experiments = entry?.experiments ?? [];
 } catch { /* the flagship still plays without its experiment buttons */ }
 

@@ -1,4 +1,4 @@
-// Cue Core: deterministic evaluation of a normalized timeline at time t. Pure; no state, no clock.
+// Qew Core: deterministic evaluation of a normalized timeline at time t. Pure; no state, no clock.
 import { clamp } from './time.js';
 
 const ramp = (x, d) => d > 0 ? clamp(x / d, 0, 1) : 1;

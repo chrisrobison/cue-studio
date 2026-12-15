@@ -1,4 +1,4 @@
-// Cue Core, stage 1: AST -> flat, time-resolved event list (repeats expanded, references resolved,
+// Qew Core, stage 1: AST -> flat, time-resolved event list (repeats expanded, references resolved,
 // pool choices made). Stage 2 (timeline.js) turns events into the normalized timeline.
 import { seconds, fail } from './time.js';
 import { DEFAULT_TRACK } from './parser.js';

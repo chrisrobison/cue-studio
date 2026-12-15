@@ -16,7 +16,7 @@ const decodeErrors = f => spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-f', 'nu
 
 test('browser render writes valid WebM and MP4 files', { skip: SKIP, timeout: 180_000 }, async t => {
   const server = await serve(ROOT), chrome = await launch();
-  const dir = await mkdtemp(join(tmpdir(), 'cue-vr-'));
+  const dir = await mkdtemp(join(tmpdir(), 'qew-vr-'));
   t.after(async () => { await chrome.close(); server.close(); await rm(dir, { recursive: true, force: true }); });
   const page = await chrome.page(`${server.url}/examples/embed.html`);
   const support = await page.eval(`(async () => { const { videoSupport } = await import('/packages/runtime/video-render.js'); return videoSupport({ width: 320, height: 180, fps: 10 }); })()`);
@@ -49,7 +49,7 @@ test('browser render writes valid WebM and MP4 files', { skip: SKIP, timeout: 18
       // the picture is the painted frame: the middle of the video is not black
       const px = spawnSync('ffmpeg', ['-v', 'error', '-ss', '1', '-i', file, '-frames:v', '1', '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { encoding: 'buffer' }).stdout;
       assert.ok(px.length === 3 && px[0] + px[1] + px[2] > 60, `frame colour ${[...px]}`);
-      // seeking works (Cues / stss): decoding from 1.5 s gives frames
+      // seeking works (Qews / stss): decoding from 1.5 s gives frames
       const log = spawnSync('ffmpeg', ['-hide_banner', '-ss', '1.5', '-i', file, '-an', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
       const tail = [...log.matchAll(/frame=\s*(\d+)/g)].at(-1)?.[1];
       assert.ok(+tail >= 3 && +tail <= 8, `frames after seek: ${tail}`);

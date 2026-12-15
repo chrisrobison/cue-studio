@@ -1,12 +1,12 @@
-# Cue v0.5: a DSL for media timelines
+# Qew v0.5: a DSL for media timelines
 
-Cue describes media over time in a plain text file, compiles it to a renderer-independent timeline, and plays it in
-any browser with no build step and no dependencies. Cue is independent of any application. **Cue Studio** adds a visual
+Qew describes media over time in a plain text file, compiles it to a renderer-independent timeline, and plays it in
+any browser with no build step and no dependencies. Qew is independent of any application. **Qew Studio** adds a visual
 timeline editor on top (the text stays the source of truth), and finished work can be exported as a self-contained
 HTML page or rendered to a video file, in the browser or with ffmpeg.
 
 ```
-show "My First Cue"
+show "My First Qew"
 size 1920x1080
 duration 20s
 
@@ -40,17 +40,17 @@ at 4s
   use lower-third("Maya Okafor", "Harbour Authority") as first
 ```
 
-New to Cue? Start with the **[guide](GUIDE.md)** (a tour of the language for content creators, with a one-page cheat sheet and the common mistakes). The full language and execution model are in **[SPEC.md](SPEC.md)**.
+New to Qew? Start with the **[guide](GUIDE.md)** (a tour of the language for content creators, with a one-page cheat sheet and the common mistakes). The full language and execution model are in **[SPEC.md](SPEC.md)**.
 
 ## Run it
 
 ```sh
-node packages/bin/cue.js studio --open   # Cue Studio at http://127.0.0.1:8080/packages/studio/ (examples gallery at /examples/)
+node packages/bin/qew.js studio --open   # Qew Studio at http://127.0.0.1:8080/packages/studio/ (examples gallery at /examples/)
 python3 -m http.server 8080              # or any static server (ES modules need http://, not file://): serve the project root
 npm test                                 # Node's built-in test runner; no install step, there are no dependencies
 ```
 
-**Live:** https://chrisrobison.github.io/cue-studio/ (examples gallery and Studio; browser-side thumbnails and render work there, server paths need a local `cue studio`).
+**Live:** https://chrisrobison.github.io/qew-studio/ (examples gallery and Studio; browser-side thumbnails and render work there, server paths need a local `qew studio`).
 
 Where to start: browse the **[examples gallery](examples/index.html)** (`/examples/`), open one in Studio, change it on the
 timeline or in the text, then export HTML or render a video.
@@ -60,65 +60,65 @@ timeline or in the text, then export HTML or render a video.
 | Path | Role | Depends on |
 |---|---|---|
 | `packages/core/` | parser, compiler, timeline normalizer, evaluator, audio mixdown, and `edit.js` (text-preserving edit operations used by the editor). `compileTimeline`, `evaluate` | nothing (no DOM) |
-| `packages/runtime/player.js` | the one renderer (`CuePlayer`) | `core/evaluator.js`, DOM |
+| `packages/runtime/player.js` | the one renderer (`QewPlayer`) | `core/evaluator.js`, DOM |
 | `packages/runtime/layout.js` | where clips go (shared by the DOM player and the canvas painter) | nothing (pure) |
-| `packages/runtime/painter.js` | canvas painter: file renders and in-browser thumbnails | layout, evaluator, `CuePlayer` |
+| `packages/runtime/painter.js` | canvas painter: file renders and in-browser thumbnails | layout, evaluator, `QewPlayer` |
 | `packages/runtime/video-render.js`, `mux/` | in-browser video render: WebCodecs + dependency-free WebM/MP4 muxers | painter, core mixdown |
 | `packages/runtime/mixer.js` | opt-in Web Audio mixer for `audio` clips | `core/evaluator.js`, Web Audio |
-| `packages/runtime/cue-player.js` | `<cue-player>` web component around it | `player.js` (+ core parser only for `.cue` sources) |
+| `packages/runtime/qew-player.js` | `<qew-player>` web component around it | `player.js` (+ core parser only for `.qew` sources) |
 | `packages/runtime/offline-audio.js` | decode media to PCM in the browser for the offline mix | core mixdown |
 | `packages/export/` | HTML exporter: bundle, assets, zip | core |
 | `packages/render/` | offline video render and stills (headless Chrome + ffmpeg) | core, export, runtime |
 | `packages/loader/` | the async layer that finds and reads `include`d files (`loadDocument`, `compileProject`; `node.js` adds `compileFile`, which confines includes to a root). The core stays pure and synchronous | core |
-| `packages/bin/cue.js` | CLI | export, render, loader |
-| `packages/studio/` | Cue Studio: source editor, preview, visual timeline editor (`editor.js`), media/text **Library** (`library.js`), properties inspector, export, mixer, thumbnails and render; `server.js` adds the server render/thumbnail paths and the folder listing the Library uses | all of the above |
-| `editors/vscode/` | VS Code extension: syntax highlighting, snippets and `#` comment toggling for `.cue` files (see its README to install) | nothing |
-| `packages/player/` | the npm package `@cue-studio/cue-player`: `<cue-player>` plus the compiler as one dependency-free file (`dist/`, built by `build.mjs`) | core, runtime (bundled) |
-| `packages/playground/` | `<cue-playground>`: editable source, live preview, timeline, experiments and sharing in one element (also a one-file build in `dist/`) | core, runtime, `studio/highlight.js` |
+| `packages/bin/qew.js` | CLI | export, render, loader |
+| `packages/studio/` | Qew Studio: source editor, preview, visual timeline editor (`editor.js`), media/text **Library** (`library.js`), properties inspector, export, mixer, thumbnails and render; `server.js` adds the server render/thumbnail paths and the folder listing the Library uses | all of the above |
+| `editors/vscode/` | VS Code extension: syntax highlighting, snippets and `#` comment toggling for `.qew` files (see its README to install) | nothing |
+| `packages/player/` | the npm package `@qew-studio/qew-player`: `<qew-player>` plus the compiler as one dependency-free file (`dist/`, built by `build.mjs`) | core, runtime (bundled) |
+| `packages/playground/` | `<qew-playground>`: editable source, live preview, timeline, experiments and sharing in one element (also a one-file build in `dist/`) | core, runtime, `studio/highlight.js` |
 | `examples/` | fourteen example scripts, their media (see `media/CREDITS.md`) and previews, and the gallery page (`index.html`) | core, runtime, playground |
-| `docs/` | the language tour: a page of small editable examples built from `<cue-playground>` | playground |
+| `docs/` | the language tour: a page of small editable examples built from `<qew-playground>` | playground |
 
-## `<cue-playground>`
+## `<qew-playground>`
 
-Edit and play Cue in the page, with no install: [`packages/playground/`](packages/playground/README.md) is a custom element with a live-compiling editor, preview, compact timeline, guided experiments, sharing and "Open in Studio". The [landing page](https://chrisrobison.github.io/cue-studio/), the [examples gallery](examples/index.html) and the [language tour](docs/index.html) are all built from it.
+Edit and play Qew in the page, with no install: [`packages/playground/`](packages/playground/README.md) is a custom element with a live-compiling editor, preview, compact timeline, guided experiments, sharing and "Open in Studio". The [landing page](https://chrisrobison.github.io/qew-studio/), the [examples gallery](examples/index.html) and the [language tour](docs/index.html) are all built from it.
 
 ```html
-<script type="module" src="packages/playground/cue-playground.js"></script>
-<cue-playground src="examples/first-cue.cue" editable show-timeline show-toolbar></cue-playground>
+<script type="module" src="packages/playground/qew-playground.js"></script>
+<qew-playground src="examples/first-qew.qew" editable show-timeline show-toolbar></qew-playground>
 ```
 
-## `<cue-player>`
+## `<qew-player>`
 
 ```html
-<script type="module" src="packages/runtime/cue-player.js"></script>
-<cue-player src="show.cue" controls autoplay muted loop></cue-player>
+<script type="module" src="packages/runtime/qew-player.js"></script>
+<qew-player src="show.qew" controls autoplay muted loop></qew-player>
 
 <!-- opt-in: controls hidden until playback starts, fade after 2 s idle, back on mouse movement or keyboard focus -->
-<cue-player src="show.cue" controls autohide></cue-player>
+<qew-player src="show.qew" controls autohide></qew-player>
 
-<cue-player controls>
-  <script type="text/cue">
+<qew-player controls>
+  <script type="text/qew">
     show "Hello"
     size 640x360
     duration 10s
     at 0s
       text "Hello World" position center size 64 duration 5s fade in 1s
   </script>
-</cue-player>
+</qew-player>
 ```
 
 ```js
-const cue = document.querySelector('cue-player');
-await cue.load('show.cue');            // or cue.load(timelineObject) / cue.load({ source })
-await cue.play(); cue.pause(); cue.seek(5.5);
-cue.currentTime; cue.duration; cue.paused; cue.ended; cue.volume; cue.muted;
-cue.addEventListener('ready' | 'timeupdate' | 'play' | 'pause' | 'seeked' | 'ended' | 'error' | 'autoplayblocked', e => {});
+const qew = document.querySelector('qew-player');
+await qew.load('show.qew');            // or qew.load(timelineObject) / qew.load({ source })
+await qew.play(); qew.pause(); qew.seek(5.5);
+qew.currentTime; qew.duration; qew.paused; qew.ended; qew.volume; qew.muted;
+qew.addEventListener('ready' | 'timeupdate' | 'play' | 'pause' | 'seeked' | 'ended' | 'error' | 'autoplayblocked', e => {});
 ```
 
 * Attributes: `src`, `controls`, `autohide` (opt-in, needs `controls`: the bar is hidden until playback starts or the pointer moves, fades after 2 s idle while playing, stays up while paused or focused; `autohide="3000"` sets the delay), `autoplay`, `loop`, `muted`, `webaudio` (sample-accurate Web Audio mixer for audio clips). Events also include `stalled` and `resumed`; the controls bar is `part="controls"` for styling.
-* **From a CDN or npm:** the `@cue-studio/cue-player` package (`packages/player/`) is this element as one dependency-free file (about 30 KB gzipped) that includes the compiler: `<script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-player@0.4"></script>`, or `npm install @cue-studio/cue-player` and `import '@cue-studio/cue-player'`. Rebuild it with `node packages/player/build.mjs` (the committed `dist/` is checked by a test).
+* **From a CDN or npm:** the `@qew-studio/qew-player` package (`packages/player/`) is this element as one dependency-free file (about 30 KB gzipped) that includes the compiler: `<script src="https://cdn.jsdelivr.net/npm/@qew-studio/qew-player@0.5"></script>`, or `npm install @qew-studio/qew-player` and `import '@qew-studio/qew-player'`. Rebuild it with `node packages/player/build.mjs` (the committed `dist/` is checked by a test).
 * Shadow DOM isolates styles; any number of players can share a page. Removing the element releases media and blob URLs.
-* Media paths resolve relative to the `.cue` URL (external source) or the document base (inline). `el.baseUrl` and
+* Media paths resolve relative to the `.qew` URL (external source) or the document base (inline). `el.baseUrl` and
   `el.assets = { "name.mp4": url }` override this when you supply a precompiled `el.timeline`.
 * `error` events carry `{ message, line, fatal }`; a missing media file is non-fatal and the rest keeps playing.
 * Autoplay: browsers block unmuted autoplay before a user gesture. The player then pauses and shows a play button.
@@ -128,71 +128,71 @@ cue.addEventListener('ready' | 'timeupdate' | 'play' | 'pause' | 'seeked' | 'end
 ## Export to HTML
 
 ```sh
-node packages/bin/cue.js build show.cue -o show.html --embed-assets   # one self-contained file (media as data URLs)
-node packages/bin/cue.js build show.cue -o dist/                      # dist/index.html + dist/assets/   (best for video)
-node packages/bin/cue.js build show.cue -o show.html                  # show.html + show_assets/
-node packages/bin/cue.js build show.cue -o show.html --runtime-url https://host/cue-player.js   # hosted runtime
-node packages/bin/cue.js compile show.cue                             # print the Timeline IR
+node packages/bin/qew.js build show.qew -o show.html --embed-assets   # one self-contained file (media as data URLs)
+node packages/bin/qew.js build show.qew -o dist/                      # dist/index.html + dist/assets/   (best for video)
+node packages/bin/qew.js build show.qew -o show.html                  # show.html + show_assets/
+node packages/bin/qew.js build show.qew -o show.html --runtime-url https://host/qew-player.js   # hosted runtime
+node packages/bin/qew.js compile show.qew                             # print the Timeline IR
 ```
 
 Options: `--allow-missing` (warn instead of fail), `--autoplay --loop --muted --controls=false --autohide`, `--seed S`.
-Asset paths resolve relative to the `.cue` file; missing files are reported with script line numbers; absolute paths are
+Asset paths resolve relative to the `.qew` file; missing files are reported with script line numbers; absolute paths are
 refused; media is copied or embedded unmodified (no transcoding). The page contains the compiled timeline and runtime
 only: no parser, no source, no network requests. In Studio, **Export HTML** offers the single file or a `.zip`
 (`index.html` + `assets/`). Exported pages work in an `<iframe>` and scale to their container, preserving the aspect ratio.
 
 Limits: embedded export inflates media by about 33% (base64) and is meant for small creatives; data-URL media are
 turned into blob URLs at load. Autoplay restrictions apply as above. External-runtime mode needs the hosted
-`cue-player.js` and its `core/`/`runtime/` modules served together.
+`qew-player.js` and its `core/`/`runtime/` modules served together.
 
 ## Render to video
 
 ```sh
-node packages/bin/cue.js render show.cue -o show.mp4          # H.264 + AAC (also .mov, .m4v, .webm)
-node packages/bin/cue.js render show.cue -o show.mp4 --fps 60 --crf 16 --no-audio
-node packages/bin/cue.js thumb show.cue -t 5s -o frame.png    # a single frame
+node packages/bin/qew.js render show.qew -o show.mp4          # H.264 + AAC (also .mov, .m4v, .webm)
+node packages/bin/qew.js render show.qew -o show.mp4 --fps 60 --crf 16 --no-audio
+node packages/bin/qew.js thumb show.qew -t 5s -o frame.png    # a single frame
 ```
 
-Needs Chrome (`CHROME_BIN`) and ffmpeg (`FFMPEG_BIN`). Frames come from the same `CuePlayer` the browser uses, one exact
+Needs Chrome (`CHROME_BIN`) and ffmpeg (`FFMPEG_BIN`). Frames come from the same `QewPlayer` the browser uses, one exact
 frame at a time, and the soundtrack is mixed offline from the same fades, loops, in-points and pan. See SPEC §7.2.
 
 ## Examples
 
 Fourteen runnable scripts in [`examples/`](examples/), listed in `examples/index.json` and in Studio's example menu. Media is in `examples/media/`; the photos and video are real stock media (sources and licences in [`examples/media/CREDITS.md`](examples/media/CREDITS.md); the reporter clip is AI-generated), and the stand-in voice and beep audio are regenerated by `examples/media/make-media.sh`.
 
-**Gallery:** open `examples/index.html` (over http, e.g. `/examples/` on `cue studio`) for every example with a preview picture, description and feature tags, filterable by category. Click a picture to play it in place (controls appear while playing and fade when idle); “Open in Studio” deep-links with `?example=`. Previews are `examples/thumbs/*.jpg`; regenerate after changing an example with `node examples/make-thumbs.mjs [name]` (needs Chrome). A new example needs an entry in `examples/index.json` and a preview; a test checks.
+**Gallery:** open `examples/index.html` (over http, e.g. `/examples/` on `qew studio`) for every example with a preview picture, description and feature tags, filterable by category. Click a picture to play it in place (controls appear while playing and fade when idle); “Open in Studio” deep-links with `?example=`. Previews are `examples/thumbs/*.jpg`; regenerate after changing an example with `node examples/make-thumbs.mjs [name]` (needs Chrome). A new example needs an entry in `examples/index.json` and a preview; a test checks.
 
 | Example | Category | What it shows |
 |---|---|---|
-| [`first-cue.cue`](examples/first-cue.cue) | Basics | The README example: background video, music, a title and a crossfade. |
-| [`titles-and-overlays.cue`](examples/titles-and-overlays.cue) | Basics | Text, images, pools and relative timing, with no video needed. |
-| [`media-controls.cue`](examples/media-controls.cue) | Basics | In-points, playback rate, pan and equal-power crossfades. |
-| [`signage-menu-board.cue`](examples/signage-menu-board.cue) | Signage | A menu board that rotates panels all day; today's special is picked by the date. |
-| [`lobby-kiosk-loop.cue`](examples/lobby-kiosk-loop.cue) | Kiosk | An unattended looping screen: a 30 s cycle repeats with a different tip each time. |
-| [`pitch-deck.cue`](examples/pitch-deck.cue) | Presentation | An auto-advancing slide deck: slides chained with after, bullets timed relative to each slide. |
-| [`news-lower-thirds.cue`](examples/news-lower-thirds.cue) | Broadcast | Lower-third name cards, a LIVE bug and a headline ticker over video. |
-| [`launch-countdown.cue`](examples/launch-countdown.cue) | Event | A ten-second countdown with beeps and a music bed that swells to liftoff. |
-| [`vertical-social-ad.cue`](examples/vertical-social-ad.cue) | Social | A 9:16 promo: card to video crossfades, an in-point, a slow-motion tail and a CTA. |
-| [`lyric-video.cue`](examples/lyric-video.cue) | Music | Lyrics timed in bars at 96 bpm with a beat pulse; change bpm and everything re-times. |
-| [`photo-slideshow.cue`](examples/photo-slideshow.cue) | Slideshow | Five photos dissolve into each other with captions and an equal-power music fade. |
-| [`audio-ducking-mix.cue`](examples/audio-ducking-mix.cue) | Audio | Music ducked under a voice, ping-pong pan, and an equal-power music crossfade. Use the Web Audio mixer. |
-| [`cue-in-18-seconds.cue`](examples/cue-in-18-seconds.cue) | Showcase | The flagship, 18 s: Cue explained in Cue. Video and image layers, animated type, ticks pinned to the words, four beats chained with `after`; portrait and square re-cuts are edits to the source. |
-| [`rich-media-300x250.cue`](examples/rich-media-300x250.cue) | Advertising | A classic 300×250 rich-media banner as a live composition rather than a prerendered video. Embed it in any page. |
+| [`first-qew.qew`](examples/first-qew.qew) | Basics | The README example: background video, music, a title and a crossfade. |
+| [`titles-and-overlays.qew`](examples/titles-and-overlays.qew) | Basics | Text, images, pools and relative timing, with no video needed. |
+| [`media-controls.qew`](examples/media-controls.qew) | Basics | In-points, playback rate, pan and equal-power crossfades. |
+| [`signage-menu-board.qew`](examples/signage-menu-board.qew) | Signage | A menu board that rotates panels all day; today's special is picked by the date. |
+| [`lobby-kiosk-loop.qew`](examples/lobby-kiosk-loop.qew) | Kiosk | An unattended looping screen: a 30 s cycle repeats with a different tip each time. |
+| [`pitch-deck.qew`](examples/pitch-deck.qew) | Presentation | An auto-advancing slide deck: slides chained with after, bullets timed relative to each slide. |
+| [`news-lower-thirds.qew`](examples/news-lower-thirds.qew) | Broadcast | Lower-third name cards, a LIVE bug and a headline ticker over video. |
+| [`launch-countdown.qew`](examples/launch-countdown.qew) | Event | A ten-second countdown with beeps and a music bed that swells to liftoff. |
+| [`vertical-social-ad.qew`](examples/vertical-social-ad.qew) | Social | A 9:16 promo: card to video crossfades, an in-point, a slow-motion tail and a CTA. |
+| [`lyric-video.qew`](examples/lyric-video.qew) | Music | Lyrics timed in bars at 96 bpm with a beat pulse; change bpm and everything re-times. |
+| [`photo-slideshow.qew`](examples/photo-slideshow.qew) | Slideshow | Five photos dissolve into each other with captions and an equal-power music fade. |
+| [`audio-ducking-mix.qew`](examples/audio-ducking-mix.qew) | Audio | Music ducked under a voice, ping-pong pan, and an equal-power music crossfade. Use the Web Audio mixer. |
+| [`qew-in-18-seconds.qew`](examples/qew-in-18-seconds.qew) | Showcase | The flagship, 18 s: Qew explained in Qew. Video and image layers, animated type, ticks pinned to the words, four beats chained with `after`; portrait and square re-cuts are edits to the source. |
+| [`rich-media-300x250.qew`](examples/rich-media-300x250.qew) | Advertising | A classic 300×250 rich-media banner as a live composition rather than a prerendered video. Embed it in any page. |
 
-## Cue Studio
+## Qew Studio
 
 ```sh
-node packages/bin/cue.js studio --open       # serves Studio at http://127.0.0.1:8080/packages/studio/ with all buttons enabled
+node packages/bin/qew.js studio --open       # serves Studio at http://127.0.0.1:8080/packages/studio/ with all buttons enabled
 python3 -m http.server 8080                  # or any static server: everything works except the server-side thumbnail and render paths
 ```
 
 Source editor with line-numbered errors (click to jump), Compile (⌘/Ctrl+Enter), preview, play/pause, seek bar,
 the **timeline editor** (below), active-layer readout, a grouped example menu (kiosk-style examples turn on `loop`),
-open/save `.cue`, **Add media** for local files (matched by file name), the **Library** (below), and Export HTML.
+open/save `.qew`, **Add media** for local files (matched by file name), the **Library** (below), and Export HTML.
 
 ### Timeline editor
 
-Everything the DSL can say can be done visually, and **the `.cue` text stays the source of truth**: each action is a small,
+Everything the DSL can say can be done visually, and **the `.qew` text stays the source of truth**: each action is a small,
 formatting-preserving edit of the text (comments, spacing and your own layout survive), and typing in the text updates the
 timeline. Undo/redo (⌘/Ctrl+Z, ⌘/Ctrl+Shift+Z) covers visual edits and each compiled hand edit.
 
@@ -203,9 +203,9 @@ timeline. Undo/redo (⌘/Ctrl+Z, ⌘/Ctrl+Shift+Z) covers visual edits and each 
 
 ### Library
 
-The **Library** tab beside the source is a shelf of things you can drag into the timeline. Dropping one writes an ordinary clip into the `.cue` text (so it undoes, snaps and edits like everything else).
+The **Library** tab beside the source is a shelf of things you can drag into the timeline. Dropping one writes an ordinary clip into the `.qew` text (so it undoes, snaps and edits like everything else).
 
-* **Media**: thumbnails of every image, video (hover to preview) and audio file the project can use, with durations. It lists what the script already references (marked with a dot), files you add, and the media folder next to the script: `cue studio` lists the real folder (to three levels deep), and static hosting such as GitHub Pages uses `examples/library.json` (regenerate it with `node examples/make-library.mjs` after changing `examples/media/`).
+* **Media**: thumbnails of every image, video (hover to preview) and audio file the project can use, with durations. It lists what the script already references (marked with a dot), files you add, and the media folder next to the script: `qew studio` lists the real folder (to three levels deep), and static hosting such as GitHub Pages uses `examples/library.json` (regenerate it with `node examples/make-library.mjs` after changing `examples/media/`).
 * **Text styles**: Title, Lower third, Caption, LIVE bug and Ticker line, each a text clip with its styling already written.
 * **How to place things**: drag a tile onto a track (it lands at the time under the pointer, snapping to clip edges and the playhead; hold Shift to bypass; audio goes to an audio track even if dropped on a picture track), or double-click / press Enter / use the **+** on a tile to add it at the playhead. Drag images, video or audio **from your desktop** onto the Library or straight onto the timeline to add them (they behave like “Add media” files). Search and the All / Images / Video / Audio / Text filters narrow the shelf.
 * A track plays one clip at a time, so dropping onto a time that is already occupied on that track cuts the earlier clip short, exactly as moving a clip there would.
@@ -220,26 +220,26 @@ The **Library** tab beside the source is a shelf of things you can drag into the
 * **Thumbnail**: saves the frame at the playhead (or any time you type) as PNG/JPEG. It renders in your browser on a canvas (no server needed); “Server” renders it in headless Chrome for pixel-exact output.
 * **Render…**: MP4 or WebM with frame rate, quality and audio choices, a progress bar, Cancel, an inline preview and a download link. **Render with** picks the output path:
   * *This browser*: the browser's own WebCodecs encoder and built-in muxers; no install, works from static hosting and with “Add media” files. Offers the formats this browser can encode (Chrome/Edge: WebM and MP4).
-  * *Server (ffmpeg)*: headless Chrome + ffmpeg on the machine running `cue studio`; pixel-exact DOM rendering and H.264/AAC everywhere.
+  * *Server (ffmpeg)*: headless Chrome + ffmpeg on the machine running `qew studio`; pixel-exact DOM rendering and H.264/AAC everywhere.
 
-The server paths run on the machine that serves Studio (headless Chrome + ffmpeg), so they need `cue studio`; without it only the in-browser options are offered. Server-side thumbnails and renders resolve media relative to the script's folder on disk, so files added with
+The server paths run on the machine that serves Studio (headless Chrome + ffmpeg), so they need `qew studio`; without it only the in-browser options are offered. Server-side thumbnails and renders resolve media relative to the script's folder on disk, so files added with
 “Add media” (which live only in the browser) are not available to them; the in-browser thumbnail and render use them. The server listens on 127.0.0.1 only. It rejects requests whose `Host` is not this server (DNS rebinding), cross-origin browser requests, and POSTs that are not `application/json`; a `base` folder or a media path (`../x.jpg`, or a symlink) that resolves outside its root is refused. It keeps the last three finished renders for download and deletes older ones. See `packages/studio/server.js` for the API.
 
 ## Status
 
 **Implemented and tested** (`npm test`: about 230 tests, including headless-Chrome and ffmpeg integration tests that are skipped when those are not found; set `CHROME_BIN` / `FFMPEG_BIN` to point at them):
 language v0.5, Timeline IR 0.5 (players also read 0.2 to 0.4), deterministic evaluator, web renderer with stall handling, opt-in Web Audio mixer,
-`<cue-player>`, HTML export (embedded, directory, external runtime), video render and stills (in the browser, or on a server / CLI with ffmpeg), Studio with a visual timeline editor and a drag-and-drop Library.
+`<qew-player>`, HTML export (embedded, directory, external runtime), video render and stills (in the browser, or on a server / CLI with ffmpeg), Studio with a visual timeline editor and a drag-and-drop Library.
 
 New in v0.5: `const` / `param` / `var` with typed `$ref` and `${ref}` substitution, `--param` overrides, reusable `sequence` / `use`, `include` and `display` components (via the loader, see below), Timeline IR 0.5 (`variables`, clip `bind` and `file`), the Studio Library (media bin and text styles with drag-and-drop), and a reporter clip in the news lower-thirds example. v0.5 stops here: the larger runtime and animation system sketched earlier (see SPEC §9) is deferred, not scheduled.
 
 New in v0.3: media in-points (`from`), `rate`, `pan`, `curve equal-power`, text `font`/`weight`/`italic`/`outline`,
-stall handling, Web Audio mixer, `cue render` / `cue thumb`, in-browser video render, the Studio timeline editor, the examples gallery, `<cue-player autohide>`. **Removed:** the v0.1 compatibility layer (`play`, `background`,
+stall handling, Web Audio mixer, `qew render` / `qew thumb`, in-browser video render, the Studio timeline editor, the examples gallery, `<qew-player autohide>`. **Removed:** the v0.1 compatibility layer (`play`, `background`,
 scenes, `for`, bare `fade T`, the `stateAt` facade).
 
 **Known limitations**
-* `include` / `display` need the loader, which the CLI (`cue build`, `render`, `thumb`, `compile`) and the Studio *server* use. Studio's own editor, the playground and `<cue-player>` compile a single script in the browser, so an `include` there reports `has not been loaded`; `const`, `param`, `var` and `sequence` work everywhere.
-* `var` values are initial values in the timeline; changing them while a show plays (a runtime API on `<cue-player>`) is not implemented.
+* `include` / `display` need the loader, which the CLI (`qew build`, `render`, `thumb`, `compile`) and the Studio *server* use. Studio's own editor, the playground and `<qew-player>` compile a single script in the browser, so an `include` there reports `has not been loaded`; `const`, `param`, `var` and `sequence` work everywhere.
+* `var` values are initial values in the timeline; changing them while a show plays (a runtime API on `<qew-player>`) is not implemented.
 * Default audio uses `HTMLMediaElement` (tens of ms of sync jitter); use `webaudio` for sample-accurate audio clips. A video's own sound is always element-based.
 * Browser autoplay policy; seeking video with sparse keyframes can be coarse in live playback (offline render waits for exact frames).
 * Fades and crossfades are linear (audio can use `curve equal-power`). Text styling is font/weight/italic/outline/size/colour/position.

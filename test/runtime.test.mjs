@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compileTimeline } from '../packages/core/index.js';
-import { CuePlayer } from '../packages/runtime/player.js';
+import { QewPlayer } from '../packages/runtime/player.js';
 import { makeDom } from './fake-dom.mjs';
 
 const SRC = `duration 20s
@@ -18,7 +18,7 @@ at 18s
 function setup(opts = {}) {
   const { doc, container } = makeDom(opts.mediaDuration);
   let now = 0;
-  const player = new CuePlayer(container, compileTimeline(SRC), { raf: null, now: () => now, baseUrl: 'http://test/x/', ...opts });
+  const player = new QewPlayer(container, compileTimeline(SRC), { raf: null, now: () => now, baseUrl: 'http://test/x/', ...opts });
   const stage = player.stage;
   const mounted = () => stage.children.map(e => `${e.tagName.toLowerCase()}:${e.src ? e.src.split('/').pop() : e.textContent}`);
   return { player, doc, stage, mounted, tick: ms => { now += ms; player.update(); } };
@@ -129,7 +129,7 @@ function audioWithErrorHandler() {
     e.addEventListener = (type, fn) => { if (type === 'error') found = [e, fn]; };
     return e;
   };
-  const player = new CuePlayer(container, compileTimeline('duration 5s\nat 0s\n  audio "beep.mp3" on track t duration 2s'), { raf: null, now: () => 0, baseUrl: 'http://test/' });
+  const player = new QewPlayer(container, compileTimeline('duration 5s\nat 0s\n  audio "beep.mp3" on track t duration 2s'), { raf: null, now: () => 0, baseUrl: 'http://test/' });
   const errors = []; player.on('mediaerror', d => errors.push(d.source));
   player.seek(0);
   return { el: found[0], fire: found[1], errors };

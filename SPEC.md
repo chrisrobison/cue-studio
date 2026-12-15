@@ -1,17 +1,17 @@
-# Cue v0.5 specification
+# Qew v0.5 specification
 
-Cue is a human-readable language for describing media over time. This document defines the language, its
+Qew is a human-readable language for describing media over time. This document defines the language, its
 execution model, and the compiled timeline format. Everything in this document is implemented and covered by the tests in this repository, except section 9
 (**Proposed**), which is not. Sections marked *v0.5* are new in v0.5; §9 lists what is deliberately left out.
 
-Cue is independent of any application. The core (`packages/core/`) has no DOM, I/O or application dependencies.
+Qew is independent of any application. The core (`packages/core/`) has no DOM, I/O or application dependencies.
 
 ## 1. Pipeline
 
 ```
-.cue source --parse--> AST --compile--> events --normalize--> Timeline IR --evaluate(t)--> state
+.qew source --parse--> AST --compile--> events --normalize--> Timeline IR --evaluate(t)--> state
                                                                   |
-                                    <cue-player> / exported HTML / Studio  (one renderer: packages/runtime/player.js)
+                                    <qew-player> / exported HTML / Studio  (one renderer: packages/runtime/player.js)
 ```
 
 `compileTimeline(source)` runs the whole front half. `evaluate(timeline, t)` is a pure function: the state at
@@ -180,11 +180,11 @@ image, text : opacity = props.opacity · L(t) · gIn · gOutVis
 
 ## 5. The Timeline IR
 
-Plain JSON, `format: "cue-timeline"`, `version: "0.5"` (players also accept 0.2 to 0.4; v0.5 only adds `variables` and the clip fields `bind` and `file`):
+Plain JSON, `format: "qew-timeline"`, `version: "0.5"` (players also accept 0.2 to 0.4, and the format name `"cue-timeline"` that versions up to 0.4 wrote before the language was renamed Cue to Qew; v0.5 only adds `variables` and the clip fields `bind` and `file`):
 
 ```jsonc
 {
-  "format": "cue-timeline", "version": "0.5",
+  "format": "qew-timeline", "version": "0.5",
   "composition": { "title", "width", "height", "fps", "duration", "bpm", "key", "stopAt": null },
   "variables": { "story.title": { "value": "…", "type": "string" } },               // v0.5: runtime variables, initial values
   "tracks": [ { "id": "background", "layer": 0, "kind": "visual|audio|mixed" } ],   // bottom to top
@@ -197,18 +197,18 @@ Plain JSON, `format: "cue-timeline"`, `version: "0.5"` (players also accept 0.2 
       "transitions": { "in": null | {"type": "fade|crossfade", "duration"}, "out": null | {...} },
       "automation": [ { "property": "volume|opacity", "to", "start", "end", "line" } ],
       "bind": [ "literal", { "var": "story.title", "path?": ["member"] } ],   // v0.5, text clips only: template over runtime variables
-      "file": "overlays/ticker.cue" } ],                                       // v0.5: declaring file when not the entry file
+      "file": "overlays/ticker.qew" } ],                                       // v0.5: declaring file when not the entry file
   "warnings": [ { "line", "message" } ]
 }
 ```
 
-`source` is the path exactly as authored; resolving it (relative to the `.cue` file, the page, or an asset map) is the
+`source` is the path exactly as authored; resolving it (relative to the `.qew` file, the page, or an asset map) is the
 renderer's job. A renderer may ignore `warnings`. `evaluate(timeline, t, context?)` (`context = { variables }`, §10.4) returns `{ time, duration, ended, layers }`
 with each layer's `opacity`, `volume`, `localTime`, `props`, in paint order.
 
 ## 6. Web runtime
 
-`packages/runtime/player.js` (`CuePlayer`) maps `evaluate()` onto `<video>`, `<audio>`, `<img>` and `<div>` elements inside
+`packages/runtime/player.js` (`QewPlayer`) maps `evaluate()` onto `<video>`, `<audio>`, `<img>` and `<div>` elements inside
 a fixed-size stage scaled to its container (composition px stay meaningful). Behavior:
 
 * Each frame (requestAnimationFrame): `t = base + (now - wallStart)`, `evaluate`, then update opacity, z-order,
@@ -221,7 +221,7 @@ a fixed-size stage scaled to its container (composition px stay meaningful). Beh
 * **Stalls:** if an active media element has `readyState < 3` while playing, the clock holds (other media pause) and the
   player emits `stalled`; when data arrives it emits `resumed` and continues from the same time. After `stallTimeout`
   (8 s) a clip that still has not loaded is skipped so a dead file cannot freeze the show; `error`/`mediaerror` clips never stall.
-* Autoplay blocked: the player pauses and reports `autoplayblocked`; `<cue-player>` shows a play button.
+* Autoplay blocked: the player pauses and reports `autoplayblocked`; `<qew-player>` shows a play button.
 
 ### 6.1 Layout and the canvas painter
 
@@ -230,13 +230,13 @@ composition pixels), `textSpec` (font, weight, italic, outline or shadow, a widt
 (greedy line breaking like CSS `pre-wrap`). The DOM player turns these into CSS; `packages/runtime/painter.js`
 (`CanvasPainter`) turns the same specs into canvas drawing, using the same `evaluate()` state and paint order.
 The painter is an **output path** for file renders and thumbnails (`renderStill(timeline, t)` returns an image Blob; a
-hidden `CuePlayer.renderAt` makes sure every video is really at time `t` first). Viewing in the browser and in exported HTML
+hidden `QewPlayer.renderAt` makes sure every video is really at time `t` first). Viewing in the browser and in exported HTML
 always uses the DOM player. `test/painter.test.mjs` renders the same scripts both ways in Chrome and requires near-identical pixels
 (a mean difference under 1 of 255, except sub-pixel glyph advance on soft-wrapped lines).
 
 ### 6.2 Web Audio mixer (opt-in)
 
-`CuePlayer` option `webAudio: true` (`<cue-player webaudio>`, `cue build --webaudio`) plays `audio` clips through
+`QewPlayer` option `webAudio: true` (`<qew-player webaudio>`, `qew build --webaudio`) plays `audio` clips through
 `packages/runtime/mixer.js` instead of `<audio>` elements. Each file is fetched and decoded once; each clip is an
 `AudioBufferSourceNode` with `loop`/`loopStart = from`/`playbackRate = rate`, a gain node following the evaluator's
 volume (smoothed over 10 ms) and a `StereoPannerNode` for `pan`. This gives sample-accurate loops and in-points and
@@ -249,21 +249,21 @@ should be is restarted. A file that is still decoding holds the clock like buffe
 
 ### 7.1 Export and embedding
 
-* `packages/bin/cue.js build file.cue -o out.html [--embed-assets]` / `-o dist/` / `--runtime-url URL` (see README).
-  The exported page contains the Timeline IR and the runtime; no parser and no `.cue` source.
-* `<cue-player>` (`packages/runtime/cue-player.js`): `src`, `controls`, `autohide`, `autoplay`, `loop`, `muted`; `autohide` is opt-in and only meaningful with `controls`: the bar stays hidden until playback starts or the pointer moves, fades out after 2 s idle while playing (`autohide="3000"` sets the delay in ms), returns on pointer movement or keyboard focus, and stays visible while paused, stalled or ended (the fade is instant under `prefers-reduced-motion`; the bar is `part="controls"`); inline
-  `<script type="text/cue">`; or a compiled `<script type="application/cue-timeline+json">`; or `el.timeline = ir`.
-* Exported pages host the same `<cue-player>` element, so the three distribution paths share one renderer.
+* `packages/bin/qew.js build file.qew -o out.html [--embed-assets]` / `-o dist/` / `--runtime-url URL` (see README).
+  The exported page contains the Timeline IR and the runtime; no parser and no `.qew` source.
+* `<qew-player>` (`packages/runtime/qew-player.js`): `src`, `controls`, `autohide`, `autoplay`, `loop`, `muted`; `autohide` is opt-in and only meaningful with `controls`: the bar stays hidden until playback starts or the pointer moves, fades out after 2 s idle while playing (`autohide="3000"` sets the delay in ms), returns on pointer movement or keyboard focus, and stays visible while paused, stalled or ended (the fade is instant under `prefers-reduced-motion`; the bar is `part="controls"`); inline
+  `<script type="text/qew">`; or a compiled `<script type="application/qew-timeline+json">`; or `el.timeline = ir`.
+* Exported pages host the same `<qew-player>` element, so the three distribution paths share one renderer.
 
 ### 7.2 Offline render (headless Chrome and ffmpeg)
 
 ```sh
-node packages/bin/cue.js render show.cue -o show.mp4 [--fps N] [--crf N] [--no-audio]   # .mp4 .mov .m4v .webm
-node packages/bin/cue.js thumb show.cue -t 5s -o frame.png                                # one frame, .png or .jpg
+node packages/bin/qew.js render show.qew -o show.mp4 [--fps N] [--crf N] [--no-audio]   # .mp4 .mov .m4v .webm
+node packages/bin/qew.js thumb show.qew -t 5s -o frame.png                                # one frame, .png or .jpg
 ```
 
 Frames: headless Chrome loads the exported page at exactly the composition size and, for each frame time
-`i / fps`, calls `CuePlayer.renderAt(t)`, which draws the state at `t` and resolves only once every visible video is
+`i / fps`, calls `QewPlayer.renderAt(t)`, which draws the state at `t` and resolves only once every visible video is
 seeked to its media position and every image is decoded. The screenshot is piped to ffmpeg. This is the same renderer
 and the same `evaluate()` as playback, so a rendered frame equals the paused player at that time.
 Audio: the mix itself is `packages/core/mixdown.js` (pure; shared with the browser render, which decodes with
@@ -276,9 +276,9 @@ Memory: decoded audio is held as 32-bit float stereo (about 23 MB per minute per
 ### 7.3 Browser render
 
 `packages/runtime/video-render.js` (`renderVideo(timeline, opts)`, `videoSupport()`) renders a file with no server: the canvas painter
-draws each frame from a hidden `CuePlayer.renderAt`, `VideoEncoder` (VP9 or VP8 for WebM; H.264 for MP4) encodes it, the soundtrack
+draws each frame from a hidden `QewPlayer.renderAt`, `VideoEncoder` (VP9 or VP8 for WebM; H.264 for MP4) encodes it, the soundtrack
 is the same core mixdown encoded with `AudioEncoder` (Opus / AAC), and the dependency-free muxers in `runtime/mux/` write the file
-(WebM with SeekHead and Cues; MP4 with `moov` first). Frames are timed `i / fps`, so a render is deterministic and independent of playback speed.
+(WebM with SeekHead and Qews; MP4 with `moov` first). Frames are timed `i / fps`, so a render is deterministic and independent of playback speed.
 Odd frame sizes are padded to even. `videoSupport()` reports what this browser can encode; unsupported audio codecs drop the sound with a
 warning. The tab should stay visible while rendering. The result is a Blob. The Node/ffmpeg renderer (7.2) remains for pixel-exact DOM
 output, H.264/AAC on every platform and headless use.
@@ -287,7 +287,7 @@ output, H.264/AAC on every platform and headless use.
 
 ### 8.1 Studio server
 
-`cue studio [--port N] [--root DIR] [--open]` serves the project folder and a local API (`packages/studio/server.js`):
+`qew studio [--port N] [--root DIR] [--open]` serves the project folder and a local API (`packages/studio/server.js`):
 `GET /api/capabilities`, `POST /api/thumb {source, base, at, format}` → image, `POST /api/render {source, base, format, fps, crf, audio}`
 → an NDJSON stream of `progress` / `done` / `error` records, and `GET /api/files/NAME` (Range supported) for the result. `base` is the URL
 folder the script's media paths are relative to and must stay inside the served root. One render runs at a time (others get 409);
@@ -334,7 +334,7 @@ const brand                       # ... or, with `key value` lines, an object
   overrides and missing required parameters are compile errors with file and line. Every declaration is validated, used or not.
 * `var` references are only legal as text content (`text $story.title`, `text "${a}: ${b}"`); the clip then carries a `bind` template and its
   `text` is the initial rendering. Using a `var` elsewhere (a colour, a time) is an error until those properties become animatable bindings.
-* Entry-file parameters are overridden with `compileTimeline(src, { params })` or `cue … --param NAME=VALUE`.
+* Entry-file parameters are overridden with `compileTimeline(src, { params })` or `qew … --param NAME=VALUE`.
 
 ### 10.2 Sequences
 
@@ -354,8 +354,8 @@ inside a sequence are local to the instance. Sequences may use other sequences (
 ### 10.3 Includes, components and the loader
 
 ```
-include "branding.cue"                          # definitions only: consts, params, vars, sequences, pools are merged in
-include "overlays/ticker.cue" as ticker         # a component: namespaced; show it with `display`
+include "branding.qew"                          # definitions only: consts, params, vars, sequences, pools are merged in
+include "overlays/ticker.qew" as ticker         # a component: namespaced; show it with `display`
 at 0s
   display ticker as top                          # one instance; `as` is optional
     param speed 200                              # per-instance parameter override
@@ -368,12 +368,12 @@ at 0s
   (`top.strip`, `top.headlines`), so instances never collide, and `player.set("top.headlines", …)` addresses them. Timeline
   settings (`show`, `size`, `duration`, ...) of an included file are ignored; the entry file's win. `$ns.NAME` reads a component's constants.
 * An included file is parsed once per load (cache keyed by canonical path). Circular includes, missing files, and syntax or timing
-  errors in included files are reported as `overlays/ticker.cue: Line 12: …`.
+  errors in included files are reported as `overlays/ticker.qew: Line 12: …`.
 * The core stays pure and synchronous: `compileTimeline` throws `has not been loaded` for an unresolved `include`. The async **loader**
   (`packages/loader/loader.js`: `loadDocument`, `compileProject`, `fetchReader`) reads and parses files through a `read(path)` you supply, then
   hands the core a document graph. `packages/loader/node.js` (`compileFile`) reads from disk and confines every include to an authorized
   `root` (default: the entry's folder) with `realpath`, so `..` and symlink escapes are rejected. The CLI (`compile`, `build`, `render`,
-  `thumb`) and the Studio server go through it. Studio's in-browser editor, the playground and `<cue-player>` compile a single script without the loader, so `include` is not available there.
+  `thumb`) and the Studio server go through it. Studio's in-browser editor, the playground and `<qew-player>` compile a single script without the loader, so `include` is not available there.
 
 ### 10.4 Evaluation context
 
@@ -385,7 +385,7 @@ The runtime side (live data binding, `player.set`, event logs, replay) is not im
 
 * Fade and crossfade curves beyond linear/equal-power; per-clip audio effects; `pan` for a video's soundtrack.
 * Text: alignment, background boxes, per-letter animation; interaction triggers.
-* **Deferred (not scheduled).** The rest of the original v0.5 plan was set aside to keep the language small: `region` and a shared styling system, shapes, `marquee`, generic `animate` with keyframes, `duration infinite` and recurring schedules, independent component timelines, the runtime variable API on `<cue-player>` (`set`/`update`/`component`/`trigger`/events), `when`/`transition`, clock binding, event-log replay, transparent export, a control panel, and a set of correctness changes. What v0.5 does include is §10 (values, sequences, includes) and the Studio Library.
+* **Deferred (not scheduled).** The rest of the original v0.5 plan was set aside to keep the language small: `region` and a shared styling system, shapes, `marquee`, generic `animate` with keyframes, `duration infinite` and recurring schedules, independent component timelines, the runtime variable API on `<qew-player>` (`set`/`update`/`component`/`trigger`/events), `when`/`transition`, clock binding, event-log replay, transparent export, a control panel, and a set of correctness changes. What v0.5 does include is §10 (values, sequences, includes) and the Studio Library.
 * Studio: `include` in the browser editor (it needs the async loader; today only the CLI and the Studio server use it), and a presets shelf of whole sequences or components.
 * GIF/image-sequence render targets, hardware-accelerated encoding, parallel frame rendering.
 * Uploading browser-only media to the render server; render queues and multiple concurrent renders.

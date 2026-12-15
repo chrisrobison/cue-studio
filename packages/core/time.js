@@ -1,16 +1,16 @@
-// Cue Core: time parsing and shared error type. No DOM, no I/O.
+// Qew Core: time parsing and shared error type. No DOM, no I/O.
 
-export class CueError extends Error {
+export class QewError extends Error {
   /** `file` is set for errors in an included file (path relative to the entry file); the entry file's errors stay `Line N: ...`. */
   constructor(line, detail, file = null) {
     super(`${file ? `${file}: ` : ''}${line ? `Line ${line}: ` : ''}${detail}`);
-    this.name = 'CueError';
+    this.name = 'QewError';
     this.line = line || null;
     this.file = file;
     this.detail = detail;
   }
 }
-export const fail = (line, msg, file = null) => { throw new CueError(line, msg, file); };
+export const fail = (line, msg, file = null) => { throw new QewError(line, msg, file); };
 
 const UNIT = { ms: .001, s: 1, m: 60, h: 3600 };
 

@@ -1,4 +1,4 @@
-// Cue Web Runtime: layout shared by every way of drawing a clip. Pure functions of a Timeline IR clip and the
+// Qew Web Runtime: layout shared by every way of drawing a clip. Pure functions of a Timeline IR clip and the
 // composition size, in composition pixels; no DOM, no canvas. The live DOM player (player.js) turns the spec
 // into CSS, and the canvas painter (painter.js, used for file renders and thumbnails) turns the same spec into
 // rectangles and text runs, so both put the same thing in the same place.

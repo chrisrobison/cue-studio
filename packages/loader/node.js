@@ -1,4 +1,4 @@
-// Cue loader, Node adapter: reads includes from disk, confined to an authorized project root.
+// Qew loader, Node adapter: reads includes from disk, confined to an authorized project root.
 // Every path is resolved with realpath first, so `..` segments and symlinks cannot reach outside the root.
 import { readFile, realpath } from 'node:fs/promises';
 import { dirname, basename, resolve, sep } from 'node:path';
@@ -28,7 +28,7 @@ export async function loadFile(entryPath, opts = {}) {
   const p = await nodeProject(entryPath, opts);
   return loadDocument(p.name, p);
 }
-/** Compile a `.cue` file from disk, following its includes. Returns { timeline, files, doc }. */
+/** Compile a `.qew` file from disk, following its includes. Returns { timeline, files, doc }. */
 export async function compileFile(entryPath, { root, ...opts } = {}) {
   const p = await nodeProject(entryPath, { root });
   return compileProject(p.name, { ...p, ...opts });

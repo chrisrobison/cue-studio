@@ -1,4 +1,4 @@
-// Cue Web Runtime: audio for browser-side renders. Fetches and decodes each audio/video file with the Web Audio API
+// Qew Web Runtime: audio for browser-side renders. Fetches and decodes each audio/video file with the Web Audio API
 // (resampled to 48 kHz stereo) and hands the PCM to the shared core mixdown, the same mix the Node renderer produces.
 import { mixdown as mix, audioSources, SAMPLE_RATE } from '../core/mixdown.js';
 

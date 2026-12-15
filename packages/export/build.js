@@ -1,4 +1,4 @@
-// Cue export, Node driver: .cue file -> HTML presentation on disk (embedded or directory mode).
+// Qew export, Node driver: .qew file -> HTML presentation on disk (embedded or directory mode).
 import { readFile, writeFile, mkdir, copyFile, stat } from 'node:fs/promises';
 import { dirname, basename, extname, join, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,7 @@ export const readRuntimeSource = rel => readFile(join(ROOT, rel), 'utf8');
 
 /**
  * @returns {Promise<{html:string, files:string[], warnings:object[], missing:object[], mode:string}>}
- * Throws CueError for source errors and Error('missing assets') (with .missing) unless allowMissing.
+ * Throws QewError for source errors and Error('missing assets') (with .missing) unless allowMissing.
  */
 export async function buildPresentation({ input, output, embed = false, assetsDir = false, runtimeUrl, allowMissing = false, seed, params, controls = true, autohide = false, autoplay = false, loop = false, muted = false, webAudio = false, root }) {
   const { timeline } = await compileFile(input, { seed, params, root });

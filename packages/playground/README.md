@@ -1,38 +1,38 @@
-# `<cue-playground>`
+# `<qew-playground>`
 
-An embeddable Cue editor, live preview and compact timeline in one custom element. It reuses the real compiler
+An embeddable Qew editor, live preview and compact timeline in one custom element. It reuses the real compiler
 (`core/timeline.js`) and the real renderer (`runtime/player.js`); there is no second engine and no framework. Plain ES
 modules, so it works from any static host (GitHub Pages included). All URLs are relative, so repository sub-paths are fine.
 
 **From npm or a CDN** (one classic script, about 45 KB gzipped, compiler and renderer included):
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-playground@0.4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@qew-studio/qew-playground@0.5"></script>
 ```
 
-or `npm install @cue-studio/cue-playground` and `import '@cue-studio/cue-playground'`. **From this repository**, as ES modules with no build step:
+or `npm install @qew-studio/qew-playground` and `import '@qew-studio/qew-playground'`. **From this repository**, as ES modules with no build step:
 
 ```html
-<script type="module" src="packages/playground/cue-playground.js"></script>
+<script type="module" src="packages/playground/qew-playground.js"></script>
 
-<cue-playground src="examples/first-cue.cue" editable show-timeline show-toolbar autoplay muted></cue-playground>
+<qew-playground src="examples/first-qew.qew" editable show-timeline show-toolbar autoplay muted></qew-playground>
 
-<cue-playground editable>
-  <script type="text/cue">
-    show "Hello Cue"
+<qew-playground editable>
+  <script type="text/qew">
+    show "Hello Qew"
     size 1280x720
     duration 5s
     at 0s
       text "Multimedia as code." duration 4s fade in 500ms out 500ms
   </script>
-</cue-playground>
+</qew-playground>
 ```
 
 ## Attributes
 
 | Attribute | Behavior |
 |---|---|
-| `src` | URL of a `.cue` file. Relative media paths resolve against that file. |
+| `src` | URL of a `.qew` file. Relative media paths resolve against that file. |
 | `editable` | The source can be edited (implies the source pane is shown). |
 | `readonly` | Shows the source but blocks edits (wins over `editable`). |
 | `show-source` | Show the source pane (read-only unless `editable`). |
@@ -48,7 +48,7 @@ or `npm install @cue-studio/cue-playground` and `import '@cue-studio/cue-playgro
 | `seed` | Pool-selection seed (default follows the composition's `seed`). |
 | `theme` | `light` for the light palette. |
 | `actual-size` | Never scale the preview beyond the composition's pixel size (for banners). |
-| `hash` | Opt in to `#cue=…` share links when the element has no `id` (with an `id`, `#pg=ID&cue=…` is used). |
+| `hash` | Opt in to `#qew=…` share links when the element has no `id` (with an `id`, `#pg=ID&qew=…` is used). |
 | `studio-url` | Studio URL for "Open in Studio" (default: the Studio next to this package). |
 
 Without `show-toolbar`, `show-timeline` and `editable` the element is just a preview and controls: ideal for small, inline documentation examples.
@@ -56,7 +56,7 @@ Without `show-toolbar`, `show-timeline` and `editable` the element is just a pre
 ## JavaScript API
 
 ```js
-const pg = document.querySelector('cue-playground');
+const pg = document.querySelector('qew-playground');
 await pg.ready;                 // resolves after the first compile
 pg.source = 'show "x"\n…';      // get/set the text; setting compiles immediately
 pg.diagnostics;                 // [{ severity: 'error'|'warning'|'info', line, column, message }]
@@ -66,7 +66,7 @@ pg.play(); pg.pause(); pg.toggle(); pg.seek(3.5); pg.restart();
 pg.currentTime; pg.duration; pg.paused; pg.loop = true; pg.muted = true;
 pg.reset();                     // back to the original source (undoable with Ctrl/⌘+Z)
 pg.compile();                   // compile now; returns true on success
-pg.load('other.cue');           // replace the source from a URL
+pg.load('other.qew');           // replace the source from a URL
 pg.copy(); pg.download(); await pg.share(); await pg.openInStudio();
 pg.experiments = [{ label: 'Longer title', hint: '…', seek: 2, edits: [{ find: 'duration 4s', replace: 'duration 8s', all: false }] }];
 ```
@@ -82,10 +82,10 @@ Parts for styling: `root toolbar source editor diagnostics view screen controls 
 * **Editor.** Syntax highlighting, line numbers, auto-indent, Tab/Shift+Tab, native undo/redo. `Esc` then `Tab` leaves the editor (keyboard-trap safe). The lines belonging to clips on screen at the playhead are highlighted.
 * **Timeline.** Tracks as rows (top layer first), clips to scale, fade/crossfade ramps, fade-automation lines. Click or drag to seek; arrow keys / Home / End when focused. Read-only: editing on the timeline belongs to Studio.
 * **Guided experiments.** Buttons apply text edits to the source (`find`/`replace`, never hidden state), are undoable, and fail safely if the text they edit is gone. The manifest `examples/index.json` carries each example's `experiments`.
-* **Sharing.** `share()` copies `page#pg=ID&cue=z.<deflate+base64url>` (nothing is uploaded; fragments never reach the server). Sources too large for a link (≈12 KB) are downloaded instead. **Open in Studio** passes the *edited* source: same-origin via `localStorage` (any size, one-shot, expires in 2 minutes), otherwise through a `#cue=` fragment, otherwise a download.
-* **Untrusted input.** Source from a link is only parsed by the Cue parser or shown as text. Media that points at another origin is **blocked** for link-supplied source until the visitor clicks "Allow external media", so a shared link cannot make your browser contact a third party. `javascript:` media URLs are never loaded.
+* **Sharing.** `share()` copies `page#pg=ID&qew=z.<deflate+base64url>` (nothing is uploaded; fragments never reach the server). Sources too large for a link (≈12 KB) are downloaded instead. **Open in Studio** passes the *edited* source: same-origin via `localStorage` (any size, one-shot, expires in 2 minutes), otherwise through a `#qew=` fragment, otherwise a download.
+* **Untrusted input.** Source from a link is only parsed by the Qew parser or shown as text. Media that points at another origin is **blocked** for link-supplied source until the visitor clicks "Allow external media", so a shared link cannot make your browser contact a third party. `javascript:` media URLs are never loaded.
 * **Performance.** Nothing is compiled or loaded until the element is near the viewport; it pauses when scrolled away. Removing the element destroys the player, media elements, audio context, observers and timers.
 
 ## Limits
 
-Changing `bpm` re-times everything written in bars, but a prerecorded soundtrack is a fixed recording: Cue does not time-stretch it. Give the audio clip a `rate` if you want it to follow.
+Changing `bpm` re-times everything written in bars, but a prerecorded soundtrack is a fixed recording: Qew does not time-stretch it. Give the audio clip a `rate` if you want it to follow.

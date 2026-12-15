@@ -1,5 +1,5 @@
-// Cue render: offline video render and still frames (Node). Headless Chrome draws each frame with the very same
-// renderer the web player uses (CuePlayer.renderAt), the audio is mixed offline from the same evaluator levels,
+// Qew render: offline video render and still frames (Node). Headless Chrome draws each frame with the very same
+// renderer the web player uses (QewPlayer.renderAt), the audio is mixed offline from the same evaluator levels,
 // and ffmpeg encodes both. Needs Chrome (CHROME_BIN) and ffmpeg (FFMPEG_BIN) on the machine.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
@@ -28,7 +28,7 @@ async function openStage(input, { seed, params, allowMissing = false, root } = {
   if (missing.length && !allowMissing) {
     throw new Error(`missing assets:\n${missing.map(m => `  ${m.source} (line ${m.lines.join(', ')}): ${m.reason}`).join('\n')}`);
   }
-  const work = await mkdtemp(join(tmpdir(), 'cue-render-'));
+  const work = await mkdtemp(join(tmpdir(), 'qew-render-'));
   await buildPresentation({ input, output: join(work, 'site') + '/', controls: false, allowMissing, seed, params, root });
   const server = await serve(work), chrome = await launch();
   const cleanup = async () => { await chrome.close(); server.close(); await rm(work, { recursive: true, force: true }); };
@@ -36,22 +36,22 @@ async function openStage(input, { seed, params, allowMissing = false, root } = {
     const { width, height } = timeline.composition;
     const page = await chrome.page(`${server.url}/site/index.html`);
     await page.viewport(width, height);
-    await page.eval(`new Promise((ok, no) => { const el = document.querySelector('cue-player');
+    await page.eval(`new Promise((ok, no) => { const el = document.querySelector('qew-player');
       const go = () => ok(true); el.player ? go() : (el.addEventListener('ready', go, { once: true }), el.addEventListener('error', e => no(new Error(e.detail?.message ?? 'load failed')), { once: true })); })`);
     const files = new Map(found.map(f => [f.source, f.abs]));
-    const frame = async (t, format) => { await page.eval(`document.querySelector('cue-player').player.renderAt(${t})`); return page.screenshot({ format }); };
+    const frame = async (t, format) => { await page.eval(`document.querySelector('qew-player').player.renderAt(${t})`); return page.screenshot({ format }); };
     return { timeline, files, work, frame, missing, close: cleanup };
   } catch (e) { await cleanup(); throw e; }
 }
 
 /**
- * Run fn(inputPath) for either a .cue file (`input`) or in-memory `source` whose media paths resolve against `baseDir`
+ * Run fn(inputPath) for either a .qew file (`input`) or in-memory `source` whose media paths resolve against `baseDir`
  * (a short-lived temp file is written next to the media for the duration of the call; used by Studio's server).
  */
 async function withInput({ input, source, baseDir }, fn) {
   if (source == null) return fn(input);
   if (!baseDir) throw new Error('rendering from source needs a baseDir');
-  const file = join(resolve(baseDir), `.cue-render-${randomBytes(4).toString('hex')}.cue`);
+  const file = join(resolve(baseDir), `.qew-render-${randomBytes(4).toString('hex')}.qew`);
   await writeFile(file, source);
   try { return await fn(file); } finally { await rm(file, { force: true }); }
 }
@@ -84,13 +84,13 @@ const ENCODERS = {
 /**
  * Render the composition to a video file.
  * @param {object} o
- * @param {string} o.input  .cue file
+ * @param {string} o.input  .qew file
  * @param {string} o.output .mp4 | .mov | .m4v | .webm
  * @param {number} [o.fps]  default: the script's `fps`
  * @param {number} [o.crf]  quality (lower = better)
  * @param {boolean} [o.audio=true]
  * @param {string} [o.root]  refuse media that resolves outside this folder (the Studio server sets it)
- * @param {string} [o.source]   OR: Cue source text, with `baseDir` as the folder its media paths are relative to
+ * @param {string} [o.source]   OR: Qew source text, with `baseDir` as the folder its media paths are relative to
  * @param {AbortSignal} [o.signal]  abort to cancel (rejects with an AbortError and removes the partial file)
  * @param {(p:{frame:number,frames:number,time:number})=>void} [o.onProgress]
  */

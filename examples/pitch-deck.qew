@@ -41,7 +41,7 @@ at s2.start + 6.5s
 
 # 3 · solution
 after s2
-  text "Cue" on track slide as s3 position 50% 14% size 92 weight bold color "#f1d9aa" duration 14s fade in 500ms out 500ms
+  text "Qew" on track slide as s3 position 50% 14% size 92 weight bold color "#f1d9aa" duration 14s fade in 500ms out 500ms
 at s3.start + 1.5s
   text "Describe media in plain text" on track b1 position 50% 36% size 58 duration 12.5s fade in 600ms out 400ms
 at s3.start + 4s

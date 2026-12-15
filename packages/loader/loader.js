@@ -1,17 +1,17 @@
-// Cue loader layer: finds, reads and parses the files an entry file includes. The core stays pure and synchronous;
+// Qew loader layer: finds, reads and parses the files an entry file includes. The core stays pure and synchronous;
 // everything that touches a file system or the network lives behind the `read` function you pass in.
 //
-//   const doc = await loadDocument('main.cue', { read: rel => text })   // rel = path relative to the entry file's folder
+//   const doc = await loadDocument('main.qew', { read: rel => text })   // rel = path relative to the entry file's folder
 //   const timeline = compileTimeline(doc, { params })                   // core, synchronous
 //
 // Every parsed document carries `file` (path relative to the entry's folder, posix; null for the entry itself) and
 // `dir` (its folder), which the linker uses to resolve media relative to the file that names it and to label errors.
-import { parse, compileTimeline, CueError, joinPath } from '../core/index.js';
+import { parse, compileTimeline, QewError, joinPath } from '../core/index.js';
 
 const dirOf = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
 
 /**
- * @param entry  the entry file's name (e.g. 'main.cue') or { name, text } when you already have its text
+ * @param entry  the entry file's name (e.g. 'main.qew') or { name, text } when you already have its text
  * @param read   async (relativePath) => string. Resolves against the entry's folder; throws on missing/forbidden.
  * @param canonical optional async (relativePath) => string identity (e.g. realpath) so two spellings of one file are one file
  * @returns {Promise<{ doc, files: string[] }>}  `doc` is the parsed entry with every include's `.module` attached
@@ -30,16 +30,16 @@ export async function loadDocument(entry, { read, canonical = async p => p } = {
       const rel = joinPath(doc.dir, inc.path);
       const key = await canonical(rel);
       const cycleAt = chain.indexOf(key);
-      if (cycleAt >= 0) throw new CueError(inc.line, `circular include: ${[...chain.slice(cycleAt), key].map(k => k === rootKey ? name : k).join(' → ')}`, ownerFile);
+      if (cycleAt >= 0) throw new QewError(inc.line, `circular include: ${[...chain.slice(cycleAt), key].map(k => k === rootKey ? name : k).join(' → ')}`, ownerFile);
       let mod = cache.get(key);
       if (!mod) {
         let text;
         try { text = await read(rel); } catch (err) {
           const why = err?.code === 'ENOENT' || err?.status === 404 ? 'file not found' : err?.code === 'ESCAPE' ? 'outside the project root' : (err?.message ?? String(err));
-          throw new CueError(inc.line, `cannot include "${inc.path}" (${rel}): ${why}`, ownerFile);
+          throw new QewError(inc.line, `cannot include "${inc.path}" (${rel}): ${why}`, ownerFile);
         }
         try { mod = parse(text, { module: true }); } catch (err) {
-          if (err instanceof CueError) throw new CueError(err.line, err.detail, rel);
+          if (err instanceof QewError) throw new QewError(err.line, err.detail, rel);
           throw err;
         }
         mod.file = rel; mod.dir = dirOf(rel);

@@ -1,22 +1,22 @@
 {
-  "name": "cue-language",
-  "displayName": "Cue (media timelines)",
-  "description": "Syntax highlighting, snippets and editing support for Cue, a plain-text language for media timelines (.cue).",
+  "name": "qew-language",
+  "displayName": "Qew (media timelines)",
+  "description": "Syntax highlighting, snippets and editing support for Qew, a plain-text language for media timelines (.qew).",
   "version": "0.1.0",
-  "publisher": "cue-studio",
+  "publisher": "qew-studio",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/chrisrobison/cue-studio.git", "directory": "editors/vscode" },
+  "repository": { "type": "git", "url": "https://github.com/chrisrobison/qew-studio.git", "directory": "editors/vscode" },
   "engines": { "vscode": "^1.60.0" },
   "categories": ["Programming Languages", "Snippets"],
-  "keywords": ["cue", "timeline", "video", "media", "dsl"],
+  "keywords": ["qew", "timeline", "video", "media", "dsl"],
   "contributes": {
     "languages": [{
-      "id": "cue-timeline",
-      "aliases": ["Cue (media timeline)", "cue-timeline"],
-      "extensions": [".cue"],
+      "id": "qew-timeline",
+      "aliases": ["Qew (media timeline)", "qew-timeline"],
+      "extensions": [".qew"],
       "configuration": "./language-configuration.json"
     }],
-    "grammars": [{ "language": "cue-timeline", "scopeName": "source.cue-timeline", "path": "./syntaxes/cue.tmLanguage.json" }],
-    "snippets": [{ "language": "cue-timeline", "path": "./snippets/cue.json" }]
+    "grammars": [{ "language": "qew-timeline", "scopeName": "source.qew-timeline", "path": "./syntaxes/qew.tmLanguage.json" }],
+    "snippets": [{ "language": "qew-timeline", "path": "./snippets/qew.json" }]
   }
 }

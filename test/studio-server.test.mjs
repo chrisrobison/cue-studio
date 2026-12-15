@@ -1,4 +1,4 @@
-// `cue studio` server API and the Studio thumbnail / render / mixer buttons, in headless Chrome.
+// `qew studio` server API and the Studio thumbnail / render / mixer buttons, in headless Chrome.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
@@ -11,7 +11,7 @@ const SKIP = !chromePath() ? 'Chrome not found (set CHROME_BIN)' : !hasFfmpeg() 
 const TINY = 'show "t"\nsize 320x180\nfps 5\nduration 1s\nat 0s\n  image "media/logo.png" on track a fit contain\n  audio "media/beep.mp3"\n  text "Hi" size 40 duration 1s';
 const post = (url, path, body) => fetch(url + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const png = b => Buffer.from(b).subarray(0, 4).toString('hex') === '89504e47';
-const leftovers = () => readdirSync(`${ROOT}examples`).filter(f => f.startsWith('.cue-render'));
+const leftovers = () => readdirSync(`${ROOT}examples`).filter(f => f.startsWith('.qew-render'));
 
 test('studio server: API and Studio buttons', { skip: SKIP, timeout: 180_000 }, async t => {
   const server = await startStudio({ root: ROOT });
@@ -76,15 +76,15 @@ test('studio server: API and Studio buttons', { skip: SKIP, timeout: 180_000 }, 
 
   await t.test('Studio: buttons enabled, thumbnail dialog, mixer toggle, render dialog', async () => {
     const page = await chrome.page(`${U}/packages/studio/index.html`);
-    await page.eval(`new Promise(r => { const f = () => window.cueStudio?.player.duration && window.cueStudio.server ? r() : setTimeout(f, 100); f(); })`);
+    await page.eval(`new Promise(r => { const f = () => window.qewStudio?.player.duration && window.qewStudio.server ? r() : setTimeout(f, 100); f(); })`);
     const r = await page.eval(`(async () => {
       const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
       const out = { disabled: [$('#thumb').disabled, $('#render').disabled], options: $('#examples').options.length, groups: $('#examples').querySelectorAll('optgroup').length };
       $('#mixer').click(); await wait(300);
-      out.mixer = [$('#mixer').checked, window.cueStudio.player.hasAttribute('webaudio')];
+      out.mixer = [$('#mixer').checked, window.qewStudio.player.hasAttribute('webaudio')];
       $('#mixer').click(); await wait(300);
-      out.mixerOff = window.cueStudio.player.hasAttribute('webaudio');
-      window.cueStudio.player.seek(3);
+      out.mixerOff = window.qewStudio.player.hasAttribute('webaudio');
+      window.qewStudio.player.seek(3);
       $('#thumb').click();
       for (let i = 0; i < 100 && !$('#thumb-result img'); i++) await wait(100);
       const img = $('#thumb-result img');
@@ -94,7 +94,7 @@ test('studio server: API and Studio buttons', { skip: SKIP, timeout: 180_000 }, 
       for (let i = 0; i < 100 && !($('#thumb-result img') && $('#thumb-result img').src !== first); i++) await wait(100);
       out.serverThumb = [$('#thumb-engine option[value=server]').disabled, $('#thumb-result img')?.src !== first, (await fetch($('#thumb-result img').src).then(r => r.blob())).type];
       $('#thumbdlg').close();
-      $('#editor').value = ${JSON.stringify(TINY)}; window.cueStudio.compile();
+      $('#editor').value = ${JSON.stringify(TINY)}; window.qewStudio.compile();
       $('#render').click(); await wait(300);
       out.dlg = [$('#renderdlg').open, +$('#render-fps').value, $('#render-engine').value, $('#render-engine option[value=server]').disabled];
       const run = async () => {
@@ -128,19 +128,19 @@ test('studio server: API and Studio buttons', { skip: SKIP, timeout: 180_000 }, 
     const plain = await serve(ROOT);
     try {
       const page = await chrome.page(`${plain.url}/packages/studio/index.html`);
-      await page.eval(`new Promise(r => { const f = () => window.cueStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
+      await page.eval(`new Promise(r => { const f = () => window.qewStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
       await new Promise(r => setTimeout(r, 400));
-      assert.deepEqual(await page.eval(`[document.querySelector('#thumb').disabled, document.querySelector('#render').disabled, window.cueStudio.server]`), [false, false, null]);
+      assert.deepEqual(await page.eval(`[document.querySelector('#thumb').disabled, document.querySelector('#render').disabled, window.qewStudio.server]`), [false, false, null]);
       // thumbnails still work without a server: the browser paints them itself
       const thumb = await page.eval(`(async () => { const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
-        window.cueStudio.player.seek(3); $('#thumb').click();
+        window.qewStudio.player.seek(3); $('#thumb').click();
         for (let i = 0; i < 100 && !$('#thumb-result img'); i++) await wait(100);
         const b = await fetch($('#thumb-result img').src).then(r => r.blob());
         return [b.type, b.size > 2000, $('#thumb-engine option[value=server]').disabled]; })()`);
       assert.deepEqual(thumb, ['image/png', true, true]);
       // and so does rendering, with this browser's encoder
       const r = await page.eval(`(async () => { const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
-        $('#editor').value = ${JSON.stringify(TINY)}; window.cueStudio.compile();
+        $('#editor').value = ${JSON.stringify(TINY)}; window.qewStudio.compile();
         $('#render').click(); await wait(300);
         const out = [$('#render-engine').value, $('#render-engine option[value=server]').disabled];
         $('#render-quality').value = 'draft'; $('#render-go').click();

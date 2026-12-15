@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cue Studio</title>
+<title>Qew Studio</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23e7b958%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./studio.css">
 </head>
 <body>
 <header>
-  <div class="brand"><span>◉</span> Cue Studio <small>MULTIMEDIA TIMELINE DSL · v0.5</small></div>
+  <div class="brand"><span>◉</span> Qew Studio <small>MULTIMEDIA TIMELINE DSL · v0.5</small></div>
   <div class="actions">
     <select id="examples" aria-label="Load example"></select>
-    <label class="file" for="open">Open .cue</label><input id="open" type="file" accept=".cue,.txt">
+    <label class="file" for="open">Open .qew</label><input id="open" type="file" accept=".qew,.txt">
     <label class="file" for="media" title="Local files referenced by the script, matched by file name">Add media <span id="mediacount"></span></label><input id="media" type="file" multiple accept="video/*,audio/*,image/*">
-    <button id="save">Save .cue</button>
+    <button id="save">Save .qew</button>
     <label class="toggle" id="mixerlabel" title="Play audio clips through the Web Audio mixer: sample-accurate loops and in-points, and stereo pan"><input type="checkbox" id="mixer"> Mixer</label>
     <button id="thumb" title="Save the frame at the playhead as an image">Thumbnail</button>
     <button id="render" title="Render the whole show to a video file" disabled>Render…</button>
@@ -31,7 +31,7 @@
       </div>
       <span id="message">Ready</span>
     </div>
-    <textarea id="editor" spellcheck="false" aria-label="Cue source"></textarea>
+    <textarea id="editor" spellcheck="false" aria-label="Qew source"></textarea>
     <div id="library" role="tabpanel" aria-labelledby="tab-library" hidden></div>
     <div id="problems" class="problems" hidden></div>
     <footer>Spaces for indentation · <kbd>⌘/Ctrl</kbd>+<kbd>Enter</kbd> compiles · Relative media paths resolve against the example folder, or use “Add media”. Drag from the Library tab onto the timeline.</footer>
@@ -63,7 +63,7 @@
       <label>Render with <select id="thumb-engine"><option value="browser">This browser</option><option value="server" disabled>Server (pixel-exact)</option></select></label>
       <label>Format <select id="thumb-format"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>
       <button type="button" id="thumb-go" class="primary">Capture</button></div>
-    <div class="result" id="thumb-result"><span class="hint">“This browser” paints the frame on a canvas from the same timeline, with no server. “Server” renders it in headless Chrome (needs <code>cue studio</code>).</span></div>
+    <div class="result" id="thumb-result"><span class="hint">“This browser” paints the frame on a canvas from the same timeline, with no server. “Server” renders it in headless Chrome (needs <code>qew studio</code>).</span></div>
     <div class="row end"><a id="thumb-save" class="btn" hidden>Download</a><button value="close">Close</button></div>
   </form>
 </dialog>

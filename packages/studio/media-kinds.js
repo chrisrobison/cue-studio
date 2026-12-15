@@ -1,4 +1,4 @@
-// Which file names Cue treats as images, video and audio. Shared by Studio's library (browser) and the media scan (Node).
+// Which file names Qew treats as images, video and audio. Shared by Studio's library (browser) and the media scan (Node).
 export const KIND_RE = {
   video: /\.(mp4|webm|mov|m4v)$/i,
   audio: /\.(mp3|wav|ogg|m4a|aac)$/i,

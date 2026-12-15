@@ -1,11 +1,11 @@
-// Every complete example in GUIDE.md (```cue fences) must compile without errors or warnings, so the guide cannot rot.
+// Every complete example in GUIDE.md (```qew fences) must compile without errors or warnings, so the guide cannot rot.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compileTimeline } from '../packages/core/index.js';
 
 const md = readFileSync(new URL('../GUIDE.md', import.meta.url), 'utf8');
-const blocks = [...md.matchAll(/```cue\n([\s\S]*?)```/g)].map(m => m[1]);
+const blocks = [...md.matchAll(/```qew\n([\s\S]*?)```/g)].map(m => m[1]);
 
 test('GUIDE.md examples compile cleanly', () => {
   assert.ok(blocks.length >= 8, 'the guide has runnable examples');

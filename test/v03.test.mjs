@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parse, compileTimeline, evaluate, mediaPosition } from '../packages/core/index.js';
-import { CuePlayer } from '../packages/runtime/player.js';
+import { QewPlayer } from '../packages/runtime/player.js';
 import { makeDom } from './fake-dom.mjs';
 
 const tl = src => compileTimeline(`duration 20s\n${src}`);
@@ -54,7 +54,7 @@ test('equal-power crossfade keeps constant power; linear dips', () => {
 function stallSetup() {
   const { doc, container } = makeDom(30);
   let now = 0;
-  const player = new CuePlayer(container, compileTimeline('duration 20s\nat 0s\n  video "a.mp4" on track v'), { raf: null, now: () => now, baseUrl: 'http://t/', stallTimeout: 5 });
+  const player = new QewPlayer(container, compileTimeline('duration 20s\nat 0s\n  video "a.mp4" on track v'), { raf: null, now: () => now, baseUrl: 'http://t/', stallTimeout: 5 });
   const events = []; player.on('stalled', () => events.push('stalled')); player.on('resumed', () => events.push('resumed'));
   const video = doc.created.find(e => e.tagName === 'VIDEO');
   return { player, video, events, tick: ms => { now += ms; player.update(); } };
@@ -87,7 +87,7 @@ test('a media file that never loads does not freeze the timeline forever', async
 test('player applies in-point and rate to media elements', async () => {
   const { doc, container } = makeDom(30);
   let now = 0;
-  const player = new CuePlayer(container, compileTimeline('duration 20s\nat 0s\n  video "a.mp4" from 4s rate 2'), { raf: null, now: () => now, baseUrl: 'http://t/' });
+  const player = new QewPlayer(container, compileTimeline('duration 20s\nat 0s\n  video "a.mp4" from 4s rate 2'), { raf: null, now: () => now, baseUrl: 'http://t/' });
   const video = doc.created.find(e => e.tagName === 'VIDEO');
   player.seek(3);
   assert.equal(video.currentTime, 10);
@@ -95,7 +95,7 @@ test('player applies in-point and rate to media elements', async () => {
 });
 test('text styling reaches the DOM', () => {
   const { doc, container } = makeDom();
-  new CuePlayer(container, compileTimeline('duration 5s\nat 0s\n  text "Hi" font "Georgia" weight 300 italic outline "#000" 2'), { raf: null, baseUrl: 'http://t/' });
+  new QewPlayer(container, compileTimeline('duration 5s\nat 0s\n  text "Hi" font "Georgia" weight 300 italic outline "#000" 2'), { raf: null, baseUrl: 'http://t/' });
   const div = doc.created.find(e => e.tagName === 'DIV' && e.textContent === 'Hi');
   assert.match(div.style.fontFamily, /"Georgia"/);
   assert.deepEqual([div.style.fontWeight, div.style.fontStyle, div.style.webkitTextStroke], ['300', 'italic', '4px #000']);

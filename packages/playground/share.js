@@ -1,10 +1,10 @@
-// Cue Playground: sharing and hand-off helpers. Pure functions (no DOM), so they are unit-tested in Node.
+// Qew Playground: sharing and hand-off helpers. Pure functions (no DOM), so they are unit-tested in Node.
 //
-// A composition travels in a URL *fragment* (`#cue=...`), which a static host never sees and no backend is needed:
-//   cue=z.<base64url of deflate-raw(utf-8 source)>   (browsers with CompressionStream)
-//   cue=u.<base64url of utf-8 source>                (fallback)
-// Decoded source is untrusted text: it is only ever handed to the Cue parser or shown with textContent.
-export const MAX_FRAGMENT = 7000;      // longest encoded payload we put in a link (about 12 KB of typical Cue source)
+// A composition travels in a URL *fragment* (`#qew=...`), which a static host never sees and no backend is needed:
+//   qew=z.<base64url of deflate-raw(utf-8 source)>   (browsers with CompressionStream)
+//   qew=u.<base64url of utf-8 source>                (fallback)
+// Decoded source is untrusted text: it is only ever handed to the Qew parser or shown with textContent.
+export const MAX_FRAGMENT = 7000;      // longest encoded payload we put in a link (about 12 KB of typical Qew source)
 export const MAX_SOURCE = 256 * 1024;  // refuse to decode anything bigger than this (also guards against decompression bombs)
 
 const toB64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -37,7 +37,7 @@ export async function encodeSource(text) {
 /** Inverse of encodeSource. Throws on malformed or oversized input. */
 export async function decodeSource(enc) {
   const m = /^([zu])\.([\w-]*)$/.exec(String(enc ?? ''));
-  if (!m) throw new Error('Not a Cue share link');
+  if (!m) throw new Error('Not a Qew share link');
   if (m[2].length > MAX_SOURCE * 2) throw new Error('Shared source is too large');
   let bytes = fromB64(m[2]);
   if (m[1] === 'z') {
@@ -48,11 +48,11 @@ export async function decodeSource(enc) {
   return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
 }
 
-/** Build a fragment string (without '#'): `cue=...&base=...&pg=...`. */
+/** Build a fragment string (without '#'): `qew=...&base=...&pg=...`. */
 export function buildFragment({ enc, base, pg, t }) {
   const p = new URLSearchParams();
   if (pg) p.set('pg', pg);
-  p.set('cue', enc);
+  p.set('qew', enc);
   if (base) p.set('base', base);
   if (t) p.set('t', String(t));
   return p.toString();
@@ -62,11 +62,11 @@ export function buildFragment({ enc, base, pg, t }) {
 export function parseFragment(hash) {
   const p = new URLSearchParams(String(hash ?? '').replace(/^#/, ''));
   const t = parseFloat(p.get('t'));
-  return { enc: p.get('cue'), base: p.get('base'), pg: p.get('pg'), t: Number.isFinite(t) ? t : null };
+  return { enc: p.get('qew') ?? p.get('cue'), base: p.get('base'), pg: p.get('pg'), t: Number.isFinite(t) ? t : null };
 }
 
 /** Hand-off between pages of the same origin (playground -> Studio) without any size limit. One-shot, expires quickly. */
-export const HANDOFF_KEY = 'cue-studio:handoff';
+export const HANDOFF_KEY = 'qew-studio:handoff';
 export function putHandoff(storage, { source, base, title }) {
   storage.setItem(HANDOFF_KEY, JSON.stringify({ source, base, title, at: Date.now() }));
 }

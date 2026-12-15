@@ -1,13 +1,13 @@
-// <cue-playground>: an embeddable, self-contained Cue editor + live preview + compact timeline.
+// <qew-playground>: an embeddable, self-contained Qew editor + live preview + compact timeline.
 //
-//   <script type="module" src="cue-playground.js"></script>
-//   <cue-playground src="show.cue" editable show-timeline autoplay></cue-playground>
-//   <cue-playground editable show-source><script type="text/cue"> ... </script></cue-playground>
+//   <script type="module" src="qew-playground.js"></script>
+//   <qew-playground src="show.qew" editable show-timeline autoplay></qew-playground>
+//   <qew-playground editable show-source><script type="text/qew"> ... </script></qew-playground>
 //
 // It reuses the real compiler (core/timeline.js) and the real renderer (runtime/player.js); there is no second engine.
 // See README.md in this folder for the full attribute, property, method and event reference.
 import { compileTimeline } from '../core/timeline.js';
-import { CuePlayer } from '../runtime/player.js';
+import { QewPlayer } from '../runtime/player.js';
 import { tokenizeLine } from '../studio/highlight.js';
 import { createTimelineView, TL_CSS } from './timeline-view.js';
 import { encodeSource, decodeSource, buildFragment, parseFragment, putHandoff, externalMedia, MAX_FRAGMENT } from './share.js';
@@ -134,7 +134,7 @@ const BLOCK = /^(at|after|with|every)\b/;
 const STUDIO_URL = /*@studio*/new URL('../studio/index.html', import.meta.url).href/*@end*/;
 const NO_MEDIA = 'data:,';
 
-export class CuePlaygroundElement extends HTMLElement {
+export class QewPlaygroundElement extends HTMLElement {
   static observedAttributes = ['src', 'editable', 'readonly', 'show-source', 'show-timeline', 'show-toolbar', 'loop', 'muted', 'layout', 'webaudio', 'base', 'manual', 'theme'];
 
   constructor() {
@@ -181,7 +181,7 @@ export class CuePlaygroundElement extends HTMLElement {
   }
 
   // --- public API ------------------------------------------------------------------------------
-  /** The Cue source in the editor. Setting it replaces the text and compiles immediately. */
+  /** The Qew source in the editor. Setting it replaces the text and compiles immediately. */
   get source() { return this._ta?.value ?? this._pendingSource ?? ''; }
   set source(text) { this._setSource(String(text), { undoable: false }); }
   /** Errors and warnings from the latest compile (`{severity, line, column, message}`), plus media problems. */
@@ -202,7 +202,7 @@ export class CuePlaygroundElement extends HTMLElement {
   /** Guided experiments: `[{ label, hint?, seek?, edits: [{ find, replace, all? }] }]`. Each button edits the source text. */
   get experiments() { return this._experiments; }
   set experiments(list) { this._experiments = Array.isArray(list) ? list : []; if (this._built) this._drawExperiments(); }
-  /** Base URL that relative media paths resolve against (default: the `.cue` file's folder, else the `base` attribute, else the page). */
+  /** Base URL that relative media paths resolve against (default: the `.qew` file's folder, else the `base` attribute, else the page). */
   get baseUrl() { return this._baseUrl ?? document.baseURI; } set baseUrl(u) { this._baseUrl = u; }
 
   async play() { await this._ensurePlayer(); if (this._posterShown) { this._posterShown = false; this._player?.seek(0); } await this._player?.play(); this._sync(); }
@@ -214,7 +214,7 @@ export class CuePlaygroundElement extends HTMLElement {
   reset() { this._setSource(this._original, { undoable: true }); this._clearExperimentState(); this._toast('Reset to the original'); }
   /** Compile now (cancels any pending debounce). Returns true when the source compiled. */
   compile() { clearTimeout(this._debounce); return this._compileNow(); }
-  /** Load a `.cue` file by URL, replacing the source; it becomes the new "original" for Reset. */
+  /** Load a `.qew` file by URL, replacing the source; it becomes the new "original" for Reset. */
   async load(url) {
     const gen = ++this._loadGen;
     this._showMsg('Loading…');
@@ -237,14 +237,14 @@ export class CuePlaygroundElement extends HTMLElement {
     const text = this.source;
     try { await navigator.clipboard.writeText(text); }
     catch { const t = el('textarea', { value: text }); this._root.append(t); t.select(); try { document.execCommand('copy'); } finally { t.remove(); } }
-    this._toast('Copied the Cue source');
+    this._toast('Copied the Qew source');
   }
   download(name) {
     const url = URL.createObjectURL(new Blob([this.source], { type: 'text/plain;charset=utf-8' }));
-    const a = el('a', { href: url, download: name ?? `${this._slug()}.cue` }); this._root.append(a); a.click(); a.remove();
+    const a = el('a', { href: url, download: name ?? `${this._slug()}.qew` }); this._root.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
-  /** Link that restores this composition: this page + `#cue=…` if the element has an `id`, else a Studio link. Null when it is too large. */
+  /** Link that restores this composition: this page + `#qew=…` if the element has an `id`, else a Studio link. Null when it is too large. */
   async shareUrl() {
     const enc = await encodeSource(this.source);
     if (enc.length > MAX_FRAGMENT) return null;
@@ -254,12 +254,12 @@ export class CuePlaygroundElement extends HTMLElement {
   }
   async share() {
     const url = await this.shareUrl();
-    if (!url) { this.download(); this._toast('Too large for a link. Downloaded the .cue file instead.'); return null; }
+    if (!url) { this.download(); this._toast('Too large for a link. Downloaded the .qew file instead.'); return null; }
     try { await navigator.clipboard.writeText(url); this._toast('Link copied. Anyone can open it; nothing is uploaded.'); }
     catch { this._toast(url); }
     return url;
   }
-  /** Open the current (edited) source in Cue Studio in a new tab. */
+  /** Open the current (edited) source in Qew Studio in a new tab. */
   async openInStudio() {
     const src = this.source, base = this._shareBase(), studio = new URL(this.getAttribute('studio-url') ?? STUDIO_URL, document.baseURI);
     let href;
@@ -268,7 +268,7 @@ export class CuePlaygroundElement extends HTMLElement {
     }
     if (!href) {
       const enc = await encodeSource(src);
-      if (enc.length > MAX_FRAGMENT) { this.download(); this._toast('Too large to pass in a link. Downloaded the .cue file; open it from Studio’s Open button.'); return; }
+      if (enc.length > MAX_FRAGMENT) { this.download(); this._toast('Too large to pass in a link. Downloaded the .qew file; open it from Studio’s Open button.'); return; }
       href = `${studio.href.split('#')[0]}#${buildFragment({ enc, base })}`;
     }
     window.open(href, '_blank', 'noopener');
@@ -281,7 +281,7 @@ export class CuePlaygroundElement extends HTMLElement {
     r.innerHTML = `<style>${PG_CSS}</style>
 <div class="pg" part="root">
   <div class="toolbar" part="toolbar" role="toolbar" aria-label="Playground actions"></div>
-  <div class="body"><section class="src" part="source"><div class="ed" part="editor"><div class="gut" aria-hidden="true"></div><pre class="hl" aria-hidden="true"><code></code></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Cue source"></textarea></div><div class="diag" part="diagnostics"></div><div class="hint" hidden></div></section>
+  <div class="body"><section class="src" part="source"><div class="ed" part="editor"><div class="gut" aria-hidden="true"></div><pre class="hl" aria-hidden="true"><code></code></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Qew source"></textarea></div><div class="diag" part="diagnostics"></div><div class="hint" hidden></div></section>
   <section class="view" part="view"><div class="vwrap"><div class="screen" part="screen" tabindex="0" role="group" aria-label="Composition preview. Press space to play or pause."><div class="stagebox"></div><div class="msg" hidden></div></div></div>
   <div class="ctl" part="controls"></div><div class="tl" part="timeline" hidden></div><div class="exp" part="experiments" hidden></div><div class="expnote" aria-live="polite"></div></section></div>
   <div class="toast" role="status" hidden></div><div class="sr" aria-live="polite"></div>
@@ -300,7 +300,7 @@ export class CuePlaygroundElement extends HTMLElement {
     const b = (label, fn, cls = '') => { const x = el('button', { type: 'button', className: cls, textContent: label }); x.addEventListener('click', fn); return x; };
     this._btn = {
       undo: b('↶', () => this._history('undo')), redo: b('↷', () => this._history('redo')),
-      reset: b('Reset', () => this.reset()), copy: b('Copy', () => this.copy()), dl: b('Download .cue', () => this.download()),
+      reset: b('Reset', () => this.reset()), copy: b('Copy', () => this.copy()), dl: b('Download .qew', () => this.download()),
       studio: b('Open in Studio', () => this.openInStudio(), 'primary'), share: b('Share', () => this.share()), run: b('▶ Run', () => this.compile(), 'primary'),
     };
     this._btn.undo.title = 'Undo (Ctrl/Cmd+Z)'; this._btn.undo.setAttribute('aria-label', 'Undo');
@@ -462,7 +462,7 @@ export class CuePlaygroundElement extends HTMLElement {
     try {
       const hash = parseFragment(location.hash);
       const mine = hash.enc && (this.id ? hash.pg === this.id : this.hasAttribute('hash') && !hash.pg);
-      const src = this.getAttribute('src'), inline = this.querySelector('script[type="text/cue"]');
+      const src = this.getAttribute('src'), inline = this.querySelector('script[type="text/qew"]');
       if (src) await this.load(src);
       else if (inline) { this._original = dedent(inline.textContent); this._baseUrl = this.getAttribute('base') ? new URL(this.getAttribute('base'), document.baseURI).href : null; this._setSource(this._original, { undoable: false }); }
       else if (this._pendingSource == null) this._setSource('', { undoable: false });
@@ -532,7 +532,7 @@ export class CuePlaygroundElement extends HTMLElement {
 
   _createPlayer(tl, base) {
     this._media.clear();
-    const p = this._player = new CuePlayer(this._stagebox, tl, { baseUrl: base, assets: this._assets, webAudio: this.hasAttribute('webaudio') });
+    const p = this._player = new QewPlayer(this._stagebox, tl, { baseUrl: base, assets: this._assets, webAudio: this.hasAttribute('webaudio') });
     p.setMuted(this.muted);
     for (const t of ['play', 'pause', 'seeked', 'timeupdate', 'stalled', 'resumed']) p.on(t, d => { this._sync(); this._emit(t, d); });
     p.on('ended', d => {
@@ -664,4 +664,4 @@ export class CuePlaygroundElement extends HTMLElement {
   _emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
 }
 
-if (typeof customElements !== 'undefined' && !customElements.get('cue-playground')) customElements.define('cue-playground', CuePlaygroundElement);
+if (typeof customElements !== 'undefined' && !customElements.get('qew-playground')) customElements.define('qew-playground', QewPlaygroundElement);

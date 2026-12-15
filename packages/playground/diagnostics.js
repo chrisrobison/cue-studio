@@ -1,4 +1,4 @@
-// Cue Playground: turn compiler errors and warnings into positioned, human-readable diagnostics.
+// Qew Playground: turn compiler errors and warnings into positioned, human-readable diagnostics.
 // The compiler reports a line; the column is a best effort (the token the message quotes, else the first word on the line).
 
 /** @returns {{severity:'error'|'warning', line:number|null, column:number|null, endColumn:number|null, message:string}} */

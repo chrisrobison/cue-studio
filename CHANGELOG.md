@@ -2,19 +2,33 @@
 
 ## v0.5.0 (2026-12-15)
 
+### Renamed: Cue is now Qew
+The project, language and tools were renamed because the old name was already taken. Everything that said `cue` now says `qew`:
+
+| Before | Now |
+|---|---|
+| Cue, Cue Studio, `cue-studio` | Qew, Qew Studio, `qew-studio` |
+| `.cue` files, `text/cue`, `application/cue-timeline+json` | `.qew` files, `text/qew`, `application/qew-timeline+json` |
+| `cue build / render / thumb / compile / studio` | `qew build / render / thumb / compile / studio` (`packages/bin/qew.js`) |
+| `<cue-player>`, `<cue-playground>`, `CuePlayer`, `CueError` | `<qew-player>`, `<qew-playground>`, `QewPlayer`, `QewError` |
+| `@cue-studio/cue-player`, `@cue-studio/cue-playground` | `@qew-studio/qew-player`, `@qew-studio/qew-playground` |
+| timeline `format: "cue-timeline"`, share links `#cue=`, `window.cueStudio` | `"qew-timeline"`, `#qew=`, `window.qewStudio` |
+
+Compatibility: players still read timelines whose `format` is `"cue-timeline"` and share links that use `#cue=`. Source files need their extension changed to `.qew`, and the old HTML element, script types and package names are gone. Entries for v0.4.0 and earlier below keep the names they were released under.
+
 v0.5 is about naming and reusing things in a script, and about getting media into a timeline without typing. The larger runtime/animation plan that was sketched for this milestone (regions, keyframe `animate`, a runtime variable API, independent component timelines, and so on) is deferred, not scheduled; SPEC §9 lists it.
 
 ### Language: values, sequences and includes
-- `const`, `param` and `var` declarations with `$ref` and `${ref}` references, typed substitution (never textual), nested namespaces, circular and undefined reference errors, parameter defaults and overrides (`compileTimeline(src, { params })`, `cue --param NAME=VALUE`).
+- `const`, `param` and `var` declarations with `$ref` and `${ref}` references, typed substitution (never textual), nested namespaces, circular and undefined reference errors, parameter defaults and overrides (`compileTimeline(src, { params })`, `qew --param NAME=VALUE`).
 - Reusable `sequence NAME(params)` and `use NAME(args) [as INSTANCE]` with per-instance local time origin and namespace.
-- `include "file.cue" [as NS]` and `display NS [as INSTANCE]` with per-instance parameters; media resolve relative to the declaring file; circular and missing includes reported with file and line. New async loader layer (`packages/loader`) keeps the core pure; the Node adapter confines includes to an authorized root (realpath, symlink-safe). The CLI and the Studio server use it; Studio's in-browser editor, the playground and `<cue-player>` compile a single script, so `include` is not available there.
+- `include "file.qew" [as NS]` and `display NS [as INSTANCE]` with per-instance parameters; media resolve relative to the declaring file; circular and missing includes reported with file and line. New async loader layer (`packages/loader`) keeps the core pure; the Node adapter confines includes to an authorized root (realpath, symlink-safe). The CLI and the Studio server use it; Studio's in-browser editor, the playground and `<qew-player>` compile a single script, so `include` is not available there.
 - Timeline IR 0.5: `variables`, clip `bind` and `file`; `evaluate(timeline, t, context)` takes runtime variable values. v0.2 to v0.4 timelines still play.
 
 ### Studio: Library
 - New **Library** tab beside the source: thumbnails of the project's images, video (hover to preview) and audio with durations, a marker on media the script already uses, search and All / Images / Video / Audio / Text filters, and five text styles (Title, Lower third, Caption, LIVE bug, Ticker line).
 - **Drag onto the timeline**: a tile dropped on a track becomes a clip at the time under the pointer (snapping, Shift to bypass); audio goes to an audio track even if dropped on a picture track. Double-click, Enter or the **+** on a tile adds it at the playhead. Everything is an ordinary text edit, so undo, snapping and the inspector work as usual.
 - **Drop files from the desktop** onto the Library or the timeline to add them (same as **Add media**).
-- Media listing: `cue studio` serves `GET /api/library?base=...` (media under the script's folder, three levels deep, no symlinks, confined to the served root); static hosting uses the new `examples/library.json` (`node examples/make-library.mjs` regenerates it; a test checks it is current).
+- Media listing: `qew studio` serves `GET /api/library?base=...` (media under the script's folder, three levels deep, no symlinks, confined to the served root); static hosting uses the new `examples/library.json` (`node examples/make-library.mjs` regenerates it; a test checks it is current).
 - A drag carries only a tile id that Studio resolves itself, so a foreign page cannot drop text into your script.
 
 ### Fixes
@@ -22,11 +36,11 @@ v0.5 is about naming and reusing things in a script, and about getting media int
 - **Studio**: the header no longer clips the Compile button or wraps button labels on laptop-width windows; it wraps onto a second row when it has to.
 
 ### Examples
-- New opening sting `examples/media/cue-overture.mp3` (2.8 s, stereo, 57 KB, converted from the project's `cue-overture.wav`), used in the news lower-thirds and titles examples (the titles example also plays its last two chords as an outro, using `from 1.52s`, so no separate file is needed); credited in `examples/media/CREDITS.md`, listed in the Library via `examples/library.json`.
+- New opening sting `examples/media/qew-overture.mp3` (2.8 s, stereo, 57 KB, converted from the project's `qew-overture.wav`), used in the news lower-thirds and titles examples (the titles example also plays its last two chords as an outro, using `from 1.52s`, so no separate file is needed); credited in `examples/media/CREDITS.md`, listed in the Library via `examples/library.json`.
 - The news lower-thirds example now plays over a reporter clip (`examples/media/reporter.mp4`, AI-generated with MiniMax H3 Swift via OpenArt.ai, 864x480; credited in `examples/media/CREDITS.md`).
 
 ### Packages
-- The three versions (root, player, playground) are 0.5.0 and the bundles in `dist/` are rebuilt. The CDN snippets in the README and on the landing page still point at `@0.4`: switch them to `@0.5` once 0.5.0 is published to npm.
+- The three versions (root, player, playground) are 0.5.0 and the bundles in `dist/` are rebuilt. The packages are published under their new names starting at 0.5.0 (`@qew-studio/qew-player`, `@qew-studio/qew-playground`); the CDN snippets point at `@0.5`, so they work once 0.5.0 is on npm. The old `@cue-studio/*` packages stay at 0.4 and should be deprecated in favour of the new ones.
 
 ## v0.4.0 (2026-12-13)
 

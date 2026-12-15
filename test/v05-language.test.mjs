@@ -132,9 +132,9 @@ at 20s
 });
 
 // --- includes ---------------------------------------------------------------------------------------------
-const MAIN = `include "branding.cue"
-include "overlays/ticker.cue" as ticker
-include "overlays/clock.cue" as clock
+const MAIN = `include "branding.qew"
+include "overlays/ticker.qew" as ticker
+include "overlays/clock.qew" as clock
 show "Modular"
 duration 30s
 at 0s
@@ -142,87 +142,87 @@ at 0s
   display clock
   text "Hello" color $navy duration 5s`;
 const FILES = {
-  'main.cue': MAIN,
-  'branding.cue': 'const navy "#08204a"\nconst red "#cc2026"',
-  'overlays/ticker.cue': 'param speed 120\nvar headlines\n  "A"\n  "B"\nat 0s\n  text "tick ${speed}" on track strip position bottom duration 10s as strip\n  image "media/ticker.png" duration 10s',
-  'overlays/clock.cue': 'var time "12:00"\nat 0s\n  text $time duration 10s\n  image "../media/clock.png" duration 10s on track faces',
+  'main.qew': MAIN,
+  'branding.qew': 'const navy "#08204a"\nconst red "#cc2026"',
+  'overlays/ticker.qew': 'param speed 120\nvar headlines\n  "A"\n  "B"\nat 0s\n  text "tick ${speed}" on track strip position bottom duration 10s as strip\n  image "media/ticker.png" duration 10s',
+  'overlays/clock.qew': 'var time "12:00"\nat 0s\n  text $time duration 10s\n  image "../media/clock.png" duration 10s on track faces',
 };
 test('includes: definitions import, components namespace tracks/vars/names, media resolve relative to the declaring file', async () => {
-  const { timeline, files } = await compileProject('main.cue', mem(FILES));
-  assert.deepEqual(files.sort(), ['branding.cue', 'main.cue', 'overlays/clock.cue', 'overlays/ticker.cue']);
+  const { timeline, files } = await compileProject('main.qew', mem(FILES));
+  assert.deepEqual(files.sort(), ['branding.qew', 'main.qew', 'overlays/clock.qew', 'overlays/ticker.qew']);
   assert.equal(timeline.clips.find(c => c.text === 'Hello').props.color, '#08204a');
   assert.deepEqual(Object.keys(timeline.variables).sort(), ['clock.time', 'ticker.headlines']);
   const strip = timeline.clips.find(c => c.text === 'tick 120');
-  assert.equal(strip.track, 'ticker.strip'); assert.equal(strip.name, 'ticker.strip'); assert.equal(strip.file, 'overlays/ticker.cue');
+  assert.equal(strip.track, 'ticker.strip'); assert.equal(strip.name, 'ticker.strip'); assert.equal(strip.file, 'overlays/ticker.qew');
   assert.deepEqual(timeline.clips.filter(c => c.type === 'image').map(c => c.source).sort(), ['media/clock.png', 'overlays/media/ticker.png']);
   assert.ok(timeline.clips.find(c => c.type === 'image' && c.source === 'media/clock.png').track === 'clock.faces');
   assert.ok(evaluate(timeline, 1).layers.some(l => l.text === '12:00'));
 });
 test('the same component can be instantiated repeatedly with different parameters', async () => {
-  const files = { ...FILES, 'main.cue': `include "overlays/ticker.cue" as ticker\nduration 30s\nat 0s\n  display ticker as top\n    param speed 200\n  display ticker as bottom\n    param speed 50` };
-  const { timeline } = await compileProject('main.cue', mem(files));
+  const files = { ...FILES, 'main.qew': `include "overlays/ticker.qew" as ticker\nduration 30s\nat 0s\n  display ticker as top\n    param speed 200\n  display ticker as bottom\n    param speed 50` };
+  const { timeline } = await compileProject('main.qew', mem(files));
   assert.deepEqual(timeline.clips.filter(c => c.type === 'text').map(c => c.text).sort(), ['tick 200', 'tick 50']);
   assert.deepEqual(Object.keys(timeline.variables).sort(), ['bottom.headlines', 'top.headlines']);
-  await assert.rejects(compileProject('main.cue', mem({ ...files, 'main.cue': files['main.cue'].replace('as top', '').replace('as bottom', '') })), /already exists/);
-  await assert.rejects(compileProject('main.cue', mem({ ...files, 'main.cue': files['main.cue'].replace('param speed 200', 'param speed "fast"') })), /overlays\/ticker\.cue: Line 1: parameter 'speed' expects number|expects number, got string/);
+  await assert.rejects(compileProject('main.qew', mem({ ...files, 'main.qew': files['main.qew'].replace('as top', '').replace('as bottom', '') })), /already exists/);
+  await assert.rejects(compileProject('main.qew', mem({ ...files, 'main.qew': files['main.qew'].replace('param speed 200', 'param speed "fast"') })), /overlays\/ticker\.qew: Line 1: parameter 'speed' expects number|expects number, got string/);
 });
 test('namespaces isolate components from each other and from the includer', async () => {
   const files = {
-    'main.cue': 'include "a.cue" as a\ninclude "b.cue" as b\nduration 10s\nat 0s\n  display a\n  display b',
-    'a.cue': 'const color "red"\nat 0s\n  text "A" color $color duration 2s',
-    'b.cue': 'at 0s\n  text "B" color $color duration 2s',
+    'main.qew': 'include "a.qew" as a\ninclude "b.qew" as b\nduration 10s\nat 0s\n  display a\n  display b',
+    'a.qew': 'const color "red"\nat 0s\n  text "A" color $color duration 2s',
+    'b.qew': 'at 0s\n  text "B" color $color duration 2s',
   };
-  await assert.rejects(compileProject('main.cue', mem(files)), /b\.cue: Line 3: undefined reference '\$color'|b\.cue: Line 2: undefined reference/);
-  files['b.cue'] = 'const color "blue"\nat 0s\n  text "B" color $color duration 2s';
-  const { timeline } = await compileProject('main.cue', mem(files));
+  await assert.rejects(compileProject('main.qew', mem(files)), /b\.qew: Line 3: undefined reference '\$color'|b\.qew: Line 2: undefined reference/);
+  files['b.qew'] = 'const color "blue"\nat 0s\n  text "B" color $color duration 2s';
+  const { timeline } = await compileProject('main.qew', mem(files));
   assert.deepEqual(timeline.clips.map(c => [c.text, c.props.color]).sort(), [['A', 'red'], ['B', 'blue']]);
   assert.deepEqual(timeline.clips.map(c => c.track).sort(), ['a.text', 'b.text']);
 });
 test('sequences in included files; $ns.CONST access', async () => {
   const files = {
-    'main.cue': 'include "lib/thirds.cue" as lib\nduration 20s\nat 2s\n  use lib.third("Ada") \n  text $lib.accent color $lib.accent duration 1s on track x',
-    'lib/thirds.cue': 'const accent "#ff0000"\nsequence third(who)\n  at 0s\n    text $who color $accent duration 3s\n    image "face.png" duration 3s',
+    'main.qew': 'include "lib/thirds.qew" as lib\nduration 20s\nat 2s\n  use lib.third("Ada") \n  text $lib.accent color $lib.accent duration 1s on track x',
+    'lib/thirds.qew': 'const accent "#ff0000"\nsequence third(who)\n  at 0s\n    text $who color $accent duration 3s\n    image "face.png" duration 3s',
   };
-  const { timeline } = await compileProject('main.cue', mem(files));
+  const { timeline } = await compileProject('main.qew', mem(files));
   assert.equal(timeline.clips.find(c => c.text === 'Ada').props.color, '#ff0000');
   assert.equal(timeline.clips.find(c => c.type === 'image').source, 'lib/face.png');
   assert.equal(timeline.clips.find(c => c.text === '#ff0000').start, 2);
 });
 test('include errors: missing file, circular, syntax error in an included file, impure unaliased include', async () => {
-  await assert.rejects(compileProject('main.cue', mem({ 'main.cue': 'duration 5s\n\ninclude "gone.cue" as g\nat 0s\n  display g' })), /Line 3: cannot include "gone\.cue" \(gone\.cue\): file not found/);
-  await assert.rejects(compileProject('main.cue', mem({ 'main.cue': 'include "a.cue" as a\nat 0s\n  display a', 'a.cue': 'include "sub/b.cue" as b\nat 0s\n  text "a" duration 1s', 'sub/b.cue': 'include "../main.cue" as m\nat 0s\n  text "b" duration 1s' })), /circular include: main\.cue → a\.cue → sub\/b\.cue → main\.cue/);
-  await assert.rejects(compileProject('main.cue', mem({ 'main.cue': 'include "a.cue" as a\nat 0s\n  display a', 'a.cue': 'at 0s\n  text "ok" duration 1s\n  text "bad" colour red' })), /a\.cue: Line 3: unknown option 'colour'/);
-  await assert.rejects(compileProject('main.cue', mem({ 'main.cue': 'include "a.cue"\nat 0s\n  text "x" duration 1s', 'a.cue': 'at 0s\n  text "ok" duration 1s' })), /contains timeline instructions/);
-  assert.throws(() => compileTimeline('include "a.cue" as a\nat 0s\n  display a'), /has not been loaded/);
+  await assert.rejects(compileProject('main.qew', mem({ 'main.qew': 'duration 5s\n\ninclude "gone.qew" as g\nat 0s\n  display g' })), /Line 3: cannot include "gone\.qew" \(gone\.qew\): file not found/);
+  await assert.rejects(compileProject('main.qew', mem({ 'main.qew': 'include "a.qew" as a\nat 0s\n  display a', 'a.qew': 'include "sub/b.qew" as b\nat 0s\n  text "a" duration 1s', 'sub/b.qew': 'include "../main.qew" as m\nat 0s\n  text "b" duration 1s' })), /circular include: main\.qew → a\.qew → sub\/b\.qew → main\.qew/);
+  await assert.rejects(compileProject('main.qew', mem({ 'main.qew': 'include "a.qew" as a\nat 0s\n  display a', 'a.qew': 'at 0s\n  text "ok" duration 1s\n  text "bad" colour red' })), /a\.qew: Line 3: unknown option 'colour'/);
+  await assert.rejects(compileProject('main.qew', mem({ 'main.qew': 'include "a.qew"\nat 0s\n  text "x" duration 1s', 'a.qew': 'at 0s\n  text "ok" duration 1s' })), /contains timeline instructions/);
+  assert.throws(() => compileTimeline('include "a.qew" as a\nat 0s\n  display a'), /has not been loaded/);
 });
 test('timing errors inside an included file carry that file name', async () => {
-  await assert.rejects(compileProject('main.cue', mem({ 'main.cue': 'include "a.cue" as a\nduration 5s\nat 0s\n  display a', 'a.cue': 'at 0s\n  text "x" duration 1s\nafter nothing\n  text "y" duration 1s' })), /a\.cue: Line 3: unknown event 'nothing'/);
+  await assert.rejects(compileProject('main.qew', mem({ 'main.qew': 'include "a.qew" as a\nduration 5s\nat 0s\n  display a', 'a.qew': 'at 0s\n  text "x" duration 1s\nafter nothing\n  text "y" duration 1s' })), /a\.qew: Line 3: unknown event 'nothing'/);
 });
 test('loading is cached and deterministic', async () => {
   let reads = 0;
   const r = mem(FILES), read = async p => { reads++; return r.read(p); };
-  const a = await compileProject('main.cue', { read }), b = await compileProject('main.cue', { read });
+  const a = await compileProject('main.qew', { read }), b = await compileProject('main.qew', { read });
   assert.deepEqual(a.timeline, b.timeline);
   assert.equal(reads, 2 * 4, 'each file is read once per load');
 });
 
 // --- Node adapter: authorized roots ----------------------------------------------------------------------
 test('node loader confines includes to the project root (.. and symlinks)', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'cue-root-'));
+  const dir = await mkdtemp(join(tmpdir(), 'qew-root-'));
   try {
     await mkdir(join(dir, 'project'), { recursive: true });
     await mkdir(join(dir, 'outside'));
-    await writeFile(join(dir, 'outside', 'secret.cue'), 'at 0s\n  text "secret" duration 1s');
-    await writeFile(join(dir, 'project', 'ok.cue'), 'at 0s\n  text "fine" duration 1s');
+    await writeFile(join(dir, 'outside', 'secret.qew'), 'at 0s\n  text "secret" duration 1s');
+    await writeFile(join(dir, 'project', 'ok.qew'), 'at 0s\n  text "fine" duration 1s');
     await symlink(join(dir, 'outside'), join(dir, 'project', 'link'));
     const entry = (name, body) => writeFile(join(dir, 'project', name), body);
-    await entry('good.cue', 'include "ok.cue" as ok\nduration 5s\nat 0s\n  display ok');
-    assert.equal((await compileFile(join(dir, 'project', 'good.cue'))).timeline.clips[0].text, 'fine');
-    await entry('dots.cue', 'include "../outside/secret.cue" as s\nduration 5s\nat 0s\n  display s');
-    await assert.rejects(compileFile(join(dir, 'project', 'dots.cue')), /outside the project root/);
-    await entry('sym.cue', 'include "link/secret.cue" as s\nduration 5s\nat 0s\n  display s');
-    await assert.rejects(compileFile(join(dir, 'project', 'sym.cue')), /outside the project root/);
+    await entry('good.qew', 'include "ok.qew" as ok\nduration 5s\nat 0s\n  display ok');
+    assert.equal((await compileFile(join(dir, 'project', 'good.qew'))).timeline.clips[0].text, 'fine');
+    await entry('dots.qew', 'include "../outside/secret.qew" as s\nduration 5s\nat 0s\n  display s');
+    await assert.rejects(compileFile(join(dir, 'project', 'dots.qew')), /outside the project root/);
+    await entry('sym.qew', 'include "link/secret.qew" as s\nduration 5s\nat 0s\n  display s');
+    await assert.rejects(compileFile(join(dir, 'project', 'sym.qew')), /outside the project root/);
     // A wider authorized root permits the ".." include.
-    assert.equal((await compileFile(join(dir, 'project', 'dots.cue'), { root: dir })).timeline.clips[0].text, 'secret');
+    assert.equal((await compileFile(join(dir, 'project', 'dots.qew'), { root: dir })).timeline.clips[0].text, 'secret');
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

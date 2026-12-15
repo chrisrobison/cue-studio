@@ -8,7 +8,7 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const LIST = JSON.parse(readFileSync(`${ROOT}examples/index.json`, 'utf8'));
 
 test('every example has a thumbnail', () => {
-  for (const e of LIST) assert.ok(existsSync(`${ROOT}examples/thumbs/${e.file.replace(/\.cue$/, '')}.jpg`), `${e.file} needs thumbs/*.jpg (node examples/make-thumbs.mjs)`);
+  for (const e of LIST) assert.ok(existsSync(`${ROOT}examples/thumbs/${e.file.replace(/\.qew$/, '')}.jpg`), `${e.file} needs thumbs/*.jpg (node examples/make-thumbs.mjs)`);
 });
 
 test('gallery page', { skip: !chromePath() && 'Chrome not found', timeout: 60_000 }, async t => {
@@ -38,21 +38,21 @@ test('gallery page', { skip: !chromePath() && 'Chrome not found', timeout: 60_00
   assert.equal(await page.eval(`(() => { const q = document.getElementById('q'); q.value = 'kiosk'; q.dispatchEvent(new Event('input')); return document.querySelectorAll('.card').length > 0; })()`), true);
   await page.eval(`(() => { const q = document.getElementById('q'); q.value = ''; q.dispatchEvent(new Event('input')); })()`);
 
-  assert.equal(await page.eval(`!!document.querySelector('cue-playground')`), false, 'no playground (so no media or editor) before an example is opened');
+  assert.equal(await page.eval(`!!document.querySelector('qew-playground')`), false, 'no playground (so no media or editor) before an example is opened');
   await page.eval(`document.querySelector('.shot').click()`);
-  await wait(`document.querySelector('cue-playground')?.duration > 0`);
-  assert.equal(await page.eval(`document.querySelectorAll('cue-playground').length`), 1);
+  await wait(`document.querySelector('qew-playground')?.duration > 0`);
+  assert.equal(await page.eval(`document.querySelectorAll('qew-playground').length`), 1);
   assert.equal(await page.eval(`document.querySelector('.card.open h2').textContent`), LIST[0].title);
 
   // editable source, experiments from the manifest, and only one playground at a time
-  const ex = await page.eval(`(async () => { const pg = document.querySelector('cue-playground'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const ex = await page.eval(`(async () => { const pg = document.querySelector('qew-playground'); const sleep = ms => new Promise(r => setTimeout(r, ms));
     const buttons = [...pg.shadowRoot.querySelectorAll('.exp button[data-i]')].map(b => b.textContent);
     pg.shadowRoot.querySelector('.exp button[data-i="0"]').click(); await sleep(500);
     const changed = pg.source !== (await (await fetch(${JSON.stringify(LIST[0].file)})).text());
     document.querySelectorAll('.card .shot')[1].click(); await sleep(200);
-    return { buttons, changed, n: document.querySelectorAll('cue-playground').length, hash: location.hash, studio: !!pg.shadowRoot.querySelector('.toolbar') }; })()`);
+    return { buttons, changed, n: document.querySelectorAll('qew-playground').length, hash: location.hash, studio: !!pg.shadowRoot.querySelector('.toolbar') }; })()`);
   assert.deepEqual(ex.buttons, LIST[0].experiments.map(x => x.label));
   assert.ok(ex.changed, 'an experiment edits the source');
   assert.equal(ex.n, 1, 'opening another example removes the first playground');
-  assert.equal(ex.hash, `#pg=${LIST[1].file.replace(/\.cue$/, '')}`);
+  assert.equal(ex.hash, `#pg=${LIST[1].file.replace(/\.qew$/, '')}`);
 });

@@ -1,4 +1,4 @@
-// Cue Core: source text -> abstract syntax tree. Indentation-based, strict, line-numbered errors.
+// Qew Core: source text -> abstract syntax tree. Indentation-based, strict, line-numbered errors.
 import { seconds, isTime, fail } from './time.js';
 
 // --- Lexer -------------------------------------------------------------------------------------
@@ -326,10 +326,10 @@ export function parse(source, { module = false } = {}) {
     if (op === 'include') {
       if (parent.type !== 'root') fail(line, 'include must be top level');
       const a = words.slice(1);
-      if (!a.length || !isQuoted(a[0])) fail(line, "expected include \"path.cue\" [as NAME]");
+      if (!a.length || !isQuoted(a[0])) fail(line, "expected include \"path.qew\" [as NAME]");
       const inc = { path: str(a[0], line), alias: null, line };
       if (a.length > 1) {
-        if (a[1] !== 'as' || !NAME.test(a[2] || '') || a.length !== 3) fail(line, "expected include \"path.cue\" [as NAME]");
+        if (a[1] !== 'as' || !NAME.test(a[2] || '') || a.length !== 3) fail(line, "expected include \"path.qew\" [as NAME]");
         inc.alias = a[2];
       }
       if (doc.includes.some(i => (i.alias ?? i.path) === (inc.alias ?? inc.path) && i.alias)) fail(line, `duplicate include alias '${inc.alias}'`);

@@ -1,7 +1,7 @@
 [
  {
-  "file": "first-cue.cue",
-  "title": "First cue",
+  "file": "first-qew.qew",
+  "title": "First qew",
   "category": "Basics",
   "thumbAt": 3,
   "loop": false,
@@ -19,7 +19,7 @@
     "edits": [
      {
       "find": "\"HELLO WORLD\"",
-      "replace": "\"HELLO, CUE\""
+      "replace": "\"HELLO, QEW\""
      },
      {
       "find": "crossfade 1s",
@@ -31,7 +31,7 @@
   ]
  },
  {
-  "file": "titles-and-overlays.cue",
+  "file": "titles-and-overlays.qew",
   "title": "Titles and overlays",
   "category": "Basics",
   "thumbAt": 3,
@@ -58,7 +58,7 @@
   ]
  },
  {
-  "file": "media-controls.cue",
+  "file": "media-controls.qew",
   "title": "Media controls",
   "category": "Basics",
   "thumbAt": 3,
@@ -104,7 +104,7 @@
   ]
  },
  {
-  "file": "signage-menu-board.cue",
+  "file": "signage-menu-board.qew",
   "title": "Café menu board",
   "category": "Signage",
   "thumbAt": 5,
@@ -131,7 +131,7 @@
   ]
  },
  {
-  "file": "lobby-kiosk-loop.cue",
+  "file": "lobby-kiosk-loop.qew",
   "title": "Lobby kiosk loop",
   "category": "Kiosk",
   "thumbAt": 20,
@@ -178,7 +178,7 @@
   ]
  },
  {
-  "file": "pitch-deck.cue",
+  "file": "pitch-deck.qew",
   "title": "Pitch deck",
   "category": "Presentation",
   "thumbAt": 26,
@@ -209,7 +209,7 @@
   ]
  },
  {
-  "file": "news-lower-thirds.cue",
+  "file": "news-lower-thirds.qew",
   "title": "News lower thirds",
   "category": "Broadcast",
   "thumbAt": 4,
@@ -237,14 +237,14 @@
   ]
  },
  {
-  "file": "launch-countdown.cue",
+  "file": "launch-countdown.qew",
   "title": "Launch countdown",
   "category": "Event",
   "thumbAt": 7.3,
   "loop": false,
   "description": "A ten-second countdown with beeps and a music bed that swells to liftoff.",
   "features": [
-   "audio cues",
+   "audio qews",
    "fade automation",
    "text colour"
   ],
@@ -275,7 +275,7 @@
   ]
  },
  {
-  "file": "vertical-social-ad.cue",
+  "file": "vertical-social-ad.qew",
   "title": "Vertical social ad",
   "category": "Social",
   "thumbAt": 6,
@@ -340,7 +340,7 @@
   ]
  },
  {
-  "file": "lyric-video.cue",
+  "file": "lyric-video.qew",
   "title": "Lyric video",
   "category": "Music",
   "thumbAt": 11,
@@ -382,7 +382,7 @@
   ]
  },
  {
-  "file": "photo-slideshow.cue",
+  "file": "photo-slideshow.qew",
   "title": "Photo slideshow",
   "category": "Slideshow",
   "thumbAt": 8,
@@ -409,7 +409,7 @@
   ]
  },
  {
-  "file": "audio-ducking-mix.cue",
+  "file": "audio-ducking-mix.qew",
   "title": "Audio ducking and pan",
   "category": "Audio",
   "thumbAt": 6,
@@ -441,19 +441,19 @@
   ]
  },
  {
-  "file": "cue-in-18-seconds.cue",
-  "title": "Cue in 18 seconds",
+  "file": "qew-in-18-seconds.qew",
+  "title": "Qew in 18 seconds",
   "category": "Showcase",
   "thumbAt": 6,
   "loop": true,
   "webaudio": false,
-  "description": "The flagship: Cue explained in Cue. Video and image layers, animated type, ticks pinned to the words, four beats chained with after.",
+  "description": "The flagship: Qew explained in Qew. Video and image layers, animated type, ticks pinned to the words, four beats chained with after.",
   "features": [
    "after NAME",
    "with NAME + T",
    "multiple tracks",
    "video + image",
-   "audio cues"
+   "audio qews"
   ],
   "experiments": [
    {
@@ -534,7 +534,7 @@
   ]
  },
  {
-  "file": "rich-media-300x250.cue",
+  "file": "rich-media-300x250.qew",
   "title": "300×250 banner",
   "category": "Advertising",
   "thumbAt": 5,

@@ -1,10 +1,10 @@
-// Cue Studio's Library: a browsable shelf of the media a project can use and of ready-made text styles. Drag a tile onto the
-// timeline (or double-click it, or press Enter) and the editor writes the clip into the .cue source like any other edit.
+// Qew Studio's Library: a browsable shelf of the media a project can use and of ready-made text styles. Drag a tile onto the
+// timeline (or double-click it, or press Enter) and the editor writes the clip into the .qew source like any other edit.
 // UI only: it holds no timeline logic, and what travels in a drag is just an id that this module resolves, so nothing a
 // foreign page drags in can put text into the script.
 import { kindOf } from './media-kinds.js';
 
-export const ASSET_MIME = 'application/x-cue-asset';
+export const ASSET_MIME = 'application/x-qew-asset';
 
 const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);

@@ -1,4 +1,4 @@
-// The visual timeline editor, driven with real pointer events in headless Chrome. Every edit must land in the .cue text.
+// The visual timeline editor, driven with real pointer events in headless Chrome. Every edit must land in the .qew text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromePath, serve, launch } from './chrome.mjs';
@@ -25,18 +25,18 @@ test('timeline editor', { skip: SKIP, timeout: 120_000 }, async t => {
   t.after(async () => { await chrome.close(); server.close(); });
   const page = await chrome.page(`${server.url}/packages/studio/index.html`);
   await page.viewport(1500, 1000);
-  await page.eval(`new Promise(r => { const f = () => window.cueStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
+  await page.eval(`new Promise(r => { const f = () => window.qewStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
   await page.eval(`(() => {
     const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
     window.T = {
       $, $$,
-      load(src) { $('#editor').value = src; window.cueStudio.history.reset(); window.cueStudio.editor.selected = null; window.cueStudio.compile(); },
+      load(src) { $('#editor').value = src; window.qewStudio.history.reset(); window.qewStudio.editor.selected = null; window.qewStudio.compile(); },
       text: () => $('#editor').value,
       clip: label => $$('.clip').find(c => c.textContent.startsWith(label)),
       fire(type, x, y, el = window) { el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, pointerId: 1 })); },
       // drag an element (or one of its handles) by dxSec seconds and dy pixels
       drag(el, { dx = 0, dy = 0, handle, shift = false } = {}) {
-        const bar = el.closest('.bar'), pps = bar.getBoundingClientRect().width / window.cueStudio.timeline.composition.duration;
+        const bar = el.closest('.bar'), pps = bar.getBoundingClientRect().width / window.qewStudio.timeline.composition.duration;
         const r = (handle ? el.querySelector('[data-h=' + handle + ']') : el).getBoundingClientRect();
         const x = handle === 'right' || handle === 'fadeover' ? r.right - 3 : handle === 'left' ? r.left + 3 : r.left + r.width / 2, y = r.top + r.height / 2;
         const target = handle ? el.querySelector('[data-h=' + handle + ']') : el;
@@ -50,7 +50,7 @@ test('timeline editor', { skip: SKIP, timeout: 120_000 }, async t => {
   })()`);
   const text = () => page.eval('T.text()');
   const load = src => page.eval(`T.load(${JSON.stringify(src)})`);
-  const compiled = () => page.eval('JSON.stringify(window.cueStudio.timeline.clips.map(c => [c.type, c.text ?? c.source, c.track, +c.start.toFixed(3), +c.end.toFixed(3), c.props.from]))').then(JSON.parse);
+  const compiled = () => page.eval('JSON.stringify(window.qewStudio.timeline.clips.map(c => [c.type, c.text ?? c.source, c.track, +c.start.toFixed(3), +c.end.toFixed(3), c.props.from]))').then(JSON.parse);
   await load(SRC);
 
   await t.test('draws tracks top layer first, clips, and the fade event', async () => {
@@ -62,7 +62,7 @@ test('timeline editor', { skip: SKIP, timeout: 120_000 }, async t => {
 
   await t.test('click selects and shows the clip inspector with its relations', async () => {
     await page.eval(`(() => { const c = T.clip('A'); const r = c.getBoundingClientRect(); T.fire('pointerdown', r.left + 20, r.top + 8, c); T.fire('pointerup', r.left + 20, r.top + 8); })()`);
-    assert.equal(await page.eval(`window.cueStudio.editor.selected`), 8);
+    assert.equal(await page.eval(`window.qewStudio.editor.selected`), 8);
     assert.match(await page.eval(`T.$('#inspector').textContent`), /text clip/);
     assert.equal(await page.eval(`T.$$('.clip.used').length`), 1, 'B is highlighted as depending on A');
   });
@@ -99,7 +99,7 @@ test('timeline editor', { skip: SKIP, timeout: 120_000 }, async t => {
     assert.match(await text(), /fade bg to 0\.2 over 3s as dim/);
     await page.eval(`T.drag(T.$('.fadeev'), { dx: 1, shift: true })`);
     assert.match(await text(), /fade bg to 0\.2 over 3s as dim/);
-    assert.equal(await page.eval(`window.cueStudio.timeline.clips.find(c => c.type === 'video').automation[0].start`), 13);
+    assert.equal(await page.eval(`window.qewStudio.timeline.clips.find(c => c.type === 'video').automation[0].start`), 13);
   });
 
   await t.test('inspector edits become text edits', async () => {
@@ -133,15 +133,15 @@ test('timeline editor', { skip: SKIP, timeout: 120_000 }, async t => {
   await t.test('split, duplicate, delete, undo and redo', async () => {
     const ONE = 'size 320x180\nduration 20s\nat 2s\n  text "A" duration 4s\n';
     await load(ONE);
-    await page.eval(`window.cueStudio.player.seek(4)`);
+    await page.eval(`window.qewStudio.player.seek(4)`);
     await page.eval(`(() => { const c = T.clip('A'), r = c.getBoundingClientRect(); T.fire('pointerdown', r.left + 5, r.top + 8, c); T.fire('pointerup', r.left + 5, r.top + 8); })()`);
     await page.eval(`[...T.$$('#tltools button')].find(b => b.textContent === 'Split').click()`);
     assert.deepEqual((await compiled()).filter(x => x[1] === 'A').map(x => [x[3], x[4]]), [[2, 4], [4, 6]]);
-    await page.eval(`window.cueStudio.history.undo()`);
+    await page.eval(`window.qewStudio.history.undo()`);
     assert.equal(await text(), ONE);
-    await page.eval(`window.cueStudio.history.redo()`);
+    await page.eval(`window.qewStudio.history.redo()`);
     assert.equal((await compiled()).filter(x => x[1] === 'A').length, 2);
-    await page.eval(`window.cueStudio.history.undo()`);
+    await page.eval(`window.qewStudio.history.undo()`);
     await load(SRC);
     // Delete key removes the selected clip; Ctrl+Z restores it
     await page.eval(`(() => { const c = T.clip('B'), r = c.getBoundingClientRect(); T.fire('pointerdown', r.left + 5, r.top + 8, c); T.fire('pointerup', r.left + 5, r.top + 8); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })); })()`);
@@ -152,7 +152,7 @@ test('timeline editor', { skip: SKIP, timeout: 120_000 }, async t => {
 
   await t.test('toolbar adds clips at the playhead; tracks can be reordered and renamed', async () => {
     await load(SRC);
-    await page.eval(`window.cueStudio.player.seek(8)`);
+    await page.eval(`window.qewStudio.player.seek(8)`);
     await page.eval(`[...T.$$('#tltools button')].find(b => b.textContent === '+ Text').click()`);
     assert.match(await text(), /at 8s\n  text "New text" on track fx duration 3s/);
     await page.eval(`[...T.$$('#tltools button')].find(b => b.textContent === '+ Track').click()`);
@@ -160,7 +160,7 @@ test('timeline editor', { skip: SKIP, timeout: 120_000 }, async t => {
     // move bg above fx: ▲ on the bg row (the lowest row)
     await load(SRC);
     await page.eval(`T.$$('.trow')[1].querySelector('.tbtns button').click()`);
-    assert.deepEqual(await page.eval(`window.cueStudio.timeline.tracks.map(t => [t.id, t.layer]).sort((a, b) => a[1] - b[1])`), [['fx', 0], ['bg', 1]]);
+    assert.deepEqual(await page.eval(`window.qewStudio.timeline.tracks.map(t => [t.id, t.layer]).sort((a, b) => a[1] - b[1])`), [['fx', 0], ['bg', 1]]);
     await load(SRC);
     await page.eval(`(() => { T.$$('.tname')[0].dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); const i = T.$('input.inline'); i.value = 'titles'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); })()`);
     assert.match(await text(), /track titles layer 3[^]*on track titles/);
@@ -170,7 +170,7 @@ test('timeline editor', { skip: SKIP, timeout: 120_000 }, async t => {
   await t.test('caret in the source selects the clip; the editor survives every shipped example', async () => {
     await load(SRC);
     await page.eval(`(() => { const e = T.$('#editor'); e.selectionStart = e.selectionEnd = e.value.indexOf('text "B"') + 3; e.dispatchEvent(new MouseEvent('click')); })()`);
-    assert.equal(await page.eval(`window.cueStudio.editor.selected`), 10);
+    assert.equal(await page.eval(`window.qewStudio.editor.selected`), 10);
     const names = await page.eval(`fetch('/examples/index.json').then(r => r.json()).then(l => l.map(e => e.file))`);
     for (const f of names) {
       const r = await page.eval(`(async () => { const src = await (await fetch('/examples/${f}')).text(); T.load(src);

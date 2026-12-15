@@ -1,15 +1,15 @@
-# The Cue guide
+# The Qew guide
 
-A friendly tour of Cue for people who make videos, signage, slideshows and presentations. No programming needed. If you
+A friendly tour of Qew for people who make videos, signage, slideshows and presentations. No programming needed. If you
 want the exact rules, they are in the [language spec](SPEC.md); if you just want to look something up, jump to the
 [cheat sheet](#cheat-sheet) or [common mistakes](#common-mistakes).
 
-**Quickest way to learn:** open [Cue Studio](packages/studio/) (`node packages/bin/cue.js studio --open`), pick an
+**Quickest way to learn:** open [Qew Studio](packages/studio/) (`node packages/bin/qew.js studio --open`), pick an
 example from the menu, change a number, and press <kbd>⌘/Ctrl</kbd>+<kbd>Enter</kbd>. The picture and the timeline
 below it update straight away.
 
 Contents: [1. A script is a timeline](#1-a-script-is-a-timeline) · [2. Moments](#2-moments-at) ·
-[3. Clips](#3-clips) · [4. Tracks](#4-tracks-the-idea-that-makes-cue-click) · [5. Fades](#5-fades-and-how-long-things-last) ·
+[3. Clips](#3-clips) · [4. Tracks](#4-tracks-the-idea-that-makes-qew-click) · [5. Fades](#5-fades-and-how-long-things-last) ·
 [6. Crossfades](#6-crossfades) · [7. Naming and relative timing](#7-naming-things-and-timing-relative-to-them) ·
 [8. Repeating](#8-repeating-with-every) · [9. Music and bars](#9-timing-to-music-bars-and-bpm) ·
 [10. Changing volume or opacity](#10-changing-a-tracks-level-over-time) · [11. Variety](#11-variety-pools-and-seeds) ·
@@ -19,10 +19,10 @@ Contents: [1. A script is a timeline](#1-a-script-is-a-timeline) · [2. Moments]
 
 ## 1. A script is a timeline
 
-A Cue file (`.cue`) is plain text. It says **what appears, and when**. Everything else (playing it, exporting it,
+A Qew file (`.qew`) is plain text. It says **what appears, and when**. Everything else (playing it, exporting it,
 rendering a video) is done for you.
 
-```cue
+```qew
 show "Hello"
 size 1920x1080
 duration 10s
@@ -37,7 +37,7 @@ at 1s
 
 **Indentation matters.** Indent with spaces (two is the habit), never tabs. A line indented under another line belongs to it.
 
-**Comments:** a `#` followed by a space starts a note to yourself that Cue ignores. (`#fff` with no space is a colour, not a comment.)
+**Comments:** a `#` followed by a space starts a note to yourself that Qew ignores. (`#fff` with no space is a colour, not a comment.)
 
 ```text
 # this whole line is a comment
@@ -67,7 +67,7 @@ Time values are a number plus a unit, **always with the unit**:
 
 `at` says when its indented lines happen, counted from the start of the show:
 
-```cue
+```qew
 show "Moments"
 duration 12s
 
@@ -91,7 +91,7 @@ video "media/intro.mp4"      audio "media/music.mp3"
 image "media/logo.png"       text  "Any words you like"
 ```
 
-File names are relative to the `.cue` file (in Studio, use **Add media** for files on your computer). Clips are
+File names are relative to the `.qew` file (in Studio, use **Add media** for files on your computer). Clips are
 followed by **options** that say how they look and sound. Put options on the same line, or indented underneath, or a
 mix. These two clips are identical:
 
@@ -121,9 +121,9 @@ The options you will use most:
 | `from 8s` | audio and video | start 8 seconds into the file |
 
 [SPEC §2.4](SPEC.md) lists every option (fonts, outlines, playback rate, stereo pan and more). If you use an option on
-a clip it doesn't apply to (say `volume` on text), Cue tells you rather than ignoring it.
+a clip it doesn't apply to (say `volume` on text), Qew tells you rather than ignoring it.
 
-## 4. Tracks: the idea that makes Cue click
+## 4. Tracks: the idea that makes Qew click
 
 Every clip sits on a **track**. Think of tracks as lanes in a video editor. Two rules explain almost everything:
 
@@ -142,7 +142,7 @@ You choose the track with `on track NAME`. If you don't, the clip goes on a defa
 
 Track names are just labels you make up (`title`, `lower`, `voice`, `logo`). Here is a replacement in action:
 
-```cue
+```qew
 show "Replacement"
 duration 12s
 
@@ -175,7 +175,7 @@ play at the same time (music and a voice-over); two on the *same* track replace 
 `fade in 1s` brings a clip up from nothing over one second; `fade out 1s` takes it away over the last second. They
 work for sound (volume) and pictures (opacity), and you can combine them:
 
-```cue
+```qew
 show "Fades"
 duration 10s
 
@@ -194,7 +194,7 @@ of the show. Fade-out always counts back from the moment the clip actually ends,
 A `crossfade` makes a clip **dissolve in over the one it replaces**, instead of cutting. The old clip stays solid
 underneath while the new one fades in on top.
 
-```cue
+```qew
 show "Crossfade"
 duration 20s
 
@@ -214,7 +214,7 @@ sound-to-sound blend.
 
 Instead of working out times by hand, give a clip a name with `as`, then place other things relative to it:
 
-```cue
+```qew
 show "Relative"
 duration 14s
 
@@ -236,7 +236,7 @@ after intro + 1s
 | `at NAME.start`, `at NAME.end` | the same thing, spelled out |
 
 Now if you change the title's `duration` or its start, everything attached to it moves too. Names are global in the
-file (so each must be unique), and an `after` can point at a clip that appears later in the script. Cue works out the order.
+file (so each must be unique), and an `after` can point at a clip that appears later in the script. Qew works out the order.
 
 `after NAME` only works if the named clip has a known length, so give it a `duration`.
 
@@ -245,7 +245,7 @@ file (so each must be unique), and an `after` can point at a clip that appears l
 `every` repeats everything inside it, over and over, until the show ends. Inside it, `at` counts from the start of
 *each* repeat.
 
-```cue
+```qew
 show "Repeating"
 duration 2m
 
@@ -256,13 +256,13 @@ every 30s
 ```
 
 A 2 minute show with `every 30s` plays the welcome-and-instruction cycle four times. For a screen that runs all day, give it a long `duration`
-and turn on looping in the player. See the [kiosk example](examples/lobby-kiosk-loop.cue).
+and turn on looping in the player. See the [kiosk example](examples/lobby-kiosk-loop.qew).
 
 ## 9. Timing to music: bars and bpm
 
 If your show follows music, time things in **bars** and set the tempo with `bpm`. At 96 bpm, one 4/4 bar lasts 2.5 seconds.
 
-```cue
+```qew
 show "In time"
 bpm 96
 duration 4 bars
@@ -278,14 +278,14 @@ at 3 bars
 ```
 
 Change `bpm 96` to `bpm 120` and every line moves to match. Seconds and bars can be mixed freely. See the
-[lyric video example](examples/lyric-video.cue).
+[lyric video example](examples/lyric-video.qew).
 
 ## 10. Changing a track's level over time
 
 `fade TRACK to VALUE over TIME` smoothly changes the volume (for sound) or opacity (for pictures) of whatever is
 currently playing on that track. The classic use is **ducking**: dipping the music under a voice-over.
 
-```cue
+```qew
 show "Ducking"
 duration 20s
 
@@ -300,13 +300,13 @@ at 14s
 ```
 
 The fade acts on the clip that is playing on that track *at that moment*. It does not carry over to a later clip, and if
-nothing is playing there you get a warning. See the [ducking example](examples/audio-ducking-mix.cue).
+nothing is playing there you get a warning. See the [ducking example](examples/audio-ducking-mix.qew).
 
 ## 11. Variety: pools and seeds
 
 A **pool** is a list of strings. `choose` picks one:
 
-```cue
+```qew
 show "Tips"
 duration 30s
 seed per-airing
@@ -333,11 +333,11 @@ Whatever the seed, one play-through is always consistent: dragging the playhead 
 
 ## 12. Names, reusable pieces and includes
 
-Once a script grows, you will repeat yourself: the same colour, the same lower-third style, the same station name. Cue lets you name a value once and build reusable pieces.
+Once a script grows, you will repeat yourself: the same colour, the same lower-third style, the same station name. Qew lets you name a value once and build reusable pieces.
 
-**Values.** `const` is a fixed value; `param` is a value with a default that can be overridden when you build (`cue build show.cue --param station="NEWS 7"`). Refer to either with `$name`, or inside a quoted string with `${name}`:
+**Values.** `const` is a fixed value; `param` is a value with a default that can be overridden when you build (`qew build show.qew --param station="NEWS 7"`). Refer to either with `$name`, or inside a quoted string with `${name}`:
 
-```cue
+```qew
 const navy "#08204a"
 param station "NEWS 24"
 const brand
@@ -351,7 +351,7 @@ A value can never change the structure of the line it lands in (a name that cont
 
 **Sequences.** A `sequence` is a block you can place again and again, with its own inputs. `use` puts it down at the current moment:
 
-```cue
+```qew
 sequence lower-third(name, role)
   at 0s
     text $name on track name position 5% 80% size 56 duration 5s as card
@@ -365,7 +365,7 @@ at 12s
 
 Times inside a sequence are relative to where it is used, so it works at any moment. Two instances share their tracks, so the second replaces the first if they overlap (as with any two clips on one track).
 
-**Includes.** Put shared definitions (your colours, your sequences) in their own file and `include "brand.cue"` at the top of each episode. `include "ticker.cue" as ticker` brings in a whole component, which you show with `display ticker`. Paths are relative to the file that includes them, and media paths are relative to the file that names them. Includes are read by the command line (`cue build`, `cue render`, `cue thumb`); Studio's editor and the web player take a single script, so use `const`, `param` and `sequence` there.
+**Includes.** Put shared definitions (your colours, your sequences) in their own file and `include "brand.qew"` at the top of each episode. `include "ticker.qew" as ticker` brings in a whole component, which you show with `display ticker`. Paths are relative to the file that includes them, and media paths are relative to the file that names them. Includes are read by the command line (`qew build`, `qew render`, `qew thumb`); Studio's editor and the web player take a single script, so use `const`, `param` and `sequence` there.
 
 ## 13. Play, export, and render
 
@@ -374,7 +374,7 @@ Times inside a sequence are relative to where it is used, so it works at any mom
 * **The Library** tab beside the source lists your media and some ready-made text styles (title, lower third, caption, LIVE bug, ticker). Drag a tile onto a track, or double-click it to add it at the playhead; you can also drop files from your desktop straight onto the timeline.
 * **Export HTML** gives you one self-contained web page, or a page plus a folder of media for big videos.
 * **Render** writes an MP4 or WebM video file, in your own browser or on a server with ffmpeg.
-* **Embed** with one script tag and a `<cue-player>` element. See the [README](README.md#cue-player).
+* **Embed** with one script tag and a `<qew-player>` element. See the [README](README.md#qew-player).
 
 ---
 
@@ -407,7 +407,7 @@ outline "#000" 3  pan -1..1      curve linear|equal-power
 # OTHER
 fade TRACK to 0.2 over 1s       stop            # a comment (note the space after #)
 const NAME value   param NAME value        # then $NAME, or ${NAME} inside a string
-sequence NAME(a, b) ...   use NAME(x, y)   include "file.cue"   # reuse (include: command line only)
+sequence NAME(a, b) ...   use NAME(x, y)   include "file.qew"   # reuse (include: command line only)
 ```
 
 Default tracks: `video` → `background`, `audio` → `music`, `image` → `overlay`, `text` → `text`.
@@ -423,7 +423,7 @@ Times: `500ms` `1.5s` `2m` `1h` (real time), `4 bars` `1 bar` (music time at `bp
 
 ## Common mistakes
 
-Cue reports problems as **`Line N: message`**, and Studio lists them under the editor (click one to jump to the line). It
+Qew reports problems as **`Line N: message`**, and Studio lists them under the editor (click one to jump to the line). It
 never silently ignores a typo. The most common ones:
 
 | You see | What happened | Fix |
@@ -432,7 +432,7 @@ never silently ignores a typo. The most common ones:
 | `expected a duration after 'duration'` | A time with no unit: `duration 2` | Add one: `duration 2s` |
 | `unknown option 'colour' for 'text'` | Misspelled option | Check the spelling; options are [listed above](#cheat-sheet) |
 | `'volume' does not apply to text` | An option used on the wrong kind of clip | Volume is for audio and video; text uses `opacity` |
-| `unknown instruction 'play'` | Not a Cue command (`play` was an old name) | Use `audio`, `video`, `image` or `text` |
+| `unknown instruction 'play'` | Not a Qew command (`play` was an old name) | Use `audio`, `video`, `image` or `text` |
 | `expected 'fade in TIME', 'fade out TIME' or 'fade in TIME out TIME'` | Just `fade 1s` | Say which: `fade in 1s` |
 | `unknown event 'intro'` | `after intro` but nothing is `as intro` | Name the clip with `as intro`, and check the spelling |
 | `expected center\|top\|… after 'position'` | Position isn't one of the keywords | Use e.g. `top-left`, or numbers like `20% 80%` |
@@ -454,5 +454,5 @@ never silently ignores a typo. The most common ones:
 * **A fade on a track with nothing playing** ("fade targets track 'music' but no clip is active there…") is ignored.
   Start the clip before the fade.
 * **`#fff` versus comments.** `# note` (with a space) is a comment; `#fff` is a colour. Colours in quotes work too: `"#fff"`.
-* **Can't hear `pan`?** Panning needs the Web Audio mixer: turn on **Mixer** in Studio, or add `webaudio` to `<cue-player>`.
-* **Media not found.** Paths are relative to the `.cue` file. In Studio, load files with **Add media** (they match by file name).
+* **Can't hear `pan`?** Panning needs the Web Audio mixer: turn on **Mixer** in Studio, or add `webaudio` to `<qew-player>`.
+* **Media not found.** Paths are relative to the `.qew` file. In Studio, load files with **Add media** (they match by file name).

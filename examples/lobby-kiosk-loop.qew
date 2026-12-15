@@ -1,6 +1,6 @@
 # Time-based looping kiosk: a lobby screen that never ends.
 # `every 30s` repeats the same two-card cycle for the whole composition; the tip on the second card is drawn from
-# a pool with a different pick on every cycle. Play it with `loop` (or <cue-player loop>) and it runs unattended.
+# a pool with a different pick on every cycle. Play it with `loop` (or <qew-player loop>) and it runs unattended.
 show "Lobby Kiosk"
 size 1920x1080
 fps 30

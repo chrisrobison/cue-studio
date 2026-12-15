@@ -1,5 +1,5 @@
-// Cue Web Runtime: plays a normalized Cue timeline with plain HTML5 elements.
-// Depends only on Cue Core's evaluator and the DOM. All timeline decisions come from evaluate(); this
+// Qew Web Runtime: plays a normalized Qew timeline with plain HTML5 elements.
+// Depends only on Qew Core's evaluator and the DOM. All timeline decisions come from evaluate(); this
 // file only maps that state onto <video>/<audio>/<img>/<div> elements and keeps media in sync.
 import { evaluate, mediaPosition } from '../core/evaluator.js';
 import { clamp } from '../core/time.js';
@@ -17,7 +17,7 @@ export function resolveMediaUrl(src, { assets, baseUrl, baseURI } = {}) {
   try { return new URL(src, baseUrl ?? baseURI ?? undefined).href; } catch { return src; }
 }
 
-export class CuePlayer {
+export class QewPlayer {
   /**
    * @param {HTMLElement} container  element to render into
    * @param {object} timeline        output of compileTimeline()

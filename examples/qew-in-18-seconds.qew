@@ -1,8 +1,8 @@
-# Cue in 18 seconds: the flagship. Four beats chained with `after`, so lengthening one beat moves every later beat.
+# Qew in 18 seconds: the flagship. Four beats chained with `after`, so lengthening one beat moves every later beat.
 # Words are pinned to their beat with `with`/`at NAME.start + T`, and the ticks are audio clips pinned the same way:
 # the sound and the picture can't drift apart because neither has a clock of its own.
 # Layout is explicit (text sizes and % positions), so the Portrait and Square experiments rewrite those lines on purpose.
-show "Cue: multimedia as code"
+show "Qew: multimedia as code"
 size 1280x720
 fps 30
 bpm 120
@@ -40,7 +40,7 @@ after b2
 with b3 + 1.5s
   text "Version-controlled." on track words3 position 50% 46% size 84 weight bold color "#e7b958" outline "#050510" 4 duration 3s fade in 400ms out 400ms
 with b3 + 2.2s
-  text "show \"Cue\"  ·  at 0s  ·  after b3" on track code position 50% 66% size 40 font "Menlo" color "#9ec97a" outline "#050510" 3 duration 2.3s fade in 300ms out 300ms
+  text "show \"Qew\"  ·  at 0s  ·  after b3" on track code position 50% 66% size 40 font "Menlo" color "#9ec97a" outline "#050510" 3 duration 2.3s fade in 300ms out 300ms
 with b3
   audio "media/beep.mp3" on track tick volume 0.5
 

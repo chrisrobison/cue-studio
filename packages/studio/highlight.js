@@ -1,4 +1,4 @@
-// Cue syntax highlighting for Studio's source editor. `tokenizeLine` is pure (and tested); `attachHighlight` layers a
+// Qew syntax highlighting for Studio's source editor. `tokenizeLine` is pure (and tested); `attachHighlight` layers a
 // coloured <pre> underneath the transparent textarea so the textarea stays the real, accessible editor.
 // The word lists mirror the parser (core/parser.js); test/highlight.test.mjs checks they stay in step, and also checks
 // the VS Code grammar in editors/vscode against them.

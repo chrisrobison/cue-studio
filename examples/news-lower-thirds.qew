@@ -14,7 +14,7 @@ pool headlines
 at 0s
   video "media/reporter.mp4" on track video duration 24s loop fit cover volume 0
   audio "media/music.mp3" on track music volume 0.25 fade in 2s
-  audio "media/cue-overture.mp3" on track sting volume 0.9 duration 3s   # the opening sting
+  audio "media/qew-overture.mp3" on track sting volume 0.9 duration 3s   # the opening sting
   text "● LIVE" on track live position top-left size 44 weight bold color "#ff4d4d" outline "#000" 3 duration 24s
 
 at 2.5s

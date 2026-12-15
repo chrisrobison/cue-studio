@@ -1,4 +1,4 @@
-// Browser integration tests: the <cue-player> element, Studio, and both HTML export modes run in real
+// Browser integration tests: the <qew-player> element, Studio, and both HTML export modes run in real
 // headless Chrome and are compared against the core evaluator. Skipped when Chrome is not installed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ import { chromePath, serve, launch } from './chrome.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const SKIP = chromePath() ? false : 'Chrome not found (set CHROME_BIN)';
-const timeline = compileTimeline(readFileSync(join(ROOT, 'examples/first-cue.cue'), 'utf8'));
+const timeline = compileTimeline(readFileSync(join(ROOT, 'examples/first-qew.qew'), 'utf8'));
 const TIMES = [0, 0.5, 1.5, 6.99, 7, 7.5, 8, 10.25, 12, 17.9, 19, 19.99];
 
 // Page-side helper: seek, let the renderer settle, report visible layers in paint order.
@@ -35,13 +35,13 @@ async function checkStates(page, sel) {
 }
 
 test('browser: component, Studio and both export modes', { skip: SKIP, timeout: 120_000 }, async t => {
-  const work = await mkdtemp(join(tmpdir(), 'cue-browser-'));
-  await buildPresentation({ input: join(ROOT, 'examples/first-cue.cue'), output: join(work, 'dir') + '/' });
-  await buildPresentation({ input: join(ROOT, 'examples/first-cue.cue'), output: join(work, 'embedded.html'), embed: true });
+  const work = await mkdtemp(join(tmpdir(), 'qew-browser-'));
+  await buildPresentation({ input: join(ROOT, 'examples/first-qew.qew'), output: join(work, 'dir') + '/' });
+  await buildPresentation({ input: join(ROOT, 'examples/first-qew.qew'), output: join(work, 'embedded.html'), embed: true });
   const project = await serve(ROOT), exported = await serve(work), chrome = await launch();
   t.after(async () => { await chrome.close(); project.close(); exported.close(); });
 
-  await t.test('<cue-player src> matches the core evaluator at every sampled time', async () => {
+  await t.test('<qew-player src> matches the core evaluator at every sampled time', async () => {
     const page = await chrome.page(`${project.url}/examples/embed.html`);
     await checkStates(page, '#a');
     await page.close();
@@ -55,10 +55,10 @@ test('browser: component, Studio and both export modes', { skip: SKIP, timeout: 
       await b.play(); await new Promise(r => setTimeout(r, 200));
       const out = { bPaused: b.paused, aPaused: a.paused, aTime: a.currentTime, bDur: b.duration, aDur: a.duration };
       b.pause();
-      const c = document.createElement('cue-player'); document.body.append(c);
+      const c = document.createElement('qew-player'); document.body.append(c);
       const errs = []; c.addEventListener('error', e => errs.push(e.detail));
       await c.load({ source: 'duration 5s\\nat 0s\\n  wobble' }).catch(() => {});
-      await c.load('missing.cue').catch(() => {});
+      await c.load('missing.qew').catch(() => {});
       out.errs = errs.map(e => [e.fatal, e.line, e.message.slice(0, 40)]);
       c.remove(); out.released = c._player === null;
       return out;
@@ -71,11 +71,11 @@ test('browser: component, Studio and both export modes', { skip: SKIP, timeout: 
   });
   await t.test('directory export matches the evaluator and loads real media', async () => {
     const page = await chrome.page(`${exported.url}/dir/index.html`);
-    await checkStates(page, 'cue-player');
-    const media = await page.eval(`[...document.querySelector('cue-player').shadowRoot.querySelectorAll('video')].map(v => v.currentSrc.split('/').slice(-2).join('/'))`);
+    await checkStates(page, 'qew-player');
+    const media = await page.eval(`[...document.querySelector('qew-player').shadowRoot.querySelectorAll('video')].map(v => v.currentSrc.split('/').slice(-2).join('/'))`);
     assert.ok(media.every(m => m.startsWith('assets/')), media.join());
     // real footage can take a moment to buffer on a slow machine: wait for it rather than sampling once
-    const rs = await page.eval(`(async () => { const el = document.querySelector('cue-player'); await (${SNAP})(el, 3); const v = el.shadowRoot.querySelector('video');
+    const rs = await page.eval(`(async () => { const el = document.querySelector('qew-player'); await (${SNAP})(el, 3); const v = el.shadowRoot.querySelector('video');
       for (let i = 0; i < 50 && v.readyState < 2; i++) await new Promise(r => setTimeout(r, 100)); return v.readyState; })()`);
     assert.ok(rs >= 2, `video readyState ${rs}`);
     await page.close();
@@ -83,16 +83,16 @@ test('browser: component, Studio and both export modes', { skip: SKIP, timeout: 
   await t.test('embedded export works from file:// and matches the evaluator', async () => {
     const page = await chrome.page(pathToFileURL(join(work, 'embedded.html')).href);
     await page.eval(`new Promise(r => setTimeout(r, 1500))`);
-    await checkStates(page, 'cue-player');
+    await checkStates(page, 'qew-player');
     const errs = await page.eval(`document.querySelectorAll('script[src], link[href]').length`);
     assert.equal(errs, 0);
     await page.close();
   });
   await t.test('play runs to the end: ended fires once, paused, composition empty', async () => {
     const page = await chrome.page(`${exported.url}/dir/index.html`);
-    await page.eval(ready('cue-player'));
+    await page.eval(ready('qew-player'));
     const r = await page.eval(`(async () => {
-      const el = document.querySelector('cue-player'); let ended = 0; el.addEventListener('ended', () => ended++);
+      const el = document.querySelector('qew-player'); let ended = 0; el.addEventListener('ended', () => ended++);
       el.seek(19.2); await el.play(); await new Promise(r => setTimeout(r, 1500));
       return { ended, paused: el.paused, t: el.currentTime, layers: el.shadowRoot.querySelectorAll('.stage > div > div > *').length };
     })()`);
@@ -103,10 +103,10 @@ test('browser: component, Studio and both export modes', { skip: SKIP, timeout: 
     const page = await chrome.page(`${project.url}/examples/embed.html`);
     const r = await page.eval(`(async () => {
       const { compileTimeline } = await import('/packages/core/index.js');
-      const { CuePlayer } = await import('/packages/runtime/player.js');
+      const { QewPlayer } = await import('/packages/runtime/player.js');
       const host = document.createElement('div'); host.style.width = '320px'; document.body.append(host);
       const tl = compileTimeline('duration 30s\\nat 0s\\n  audio "music.mp3" on track m loop from 2s pan -0.5\\nat 0s\\n  audio "nope.mp3" on track n');
-      const p = new CuePlayer(host, tl, { webAudio: true, baseUrl: location.origin + '/examples/media/' });
+      const p = new QewPlayer(host, tl, { webAudio: true, baseUrl: location.origin + '/examples/media/' });
       const errors = []; p.on('mediaerror', e => errors.push(e.source));
       p.seek(1); await p.play();
       for (let i = 0; i < 100 && !p.mixer.voices.size; i++) await new Promise(r => setTimeout(r, 50));
@@ -128,9 +128,9 @@ test('browser: component, Studio and both export modes', { skip: SKIP, timeout: 
   });
   await t.test('Studio compiles, previews, seeks and shows the inspector', async () => {
     const page = await chrome.page(`${project.url}/packages/studio/index.html`);
-    await page.eval(`new Promise(r => { const f = () => window.cueStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
+    await page.eval(`new Promise(r => { const f = () => window.qewStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
     const r = await page.eval(`(async () => {
-      const s = window.cueStudio; s.player.seek(7.5); await new Promise(r => setTimeout(r, 200));
+      const s = window.qewStudio; s.player.seek(7.5); await new Promise(r => setTimeout(r, 200));
       return { msg: document.querySelector('#message').textContent, clips: document.querySelectorAll('.clip').length,
         overlaps: document.querySelectorAll('.overlap').length, clock: document.querySelector('#clock').textContent, rows: document.querySelectorAll('.trow').length };
     })()`);
@@ -139,7 +139,7 @@ test('browser: component, Studio and both export modes', { skip: SKIP, timeout: 
   });
   await t.test('Studio exports: single HTML (embedded media) and zip (HTML + assets)', async () => {
     const page = await chrome.page(`${project.url}/packages/studio/index.html`);
-    await page.eval(`new Promise(r => { const f = () => window.cueStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
+    await page.eval(`new Promise(r => { const f = () => window.qewStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
     const grab = id => page.eval(`(async () => {
       let got; const orig = HTMLAnchorElement.prototype.click;
       HTMLAnchorElement.prototype.click = function () { got = { name: this.download, href: this.href }; };
@@ -152,18 +152,18 @@ test('browser: component, Studio and both export modes', { skip: SKIP, timeout: 
       return { name: got.name, size: buf.length, b64: btoa(bin) };
     })()`);
     const single = await grab('#export-single');
-    assert.equal(single.name, 'my-first-cue.html', single.error);
+    assert.equal(single.name, 'my-first-qew.html', single.error);
     const html = Buffer.from(single.b64, 'base64').toString('utf8');
     assert.match(html, /data:video\/mp4;base64,/);
     assert.match(html, /data:image\/png;base64,/);
-    assert.match(html, /customElements\.define\('cue-player'/);
+    assert.match(html, /customElements\.define\('qew-player'/);
     const f = join(work, 'studio-single.html'); await writeFile(f, html);
     const p2 = await chrome.page(pathToFileURL(f).href);       // the exported file really plays on its own
     await p2.eval(`new Promise(r => setTimeout(r, 1500))`);
-    await checkStates(p2, 'cue-player');
+    await checkStates(p2, 'qew-player');
     await p2.close();
     const z = await grab('#export-zip');
-    assert.equal(z.name, 'my-first-cue.zip', z.error);
+    assert.equal(z.name, 'my-first-qew.zip', z.error);
     await writeFile(join(work, 's.zip'), Buffer.from(z.b64, 'base64'));
     const list = spawnSync('unzip', ['-l', join(work, 's.zip')], { encoding: 'utf8' });
     if (!list.error) {
@@ -175,8 +175,8 @@ test('browser: component, Studio and both export modes', { skip: SKIP, timeout: 
   });
   await t.test('Studio reports compile errors with a line number', async () => {
     const page = await chrome.page(`${project.url}/packages/studio/index.html`);
-    await page.eval(`new Promise(r => { const f = () => window.cueStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
-    const r = await page.eval(`(() => { document.querySelector('#editor').value = 'duration 5s\\nat 0s\\n  text "x" colour red'; window.cueStudio.compile();
+    await page.eval(`new Promise(r => { const f = () => window.qewStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
+    const r = await page.eval(`(() => { document.querySelector('#editor').value = 'duration 5s\\nat 0s\\n  text "x" colour red'; window.qewStudio.compile();
       return [document.querySelector('#message').textContent, document.querySelector('#problems').textContent]; })()`);
     assert.match(r[0], /^Line 3: unknown option 'colour'/);
     assert.match(r[1], /Line 3/);

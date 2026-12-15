@@ -1,4 +1,4 @@
-// Cue Core: the edit engine. The `.cue` text is the source of truth; every visual edit (drag a clip, change a property,
+// Qew Core: the edit engine. The `.qew` text is the source of truth; every visual edit (drag a clip, change a property,
 // add a track...) is a small, formatting-preserving change to that text. Pure functions: text in, text out. No DOM, no I/O.
 //
 //   const r = setOption(text, clipLine, 'volume', 0.5);   // -> { text, line? }
@@ -81,7 +81,7 @@ const lineSlice = (raw, a, b) => raw.slice(a, b + 1);
 const reindent = (lines, d) => lines.map(l => l.trim() ? (d >= 0 ? ' '.repeat(d) + l : l.slice(Math.min(-d, l.match(/^ */)[0].length))) : l);
 const unitOf = tok => /bars?$/.test(tok ?? '') ? 'bars' : 's';
 
-/** Seconds -> a Cue time token, in bars when `unit` is 'bars' (needs bpm), else seconds with millisecond precision. */
+/** Seconds -> a Qew time token, in bars when `unit` is 'bars' (needs bpm), else seconds with millisecond precision. */
 export function fmtTime(sec, { unit = 's', bpm = 85 } = {}) {
   if (unit === 'bars') { const b = Math.round(sec * bpm / 240 * 10000) / 10000; return `${b} ${b === 1 ? 'bar' : 'bars'}`; }
   return `${+r3(sec).toFixed(3)}s`;

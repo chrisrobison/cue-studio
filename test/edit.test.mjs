@@ -154,7 +154,7 @@ test('CRLF line endings are preserved', () => {
 });
 test('every shipped example survives a no-op round-trip and a property edit', async () => {
   const { readdir, readFile } = await import('node:fs/promises');
-  for (const f of (await readdir(new URL('../examples/', import.meta.url))).filter(f => f.endsWith('.cue'))) {
+  for (const f of (await readdir(new URL('../examples/', import.meta.url))).filter(f => f.endsWith('.qew'))) {
     const src = await readFile(new URL('../examples/' + f, import.meta.url), 'utf8');
     const o = E.outline(src);
     assert.equal(o.raw.join(o.eol), src, f);

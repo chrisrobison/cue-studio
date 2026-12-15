@@ -1,6 +1,6 @@
 # Audio mixing: a podcast-style intro. The music bed is "ducked" under the voice with two fade automations, beeps
 # ping left and right with `pan`, and a second music clip crossfades in from a later in-point with an equal-power curve.
-# Best with the Web Audio mixer (the "Mixer" toggle in Studio, or <cue-player webaudio>), which is what makes `pan` audible.
+# Best with the Web Audio mixer (the "Mixer" toggle in Studio, or <qew-player webaudio>), which is what makes `pan` audible.
 show "Audio Mix: Ducking and Pan"
 size 1280x720
 fps 30

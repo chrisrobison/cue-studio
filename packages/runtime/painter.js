@@ -1,11 +1,11 @@
-// Cue Web Runtime: canvas painter. Draws one frame of a timeline onto a <canvas> using the same evaluator
+// Qew Web Runtime: canvas painter. Draws one frame of a timeline onto a <canvas> using the same evaluator
 // (state at t) and the same layout spec (layout.js) as the live DOM player. This is the output path for file
 // renders and thumbnails; viewing in the browser and in exported HTML still uses the DOM player.
 //
 // The painter only draws. Media loading, seeking and "is this video really at the right frame" stay with a hidden
-// CuePlayer (see renderStill below); the painter borrows its <video>/<img> elements through `media(layerId)`.
+// QewPlayer (see renderStill below); the painter borrows its <video>/<img> elements through `media(layerId)`.
 import { evaluate } from '../core/evaluator.js';
-import { CuePlayer } from './player.js';
+import { QewPlayer } from './player.js';
 import { boxSpec, textSpec, wrapPlan } from './layout.js';
 
 /** Where a source of natural size iw x ih lands inside a box, like CSS object-fit / object-position. */
@@ -95,14 +95,14 @@ export class CanvasPainter {
 }
 
 /**
- * A hidden CuePlayer plus a painter: the pair every browser-side render uses. `frame(t)` waits until the media is
+ * A hidden QewPlayer plus a painter: the pair every browser-side render uses. `frame(t)` waits until the media is
  * really at time t, then paints and returns the canvas. Call `destroy()` when done.
  */
 export function createFrameSource(timeline, { baseUrl, assets, document: doc = globalThis.document, canvas, timeout } = {}) {
   const host = doc.createElement('div');
   Object.assign(host.style, { position: 'fixed', left: '-10000px', top: '0', width: '320px', height: '180px', overflow: 'hidden', pointerEvents: 'none' }); // off-screen but laid out, so videos decode
   doc.body.append(host);
-  const player = new CuePlayer(host, timeline, { raf: null, baseUrl, assets, audio: false });
+  const player = new QewPlayer(host, timeline, { raf: null, baseUrl, assets, audio: false });
   const painter = new CanvasPainter(timeline, { canvas, document: doc });
   return {
     player, painter, canvas: painter.canvas,

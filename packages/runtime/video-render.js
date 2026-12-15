@@ -1,4 +1,4 @@
-// Cue Web Runtime: render a timeline to a video file entirely in the browser (no server, no ffmpeg).
+// Qew Web Runtime: render a timeline to a video file entirely in the browser (no server, no ffmpeg).
 // Frames come from the canvas painter (painter.js), are encoded with WebCodecs, and are written by the small WebM/MP4
 // muxers in mux/. The soundtrack is mixed offline (core/mixdown.js, same mix as the Node renderer) and encoded as Opus/AAC.
 // Everything is deterministic and not tied to playback speed: a render can be faster or slower than real time.

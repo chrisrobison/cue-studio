@@ -35,7 +35,7 @@ test('parseRange: suffix, open-ended, past-the-end and malformed ranges', () => 
 });
 
 test('static server: suffix ranges, 416, and a bad URL does not crash it', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'cue-range-'));
+  const dir = await mkdtemp(join(tmpdir(), 'qew-range-'));
   await writeFile(join(dir, 'f.bin'), Buffer.from('0123456789'));
   const s = await serve(dir);
   t.after(async () => { s.close(); await rm(dir, { recursive: true, force: true }); });
@@ -50,7 +50,7 @@ test('static server: suffix ranges, 416, and a bad URL does not crash it', async
 });
 
 test('resolveFromDisk: with a root, media outside it (even via ../ or a symlink) is refused', async t => {
-  const top = await mkdtemp(join(tmpdir(), 'cue-root-')), root = join(top, 'site'), out = join(top, 'outside');
+  const top = await mkdtemp(join(tmpdir(), 'qew-root-')), root = join(top, 'site'), out = join(top, 'outside');
   await mkdir(join(root, 'examples'), { recursive: true }); await mkdir(out);
   await writeFile(join(root, 'examples', 'ok.png'), 'x'); await writeFile(join(out, 'secret.png'), 'x');
   await symlink(out, join(root, 'examples', 'link'));
@@ -94,7 +94,7 @@ test('studio server refuses foreign Host, cross-origin and non-JSON requests', a
 
 const SKIP = !chromePath() ? 'Chrome not found' : !hasFfmpeg() ? 'ffmpeg not found' : false;
 test('studio server: a ../ media path is not read; finished renders are capped', { skip: SKIP, timeout: 120_000 }, async t => {
-  const top = await mkdtemp(join(tmpdir(), 'cue-studio-root-')), root = join(top, 'site');
+  const top = await mkdtemp(join(tmpdir(), 'qew-studio-root-')), root = join(top, 'site');
   await mkdir(join(root, 'examples'), { recursive: true });
   await writeFile(join(top, 'secret.png'), 'not really a png');
   await writeFile(join(root, 'examples', 'logo.png'), await (await import('node:fs/promises')).readFile(join(ROOT, 'examples/media/logo.png')));

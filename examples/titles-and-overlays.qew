@@ -15,8 +15,8 @@ at 0s
     opacity 0.15
 
 at 1s
-  audio "media/cue-overture.mp3" on track sting volume 0.8 duration 3s   # a sting as the title lands
-  text "CUE" as headline on track title
+  audio "media/qew-overture.mp3" on track sting volume 0.8 duration 3s   # a sting as the title lands
+  text "QEW" as headline on track title
     size 140
     position center
     color "#f1d9aa"
@@ -46,7 +46,7 @@ at 12s
 
 # the last two chords of the overture, as an outro: `from` starts the sound 1.52 s in
 at 14.5s
-  audio "media/cue-overture.mp3" on track sting from 1.52s duration 1.3s volume 0.8
+  audio "media/qew-overture.mp3" on track sting from 1.52s duration 1.3s volume 0.8
 
 at 5s
   text "Styled text" on track styled

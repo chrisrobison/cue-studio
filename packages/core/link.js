@@ -1,4 +1,4 @@
-// Cue Core: the linker. Pure and synchronous (no I/O). It takes a parsed document, whose `include`s have already been
+// Qew Core: the linker. Pure and synchronous (no I/O). It takes a parsed document, whose `include`s have already been
 // attached as parsed documents by the loader layer (packages/loader), and produces a plain document that the
 // compiler understands:
 //   * const / param / var resolved (types checked, cycles and undefined names reported with file and line),
@@ -6,7 +6,7 @@
 //   * `$ref` and `${ref}` substituted as *typed values in the token stream* (never as text before parsing),
 //   * runtime variables kept as bindings (`bind` templates) with their initial values listed in `variables`,
 //   * names, tracks, pools and media paths qualified by instance and by the file that declared them.
-import { CueError, fail } from './time.js';
+import { QewError, fail } from './time.js';
 import { buildClip, REF_TOKEN, INTERP, DEFAULT_TRACK } from './parser.js';
 import { boundText } from './evaluator.js';
 
@@ -14,7 +14,7 @@ const TIME_RE = /^\d+(?:\.\d+)?(?:ms|s|m|h|bars?)$/;
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
 const MAX_DEPTH = 32;
 
-/** The Cue type name of a resolved value. */
+/** The Qew type name of a resolved value. */
 export function typeOf(v, tag) {
   if (tag) return tag;
   if (Array.isArray(v)) return 'array';
@@ -306,7 +306,7 @@ function expandDisplay(ctx, n, scope) {
   try {
     let mod = null;
     for (let s = scope; s && !mod; s = s.parent) mod = s.mods.get(n.module);
-    if (!mod) E(n.line, `unknown component '${n.module}'; include a file with 'include "file.cue" as ${n.module}' first`, scope.file);
+    if (!mod) E(n.line, `unknown component '${n.module}'; include a file with 'include "file.qew" as ${n.module}' first`, scope.file);
     const inst = n.instance ?? n.module;
     const varPrefix = `${scope.varPrefix}${inst}.`;
     if (ctx.instances.has(varPrefix)) E(n.line, `component instance '${scope.namePrefix}${inst}' already exists; name another instance with 'display ${n.module} as NAME'`, scope.file);
@@ -319,7 +319,7 @@ function expandDisplay(ctx, n, scope) {
         overrides, varPrefix, namePrefix: `${scope.namePrefix}${inst}.`, trackPrefix: `${scope.trackPrefix}${inst}.`, poolPrefix: `${scope.namePrefix}${inst}.`,
         file: mod.file, dir: mod.dir,
       });
-    } catch (err) { if (err instanceof CueError && !err.line) throw new CueError(n.line, err.detail, scope.file); throw err; }
+    } catch (err) { if (err instanceof QewError && !err.line) throw new QewError(n.line, err.detail, scope.file); throw err; }
     for (const [name, items] of Object.entries(mod.doc.pools)) ctx.pools[inner.poolPrefix + name] = items;
     for (const [name, t] of Object.entries(mod.doc.tracks)) ctx.tracks[inner.trackPrefix + name] = t;
     registerVars(ctx, inner);
@@ -371,7 +371,7 @@ function finalizeClip(ctx, n, scope) {
       }),
     }));
     let rebuilt;
-    try { rebuilt = buildClip(parts); } catch (err) { if (err instanceof CueError && !err.file && file) throw new CueError(err.line, err.detail, file); throw err; }
+    try { rebuilt = buildClip(parts); } catch (err) { if (err instanceof QewError && !err.file && file) throw new QewError(err.line, err.detail, file); throw err; }
     const keep = { parts: n.parts, file: n.file };
     for (const k of Object.keys(n)) delete n[k];
     Object.assign(n, rebuilt, keep);

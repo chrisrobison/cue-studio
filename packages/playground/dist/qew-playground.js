@@ -1,21 +1,21 @@
-/*! @cue-studio/cue-playground 0.5.0 | MIT | https://github.com/chrisrobison/cue-studio */
+/*! @qew-studio/qew-playground 0.5.0 | MIT | https://github.com/chrisrobison/qew-studio */
 (() => {
 'use strict';
 // --- core/time.js
-const { CueError, fail, seconds, isTime, clamp } = (() => {
-// Cue Core: time parsing and shared error type. No DOM, no I/O.
+const { QewError, fail, seconds, isTime, clamp } = (() => {
+// Qew Core: time parsing and shared error type. No DOM, no I/O.
 
-class CueError extends Error {
+class QewError extends Error {
   /** `file` is set for errors in an included file (path relative to the entry file); the entry file's errors stay `Line N: ...`. */
   constructor(line, detail, file = null) {
     super(`${file ? `${file}: ` : ''}${line ? `Line ${line}: ` : ''}${detail}`);
-    this.name = 'CueError';
+    this.name = 'QewError';
     this.line = line || null;
     this.file = file;
     this.detail = detail;
   }
 }
-const fail = (line, msg, file = null) => { throw new CueError(line, msg, file); };
+const fail = (line, msg, file = null) => { throw new QewError(line, msg, file); };
 
 const UNIT = { ms: .001, s: 1, m: 60, h: 3600 };
 
@@ -29,12 +29,12 @@ function seconds(token, bpm = 85) {
 
 const isTime = t => /^\d+(?:\.\d+)?(?:ms|s|m|h|bars?)$/.test(String(t ?? ''));
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
-return { CueError, fail, seconds, isTime, clamp };
+return { QewError, fail, seconds, isTime, clamp };
 })();
 
 // --- core/parser.js
 const { lex, lexSpans, PATH, REF_TOKEN, INTERP, isRefToken, DEFAULT_TRACK, APPLIES, buildClip, parse } = (() => {
-// Cue Core: source text -> abstract syntax tree. Indentation-based, strict, line-numbered errors.
+// Qew Core: source text -> abstract syntax tree. Indentation-based, strict, line-numbered errors.
 
 // --- Lexer -------------------------------------------------------------------------------------
 // Tokens are "quoted strings" or whitespace-separated words. A `#` followed by whitespace (or end of
@@ -361,10 +361,10 @@ function parse(source, { module = false } = {}) {
     if (op === 'include') {
       if (parent.type !== 'root') fail(line, 'include must be top level');
       const a = words.slice(1);
-      if (!a.length || !isQuoted(a[0])) fail(line, "expected include \"path.cue\" [as NAME]");
+      if (!a.length || !isQuoted(a[0])) fail(line, "expected include \"path.qew\" [as NAME]");
       const inc = { path: str(a[0], line), alias: null, line };
       if (a.length > 1) {
-        if (a[1] !== 'as' || !NAME.test(a[2] || '') || a.length !== 3) fail(line, "expected include \"path.cue\" [as NAME]");
+        if (a[1] !== 'as' || !NAME.test(a[2] || '') || a.length !== 3) fail(line, "expected include \"path.qew\" [as NAME]");
         inc.alias = a[2];
       }
       if (doc.includes.some(i => (i.alias ?? i.path) === (inc.alias ?? inc.path) && i.alias)) fail(line, `duplicate include alias '${inc.alias}'`);
@@ -458,7 +458,7 @@ return { lex, lexSpans, PATH, REF_TOKEN, INTERP, isRefToken, DEFAULT_TRACK, APPL
 
 // --- core/evaluator.js
 const { clipLevels, evaluate, mediaPosition, boundText } = (() => {
-// Cue Core: deterministic evaluation of a normalized timeline at time t. Pure; no state, no clock.
+// Qew Core: deterministic evaluation of a normalized timeline at time t. Pure; no state, no clock.
 
 const ramp = (x, d) => d > 0 ? clamp(x / d, 0, 1) : 1;
 
@@ -557,7 +557,7 @@ return { clipLevels, evaluate, mediaPosition, boundText };
 
 // --- core/link.js
 const { typeOf, joinPath, link } = (() => {
-// Cue Core: the linker. Pure and synchronous (no I/O). It takes a parsed document, whose `include`s have already been
+// Qew Core: the linker. Pure and synchronous (no I/O). It takes a parsed document, whose `include`s have already been
 // attached as parsed documents by the loader layer (packages/loader), and produces a plain document that the
 // compiler understands:
 //   * const / param / var resolved (types checked, cycles and undefined names reported with file and line),
@@ -572,7 +572,7 @@ const TIME_RE = /^\d+(?:\.\d+)?(?:ms|s|m|h|bars?)$/;
 const COLOR = /^#[0-9a-fA-F]{3,8}$/;
 const MAX_DEPTH = 32;
 
-/** The Cue type name of a resolved value. */
+/** The Qew type name of a resolved value. */
 function typeOf(v, tag) {
   if (tag) return tag;
   if (Array.isArray(v)) return 'array';
@@ -864,7 +864,7 @@ function expandDisplay(ctx, n, scope) {
   try {
     let mod = null;
     for (let s = scope; s && !mod; s = s.parent) mod = s.mods.get(n.module);
-    if (!mod) E(n.line, `unknown component '${n.module}'; include a file with 'include "file.cue" as ${n.module}' first`, scope.file);
+    if (!mod) E(n.line, `unknown component '${n.module}'; include a file with 'include "file.qew" as ${n.module}' first`, scope.file);
     const inst = n.instance ?? n.module;
     const varPrefix = `${scope.varPrefix}${inst}.`;
     if (ctx.instances.has(varPrefix)) E(n.line, `component instance '${scope.namePrefix}${inst}' already exists; name another instance with 'display ${n.module} as NAME'`, scope.file);
@@ -877,7 +877,7 @@ function expandDisplay(ctx, n, scope) {
         overrides, varPrefix, namePrefix: `${scope.namePrefix}${inst}.`, trackPrefix: `${scope.trackPrefix}${inst}.`, poolPrefix: `${scope.namePrefix}${inst}.`,
         file: mod.file, dir: mod.dir,
       });
-    } catch (err) { if (err instanceof CueError && !err.line) throw new CueError(n.line, err.detail, scope.file); throw err; }
+    } catch (err) { if (err instanceof QewError && !err.line) throw new QewError(n.line, err.detail, scope.file); throw err; }
     for (const [name, items] of Object.entries(mod.doc.pools)) ctx.pools[inner.poolPrefix + name] = items;
     for (const [name, t] of Object.entries(mod.doc.tracks)) ctx.tracks[inner.trackPrefix + name] = t;
     registerVars(ctx, inner);
@@ -929,7 +929,7 @@ function finalizeClip(ctx, n, scope) {
       }),
     }));
     let rebuilt;
-    try { rebuilt = buildClip(parts); } catch (err) { if (err instanceof CueError && !err.file && file) throw new CueError(err.line, err.detail, file); throw err; }
+    try { rebuilt = buildClip(parts); } catch (err) { if (err instanceof QewError && !err.file && file) throw new QewError(err.line, err.detail, file); throw err; }
     const keep = { parts: n.parts, file: n.file };
     for (const k of Object.keys(n)) delete n[k];
     Object.assign(n, rebuilt, keep);
@@ -946,7 +946,7 @@ return { typeOf, joinPath, link };
 
 // --- core/compiler.js
 const { hash, pick, kindOf, compile } = (() => {
-// Cue Core, stage 1: AST -> flat, time-resolved event list (repeats expanded, references resolved,
+// Qew Core, stage 1: AST -> flat, time-resolved event list (repeats expanded, references resolved,
 // pool choices made). Stage 2 (timeline.js) turns events into the normalized timeline.
 
 
@@ -1057,12 +1057,12 @@ return { hash, pick, kindOf, compile };
 
 // --- core/timeline.js
 const { TIMELINE_FORMAT, TIMELINE_VERSION, seedFor, buildTimeline, compileTimeline } = (() => {
-// Cue Core, stage 2: events -> the normalized, renderer-independent timeline (see SPEC.md §5).
+// Qew Core, stage 2: events -> the normalized, renderer-independent timeline (see SPEC.md §5).
 // Resolves clip lifetimes (explicit duration, replacement on a track, crossfade overlap, stop),
 // transitions, track layering and fade automation. Output is plain JSON.
 
 
-const TIMELINE_FORMAT = 'cue-timeline';
+const TIMELINE_FORMAT = 'qew-timeline';
 const TIMELINE_VERSION = '0.5';
 const EPS = 1e-9;
 
@@ -1193,7 +1193,7 @@ function buildTimeline(events, source) {
   };
 }
 
-/** Compile `.cue` source (or a parsed AST) straight to a normalized timeline. */
+/** Compile `.qew` source (or a parsed AST) straight to a normalized timeline. */
 function compileTimeline(sourceOrDoc, opts = {}) {
   const doc = typeof sourceOrDoc === 'string' ? parse(sourceOrDoc) : sourceOrDoc;
   const events = compile(doc, { seed: seedFor(doc, opts), horizon: opts.horizon ?? doc.duration, params: opts.params });
@@ -1204,9 +1204,9 @@ return { TIMELINE_FORMAT, TIMELINE_VERSION, seedFor, buildTimeline, compileTimel
 
 // --- runtime/mixer.js
 const { WebAudioMixer } = (() => {
-// Cue Web Runtime: Web Audio mixer for `audio` clips. Decodes each file once and plays it with
+// Qew Web Runtime: Web Audio mixer for `audio` clips. Decodes each file once and plays it with
 // AudioBufferSourceNodes on the audio clock: sample-accurate looping and in-points, smooth gain, stereo pan.
-// The timeline clock stays authoritative (see CuePlayer); the mixer restarts a source if it drifts more than `tolerance`.
+// The timeline clock stays authoritative (see QewPlayer); the mixer restarts a source if it drifts more than `tolerance`.
 // Video soundtracks stay on their <video> elements. Depends on core's mediaPosition and the Web Audio API only.
 
 class WebAudioMixer {
@@ -1306,7 +1306,7 @@ return { WebAudioMixer };
 
 // --- runtime/layout.js
 const { ANCHORS, TEXT, boxSpec, textSpec, wrapPlan } = (() => {
-// Cue Web Runtime: layout shared by every way of drawing a clip. Pure functions of a Timeline IR clip and the
+// Qew Web Runtime: layout shared by every way of drawing a clip. Pure functions of a Timeline IR clip and the
 // composition size, in composition pixels; no DOM, no canvas. The live DOM player (player.js) turns the spec
 // into CSS, and the canvas painter (painter.js, used for file renders and thumbnails) turns the same spec into
 // rectangles and text runs, so both put the same thing in the same place.
@@ -1373,9 +1373,9 @@ return { ANCHORS, TEXT, boxSpec, textSpec, wrapPlan };
 })();
 
 // --- runtime/player.js
-const { resolveMediaUrl, CuePlayer } = (() => {
-// Cue Web Runtime: plays a normalized Cue timeline with plain HTML5 elements.
-// Depends only on Cue Core's evaluator and the DOM. All timeline decisions come from evaluate(); this
+const { resolveMediaUrl, QewPlayer } = (() => {
+// Qew Web Runtime: plays a normalized Qew timeline with plain HTML5 elements.
+// Depends only on Qew Core's evaluator and the DOM. All timeline decisions come from evaluate(); this
 // file only maps that state onto <video>/<audio>/<img>/<div> elements and keeps media in sync.
 
 
@@ -1392,7 +1392,7 @@ function resolveMediaUrl(src, { assets, baseUrl, baseURI } = {}) {
   try { return new URL(src, baseUrl ?? baseURI ?? undefined).href; } catch { return src; }
 }
 
-class CuePlayer {
+class QewPlayer {
   /**
    * @param {HTMLElement} container  element to render into
    * @param {object} timeline        output of compileTimeline()
@@ -1692,12 +1692,12 @@ class CuePlayer {
   }
   _disposeAll() { for (const id of [...this.entries.keys()]) this._dispose(id); }
 }
-return { resolveMediaUrl, CuePlayer };
+return { resolveMediaUrl, QewPlayer };
 })();
 
 // --- studio/highlight.js
 const { BLOCKS, CLIPS, TOP, OPTIONS, CONSTANTS, tokenizeLine, highlightHTML, attachHighlight } = (() => {
-// Cue syntax highlighting for Studio's source editor. `tokenizeLine` is pure (and tested); `attachHighlight` layers a
+// Qew syntax highlighting for Studio's source editor. `tokenizeLine` is pure (and tested); `attachHighlight` layers a
 // coloured <pre> underneath the transparent textarea so the textarea stays the real, accessible editor.
 // The word lists mirror the parser (core/parser.js); test/highlight.test.mjs checks they stay in step, and also checks
 // the VS Code grammar in editors/vscode against them.
@@ -1771,13 +1771,13 @@ return { BLOCKS, CLIPS, TOP, OPTIONS, CONSTANTS, tokenizeLine, highlightHTML, at
 
 // --- playground/share.js
 const { MAX_FRAGMENT, MAX_SOURCE, encodeSource, decodeSource, buildFragment, parseFragment, HANDOFF_KEY, putHandoff, takeHandoff, externalMedia } = (() => {
-// Cue Playground: sharing and hand-off helpers. Pure functions (no DOM), so they are unit-tested in Node.
+// Qew Playground: sharing and hand-off helpers. Pure functions (no DOM), so they are unit-tested in Node.
 //
-// A composition travels in a URL *fragment* (`#cue=...`), which a static host never sees and no backend is needed:
-//   cue=z.<base64url of deflate-raw(utf-8 source)>   (browsers with CompressionStream)
-//   cue=u.<base64url of utf-8 source>                (fallback)
-// Decoded source is untrusted text: it is only ever handed to the Cue parser or shown with textContent.
-const MAX_FRAGMENT = 7000;      // longest encoded payload we put in a link (about 12 KB of typical Cue source)
+// A composition travels in a URL *fragment* (`#qew=...`), which a static host never sees and no backend is needed:
+//   qew=z.<base64url of deflate-raw(utf-8 source)>   (browsers with CompressionStream)
+//   qew=u.<base64url of utf-8 source>                (fallback)
+// Decoded source is untrusted text: it is only ever handed to the Qew parser or shown with textContent.
+const MAX_FRAGMENT = 7000;      // longest encoded payload we put in a link (about 12 KB of typical Qew source)
 const MAX_SOURCE = 256 * 1024;  // refuse to decode anything bigger than this (also guards against decompression bombs)
 
 const toB64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -1810,7 +1810,7 @@ async function encodeSource(text) {
 /** Inverse of encodeSource. Throws on malformed or oversized input. */
 async function decodeSource(enc) {
   const m = /^([zu])\.([\w-]*)$/.exec(String(enc ?? ''));
-  if (!m) throw new Error('Not a Cue share link');
+  if (!m) throw new Error('Not a Qew share link');
   if (m[2].length > MAX_SOURCE * 2) throw new Error('Shared source is too large');
   let bytes = fromB64(m[2]);
   if (m[1] === 'z') {
@@ -1821,11 +1821,11 @@ async function decodeSource(enc) {
   return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
 }
 
-/** Build a fragment string (without '#'): `cue=...&base=...&pg=...`. */
+/** Build a fragment string (without '#'): `qew=...&base=...&pg=...`. */
 function buildFragment({ enc, base, pg, t }) {
   const p = new URLSearchParams();
   if (pg) p.set('pg', pg);
-  p.set('cue', enc);
+  p.set('qew', enc);
   if (base) p.set('base', base);
   if (t) p.set('t', String(t));
   return p.toString();
@@ -1835,11 +1835,11 @@ function buildFragment({ enc, base, pg, t }) {
 function parseFragment(hash) {
   const p = new URLSearchParams(String(hash ?? '').replace(/^#/, ''));
   const t = parseFloat(p.get('t'));
-  return { enc: p.get('cue'), base: p.get('base'), pg: p.get('pg'), t: Number.isFinite(t) ? t : null };
+  return { enc: p.get('qew') ?? p.get('cue'), base: p.get('base'), pg: p.get('pg'), t: Number.isFinite(t) ? t : null };
 }
 
 /** Hand-off between pages of the same origin (playground -> Studio) without any size limit. One-shot, expires quickly. */
-const HANDOFF_KEY = 'cue-studio:handoff';
+const HANDOFF_KEY = 'qew-studio:handoff';
 function putHandoff(storage, { source, base, title }) {
   storage.setItem(HANDOFF_KEY, JSON.stringify({ source, base, title, at: Date.now() }));
 }
@@ -1883,7 +1883,7 @@ return { applyExperiment };
 
 // --- playground/diagnostics.js
 const { fromError, fromWarning, where } = (() => {
-// Cue Playground: turn compiler errors and warnings into positioned, human-readable diagnostics.
+// Qew Playground: turn compiler errors and warnings into positioned, human-readable diagnostics.
 // The compiler reports a line; the column is a best effort (the token the message quotes, else the first word on the line).
 
 /** @returns {{severity:'error'|'warning', line:number|null, column:number|null, endColumn:number|null, message:string}} */
@@ -1909,7 +1909,7 @@ return { fromError, fromWarning, where };
 
 // --- playground/timeline-view.js
 const { TL_CSS, createTimelineView } = (() => {
-// Cue Playground: compact, read-only timeline generated from a compiled Cue timeline (SPEC.md §5).
+// Qew Playground: compact, read-only timeline generated from a compiled Qew timeline (SPEC.md §5).
 // Tracks as rows, clips as bars (start and length to scale), fades and crossfades as edge ramps, fade automation as a
 // line under its clip, and a playhead you can click, drag or move with the arrow keys. Plain DOM, no dependencies.
 // Full timeline *editing* belongs to Studio; this view only seeks.
@@ -2029,13 +2029,13 @@ function createTimelineView(host, { onSeek, label: aria = 'Timeline' } = {}) {
 return { TL_CSS, createTimelineView };
 })();
 
-// --- playground/cue-playground.js
-const { CuePlaygroundElement } = (() => {
-// <cue-playground>: an embeddable, self-contained Cue editor + live preview + compact timeline.
+// --- playground/qew-playground.js
+const { QewPlaygroundElement } = (() => {
+// <qew-playground>: an embeddable, self-contained Qew editor + live preview + compact timeline.
 //
-//   <script type="module" src="cue-playground.js"></script>
-//   <cue-playground src="show.cue" editable show-timeline autoplay></cue-playground>
-//   <cue-playground editable show-source><script type="text/cue"> ... </script></cue-playground>
+//   <script type="module" src="qew-playground.js"></script>
+//   <qew-playground src="show.qew" editable show-timeline autoplay></qew-playground>
+//   <qew-playground editable show-source><script type="text/qew"> ... </script></qew-playground>
 //
 // It reuses the real compiler (core/timeline.js) and the real renderer (runtime/player.js); there is no second engine.
 // See README.md in this folder for the full attribute, property, method and event reference.
@@ -2163,10 +2163,10 @@ const dedent = t => {
 };
 const indentOf = l => l.match(/^ */)[0].length;
 const BLOCK = /^(at|after|with|every)\b/;
-const STUDIO_URL = "https://chrisrobison.github.io/cue-studio/packages/studio/index.html";
+const STUDIO_URL = "https://chrisrobison.github.io/qew-studio/packages/studio/index.html";
 const NO_MEDIA = 'data:,';
 
-class CuePlaygroundElement extends HTMLElement {
+class QewPlaygroundElement extends HTMLElement {
   static observedAttributes = ['src', 'editable', 'readonly', 'show-source', 'show-timeline', 'show-toolbar', 'loop', 'muted', 'layout', 'webaudio', 'base', 'manual', 'theme'];
 
   constructor() {
@@ -2213,7 +2213,7 @@ class CuePlaygroundElement extends HTMLElement {
   }
 
   // --- public API ------------------------------------------------------------------------------
-  /** The Cue source in the editor. Setting it replaces the text and compiles immediately. */
+  /** The Qew source in the editor. Setting it replaces the text and compiles immediately. */
   get source() { return this._ta?.value ?? this._pendingSource ?? ''; }
   set source(text) { this._setSource(String(text), { undoable: false }); }
   /** Errors and warnings from the latest compile (`{severity, line, column, message}`), plus media problems. */
@@ -2234,7 +2234,7 @@ class CuePlaygroundElement extends HTMLElement {
   /** Guided experiments: `[{ label, hint?, seek?, edits: [{ find, replace, all? }] }]`. Each button edits the source text. */
   get experiments() { return this._experiments; }
   set experiments(list) { this._experiments = Array.isArray(list) ? list : []; if (this._built) this._drawExperiments(); }
-  /** Base URL that relative media paths resolve against (default: the `.cue` file's folder, else the `base` attribute, else the page). */
+  /** Base URL that relative media paths resolve against (default: the `.qew` file's folder, else the `base` attribute, else the page). */
   get baseUrl() { return this._baseUrl ?? document.baseURI; } set baseUrl(u) { this._baseUrl = u; }
 
   async play() { await this._ensurePlayer(); if (this._posterShown) { this._posterShown = false; this._player?.seek(0); } await this._player?.play(); this._sync(); }
@@ -2246,7 +2246,7 @@ class CuePlaygroundElement extends HTMLElement {
   reset() { this._setSource(this._original, { undoable: true }); this._clearExperimentState(); this._toast('Reset to the original'); }
   /** Compile now (cancels any pending debounce). Returns true when the source compiled. */
   compile() { clearTimeout(this._debounce); return this._compileNow(); }
-  /** Load a `.cue` file by URL, replacing the source; it becomes the new "original" for Reset. */
+  /** Load a `.qew` file by URL, replacing the source; it becomes the new "original" for Reset. */
   async load(url) {
     const gen = ++this._loadGen;
     this._showMsg('Loading…');
@@ -2269,14 +2269,14 @@ class CuePlaygroundElement extends HTMLElement {
     const text = this.source;
     try { await navigator.clipboard.writeText(text); }
     catch { const t = el('textarea', { value: text }); this._root.append(t); t.select(); try { document.execCommand('copy'); } finally { t.remove(); } }
-    this._toast('Copied the Cue source');
+    this._toast('Copied the Qew source');
   }
   download(name) {
     const url = URL.createObjectURL(new Blob([this.source], { type: 'text/plain;charset=utf-8' }));
-    const a = el('a', { href: url, download: name ?? `${this._slug()}.cue` }); this._root.append(a); a.click(); a.remove();
+    const a = el('a', { href: url, download: name ?? `${this._slug()}.qew` }); this._root.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
-  /** Link that restores this composition: this page + `#cue=…` if the element has an `id`, else a Studio link. Null when it is too large. */
+  /** Link that restores this composition: this page + `#qew=…` if the element has an `id`, else a Studio link. Null when it is too large. */
   async shareUrl() {
     const enc = await encodeSource(this.source);
     if (enc.length > MAX_FRAGMENT) return null;
@@ -2286,12 +2286,12 @@ class CuePlaygroundElement extends HTMLElement {
   }
   async share() {
     const url = await this.shareUrl();
-    if (!url) { this.download(); this._toast('Too large for a link. Downloaded the .cue file instead.'); return null; }
+    if (!url) { this.download(); this._toast('Too large for a link. Downloaded the .qew file instead.'); return null; }
     try { await navigator.clipboard.writeText(url); this._toast('Link copied. Anyone can open it; nothing is uploaded.'); }
     catch { this._toast(url); }
     return url;
   }
-  /** Open the current (edited) source in Cue Studio in a new tab. */
+  /** Open the current (edited) source in Qew Studio in a new tab. */
   async openInStudio() {
     const src = this.source, base = this._shareBase(), studio = new URL(this.getAttribute('studio-url') ?? STUDIO_URL, document.baseURI);
     let href;
@@ -2300,7 +2300,7 @@ class CuePlaygroundElement extends HTMLElement {
     }
     if (!href) {
       const enc = await encodeSource(src);
-      if (enc.length > MAX_FRAGMENT) { this.download(); this._toast('Too large to pass in a link. Downloaded the .cue file; open it from Studio’s Open button.'); return; }
+      if (enc.length > MAX_FRAGMENT) { this.download(); this._toast('Too large to pass in a link. Downloaded the .qew file; open it from Studio’s Open button.'); return; }
       href = `${studio.href.split('#')[0]}#${buildFragment({ enc, base })}`;
     }
     window.open(href, '_blank', 'noopener');
@@ -2313,7 +2313,7 @@ class CuePlaygroundElement extends HTMLElement {
     r.innerHTML = `<style>${PG_CSS}</style>
 <div class="pg" part="root">
   <div class="toolbar" part="toolbar" role="toolbar" aria-label="Playground actions"></div>
-  <div class="body"><section class="src" part="source"><div class="ed" part="editor"><div class="gut" aria-hidden="true"></div><pre class="hl" aria-hidden="true"><code></code></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Cue source"></textarea></div><div class="diag" part="diagnostics"></div><div class="hint" hidden></div></section>
+  <div class="body"><section class="src" part="source"><div class="ed" part="editor"><div class="gut" aria-hidden="true"></div><pre class="hl" aria-hidden="true"><code></code></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Qew source"></textarea></div><div class="diag" part="diagnostics"></div><div class="hint" hidden></div></section>
   <section class="view" part="view"><div class="vwrap"><div class="screen" part="screen" tabindex="0" role="group" aria-label="Composition preview. Press space to play or pause."><div class="stagebox"></div><div class="msg" hidden></div></div></div>
   <div class="ctl" part="controls"></div><div class="tl" part="timeline" hidden></div><div class="exp" part="experiments" hidden></div><div class="expnote" aria-live="polite"></div></section></div>
   <div class="toast" role="status" hidden></div><div class="sr" aria-live="polite"></div>
@@ -2332,7 +2332,7 @@ class CuePlaygroundElement extends HTMLElement {
     const b = (label, fn, cls = '') => { const x = el('button', { type: 'button', className: cls, textContent: label }); x.addEventListener('click', fn); return x; };
     this._btn = {
       undo: b('↶', () => this._history('undo')), redo: b('↷', () => this._history('redo')),
-      reset: b('Reset', () => this.reset()), copy: b('Copy', () => this.copy()), dl: b('Download .cue', () => this.download()),
+      reset: b('Reset', () => this.reset()), copy: b('Copy', () => this.copy()), dl: b('Download .qew', () => this.download()),
       studio: b('Open in Studio', () => this.openInStudio(), 'primary'), share: b('Share', () => this.share()), run: b('▶ Run', () => this.compile(), 'primary'),
     };
     this._btn.undo.title = 'Undo (Ctrl/Cmd+Z)'; this._btn.undo.setAttribute('aria-label', 'Undo');
@@ -2494,7 +2494,7 @@ class CuePlaygroundElement extends HTMLElement {
     try {
       const hash = parseFragment(location.hash);
       const mine = hash.enc && (this.id ? hash.pg === this.id : this.hasAttribute('hash') && !hash.pg);
-      const src = this.getAttribute('src'), inline = this.querySelector('script[type="text/cue"]');
+      const src = this.getAttribute('src'), inline = this.querySelector('script[type="text/qew"]');
       if (src) await this.load(src);
       else if (inline) { this._original = dedent(inline.textContent); this._baseUrl = this.getAttribute('base') ? new URL(this.getAttribute('base'), document.baseURI).href : null; this._setSource(this._original, { undoable: false }); }
       else if (this._pendingSource == null) this._setSource('', { undoable: false });
@@ -2564,7 +2564,7 @@ class CuePlaygroundElement extends HTMLElement {
 
   _createPlayer(tl, base) {
     this._media.clear();
-    const p = this._player = new CuePlayer(this._stagebox, tl, { baseUrl: base, assets: this._assets, webAudio: this.hasAttribute('webaudio') });
+    const p = this._player = new QewPlayer(this._stagebox, tl, { baseUrl: base, assets: this._assets, webAudio: this.hasAttribute('webaudio') });
     p.setMuted(this.muted);
     for (const t of ['play', 'pause', 'seeked', 'timeupdate', 'stalled', 'resumed']) p.on(t, d => { this._sync(); this._emit(t, d); });
     p.on('ended', d => {
@@ -2696,7 +2696,7 @@ class CuePlaygroundElement extends HTMLElement {
   _emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
 }
 
-if (typeof customElements !== 'undefined' && !customElements.get('cue-playground')) customElements.define('cue-playground', CuePlaygroundElement);
-return { CuePlaygroundElement };
+if (typeof customElements !== 'undefined' && !customElements.get('qew-playground')) customElements.define('qew-playground', QewPlaygroundElement);
+return { QewPlaygroundElement };
 })();
 })();

@@ -1,6 +1,6 @@
-// Cue Web Runtime: Web Audio mixer for `audio` clips. Decodes each file once and plays it with
+// Qew Web Runtime: Web Audio mixer for `audio` clips. Decodes each file once and plays it with
 // AudioBufferSourceNodes on the audio clock: sample-accurate looping and in-points, smooth gain, stereo pan.
-// The timeline clock stays authoritative (see CuePlayer); the mixer restarts a source if it drifts more than `tolerance`.
+// The timeline clock stays authoritative (see QewPlayer); the mixer restarts a source if it drifts more than `tolerance`.
 // Video soundtracks stay on their <video> elements. Depends on core's mediaPosition and the Web Audio API only.
 import { mediaPosition } from '../core/evaluator.js';
 

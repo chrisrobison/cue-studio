@@ -1,5 +1,5 @@
-// Cue Studio: the visual timeline editor. Everything here is UI; every change is a text edit made by Cue Core's edit engine
-// (core/edit.js) and handed to `apply(text, {line})`, so the .cue source stays the single source of truth.
+// Qew Studio: the visual timeline editor. Everything here is UI; every change is a text edit made by Qew Core's edit engine
+// (core/edit.js) and handed to `apply(text, {line})`, so the .qew source stays the single source of truth.
 import * as E from '../core/edit.js';
 import { APPLIES } from '../core/parser.js';
 import { ASSET_MIME } from './library.js';
@@ -26,7 +26,7 @@ const MEDIA_RE = { video: /\.(mp4|webm|mov|m4v)$/i, audio: /\.(mp3|wav|ogg|m4a|a
  * @param {HTMLElement} o.inspectorEl where the properties panel goes
  * @param {HTMLElement} o.toolbarEl
  * @param {() => object} o.getTimeline compiled timeline
- * @param {() => string} o.getText     current .cue text
+ * @param {() => string} o.getText     current .qew text
  * @param {(text:string, info:{line?:number, label?:string}) => void} o.apply  replace the text and recompile (called for every edit)
  * @param {(t:number) => void} o.seek
  * @param {() => number} o.getTime     playhead

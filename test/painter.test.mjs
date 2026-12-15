@@ -38,7 +38,7 @@ test('canvas painter matches the DOM player', { skip: SKIP, timeout: 240_000 }, 
   const server = await serve(ROOT), chrome = await launch();
   t.after(async () => { await chrome.close(); server.close(); });
   const page = await chrome.page(`${server.url}/examples/embed.html`);
-  const dir = await mkdtemp(join(tmpdir(), 'cue-parity-'));
+  const dir = await mkdtemp(join(tmpdir(), 'qew-parity-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const results = {};
   for (const [name, c] of Object.entries(CASES)) {

@@ -1,4 +1,4 @@
-// Regenerates examples/library.json: the media list Studio's Library panel shows when there is no `cue studio` server
+// Regenerates examples/library.json: the media list Studio's Library panel shows when there is no `qew studio` server
 // (GitHub Pages, any static host). Run after adding or removing files in examples/media:  node examples/make-library.mjs
 import { writeFileSync } from 'node:fs';
 import { scanMedia } from '../packages/studio/library-scan.js';

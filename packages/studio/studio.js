@@ -1,9 +1,9 @@
-// Cue Studio: source editor, compile, preview (<cue-player>), transport controls, timeline inspector, export,
-// Web Audio mixer toggle, and (when served by `cue studio`) thumbnails and offline video render.
-// All timeline logic comes from Cue Core and all playback from the shared runtime; this file is UI only.
+// Qew Studio: source editor, compile, preview (<qew-player>), transport controls, timeline inspector, export,
+// Web Audio mixer toggle, and (when served by `qew studio`) thumbnails and offline video render.
+// All timeline logic comes from Qew Core and all playback from the shared runtime; this file is UI only.
 import { parseFragment, decodeSource, takeHandoff } from '../playground/share.js';
 import { parse, compileTimeline, evaluate } from '../core/index.js';
-import '../runtime/cue-player.js';
+import '../runtime/qew-player.js';
 import { collectSources, assetPaths, rewriteSources, mimeOf } from '../export/assets.js';
 import { bundleRuntime } from '../export/bundle.js';
 import { buildHtml } from '../export/html.js';
@@ -18,7 +18,7 @@ import { kindOf } from './media-kinds.js';
 const $ = s => document.querySelector(s);
 const editor = $('#editor');
 attachHighlight(editor);
-let EXAMPLES = [{ file: 'first-cue.cue', title: 'first-cue' }]; // replaced by examples/index.json when it loads
+let EXAMPLES = [{ file: 'first-qew.qew', title: 'first-qew' }]; // replaced by examples/index.json when it loads
 const fmt = n => `${Math.floor(n / 60)}:${(n % 60).toFixed(1).padStart(4, '0')}`;
 const num = n => +n.toFixed(2);
 
@@ -27,7 +27,7 @@ const localMedia = new Map(); // file name -> File
 let blobUrls = {};
 const mediaErrors = new Set();
 
-const player = document.createElement('cue-player');
+const player = document.createElement('qew-player');
 $('#preview').append(player);
 
 // --- messages ------------------------------------------------------------------------------------
@@ -185,7 +185,7 @@ async function loadExampleList() {
   for (const e of EXAMPLES) {
     const cat = e.category ?? 'Examples';
     if (!groups.has(cat)) { const g = document.createElement('optgroup'); g.label = cat; groups.set(cat, g); sel.append(g); }
-    groups.get(cat).append(Object.assign(document.createElement('option'), { value: e.file, textContent: e.title ?? e.file.replace('.cue', '') }));
+    groups.get(cat).append(Object.assign(document.createElement('option'), { value: e.file, textContent: e.title ?? e.file.replace('.qew', '') }));
   }
 }
 $('#examples').onchange = e => loadExample(e.target.value);
@@ -218,12 +218,12 @@ function download(name, data, type) {
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-$('#save').onclick = () => download(`${slug()}.cue`, editor.value, 'text/plain');
+$('#save').onclick = () => download(`${slug()}.qew`, editor.value, 'text/plain');
 const slug = () => (timeline?.composition.title || 'presentation').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'presentation';
 
 // --- library ---------------------------------------------------------------------------------------------
 // Media the project can use: what the script already references, files added from this computer, and the media folder
-// next to the script (listed by `cue studio`, or by examples/library.json on static hosting). Text styles come with the panel.
+// next to the script (listed by `qew studio`, or by examples/library.json on static hosting). Text styles come with the panel.
 let folderMedia = [];
 const library = createLibrary({
   root: $('#library'),
@@ -258,11 +258,11 @@ const setTab = name => {
   $('aside').classList.toggle('show-library', lib);
   $('#library').hidden = !lib;
   $('#tab-source').setAttribute('aria-selected', String(!lib)); $('#tab-library').setAttribute('aria-selected', String(lib));
-  try { localStorage.setItem('cue-studio-tab', name); } catch { /* storage blocked */ }
+  try { localStorage.setItem('qew-studio-tab', name); } catch { /* storage blocked */ }
 };
 $('#tab-source').onclick = () => setTab('source');
 $('#tab-library').onclick = () => setTab('library');
-try { if (localStorage.getItem('cue-studio-tab') === 'library') setTab('library'); } catch { /* storage blocked */ }
+try { if (localStorage.getItem('qew-studio-tab') === 'library') setTab('library'); } catch { /* storage blocked */ }
 
 // --- export ----------------------------------------------------------------------------------------------
 async function fetchAsset(source) {
@@ -308,14 +308,14 @@ function setMixer(on, { reload = true } = {}) {
   $('#mixer').checked = on;
   if (player.hasAttribute('webaudio') === on) return;
   player.toggleAttribute('webaudio', on);
-  try { localStorage.setItem('cue-studio-mixer', on ? '1' : '0'); } catch { /* storage blocked */ }
+  try { localStorage.setItem('qew-studio-mixer', on ? '1' : '0'); } catch { /* storage blocked */ }
   if (reload && timeline) { const was = player.paused; loadPlayer(); if (!was) player.addEventListener('ready', () => player.play(), { once: true }); }
 }
 $('#mixer').onchange = e => { setMixer(e.target.checked); msg(e.target.checked ? 'Web Audio mixer on: audio clips are sample-accurate and pan works' : 'Web Audio mixer off: audio uses <audio> elements'); };
 if (!mixerOk) { $('#mixerlabel').classList.add('na'); $('#mixer').disabled = true; $('#mixerlabel').title = 'Web Audio is not available in this browser'; }
-else { let saved = null; try { saved = localStorage.getItem('cue-studio-mixer'); } catch { /* ignore */ } if (saved === '1') setMixer(true, { reload: false }); }
+else { let saved = null; try { saved = localStorage.getItem('qew-studio-mixer'); } catch { /* ignore */ } if (saved === '1') setMixer(true, { reload: false }); }
 
-// --- thumbnails and render (need the `cue studio` server) ---------------------------------------------------
+// --- thumbnails and render (need the `qew studio` server) ---------------------------------------------------
 const api = path => new URL(path, location.href);
 const mediaBase = () => new URL(baseUrl, location.href).pathname.replace(/[^/]*$/, '');
 const request = extra => ({ source: editor.value, base: mediaBase(), seed: /^\s*seed\s+daily/m.test(editor.value) ? undefined : 'studio', ...extra });
@@ -371,7 +371,7 @@ let support = { webm: null, mp4: null };                 // what this browser's 
 const QUALITY = { draft: { crf: 28, bpp: 0.03 }, standard: { crf: 20, bpp: 0.07 }, high: { crf: 14, bpp: 0.14 } };
 const engineNotes = {
   browser: 'Renders here with your browser’s own video encoder: no install, works from static hosting and with “Add media” files. Keep this tab visible while it runs.',
-  server: 'Renders on the machine running `cue studio` with headless Chrome and ffmpeg: pixel-exact, H.264/AAC everywhere. Media is read from the script’s folder on disk.',
+  server: 'Renders on the machine running `qew studio` with headless Chrome and ffmpeg: pixel-exact, H.264/AAC everywhere. Media is read from the script’s folder on disk.',
 };
 function refreshRenderOptions() {
   const engine = $('#render-engine').value, fmt = $('#render-format');
@@ -397,7 +397,7 @@ async function detectRender() {
   engine.value = !engine.querySelector('option[value=browser]').disabled ? 'browser' : caps?.render ? 'server' : 'browser';
   const any = support.webm || support.mp4 || caps?.render;
   $('#render').disabled = !any;
-  $('#render').title = any ? 'Render the whole show to a video file' : 'This browser cannot encode video (WebCodecs); run `cue studio` for server rendering';
+  $('#render').title = any ? 'Render the whole show to a video file' : 'This browser cannot encode video (WebCodecs); run `qew studio` for server rendering';
   refreshRenderOptions();
 }
 $('#render').onclick = async () => {
@@ -477,13 +477,13 @@ $('#render-go').onclick = async () => {
 };
 
 // Test hook: lets browser tests drive Studio without synthesizing clicks.
-window.cueStudio = { editor: tle, history, player, compile, library, addLocalFiles, get timeline() { return timeline; } };
-window.cueStudio.setMixer = setMixer; Object.defineProperty(window.cueStudio, 'server', { get: () => caps });
+window.qewStudio = { editor: tle, history, player, compile, library, addLocalFiles, get timeline() { return timeline; } };
+window.qewStudio.setMixer = setMixer; Object.defineProperty(window.qewStudio, 'server', { get: () => caps });
 await loadExampleList();
 const wanted = new URLSearchParams(location.search).get('example'); // deep link from the examples gallery
 const first = EXAMPLES.find(e => e.file === wanted)?.file ?? EXAMPLES[0].file;
 $('#examples').value = first;
-// Hand-off from <cue-playground> ("Open in Studio"): same-origin localStorage (any size) or a #cue=… fragment. Treated as untrusted text.
+// Hand-off from <qew-playground> ("Open in Studio"): same-origin localStorage (any size) or a #qew=… fragment. Treated as untrusted text.
 const opened = await (async () => {
   const frag = parseFragment(location.hash);
   let text = null, base = null;
@@ -494,7 +494,7 @@ const opened = await (async () => {
   try { if (base && new URL(base).origin === location.origin) b = new URL(base).href; } catch { /* keep the examples folder */ }
   window.history.replaceState(null, '', location.pathname + location.search);
   setSource(text, b);
-  $('#exdesc').hidden = false; $('#exdesc').textContent = 'Opened from the Cue playground. Your edits are in the editor; nothing was uploaded.';
+  $('#exdesc').hidden = false; $('#exdesc').textContent = 'Opened from the Qew playground. Your edits are in the editor; nothing was uploaded.';
   return true;
 })();
 if (!opened) await loadExample(first);

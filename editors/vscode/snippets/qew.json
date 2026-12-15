@@ -1,5 +1,5 @@
 {
-  "New show": { "prefix": "show", "body": ["show \"${1:My Show}\"", "size ${2:1920x1080}", "duration ${3:30s}", "", "at 0s", "  $0"], "description": "Start a Cue script" },
+  "New show": { "prefix": "show", "body": ["show \"${1:My Show}\"", "size ${2:1920x1080}", "duration ${3:30s}", "", "at 0s", "  $0"], "description": "Start a Qew script" },
   "At a time": { "prefix": "at", "body": ["at ${1:0s}", "  $0"], "description": "A moment on the timeline" },
   "Every (repeat)": { "prefix": "every", "body": ["every ${1:30s}", "  $0"], "description": "Repeat its contents each period" },
   "After a named clip": { "prefix": "after", "body": ["after ${1:name} + ${2:0s}", "  $0"], "description": "Start when a named clip ends" },

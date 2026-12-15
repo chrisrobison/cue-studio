@@ -1,13 +1,13 @@
-// Builds dist/cue-playground.js: one self-contained classic script (compiler + renderer + <cue-playground>), no dependencies.
-//   <script src="https://cdn.jsdelivr.net/npm/@cue-studio/cue-playground@0.4"></script>
+// Builds dist/qew-playground.js: one self-contained classic script (compiler + renderer + <qew-playground>), no dependencies.
+//   <script src="https://cdn.jsdelivr.net/npm/@qew-studio/qew-playground@0.5"></script>
 // Run: node packages/playground/build.mjs
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 
 const root = new URL('../', import.meta.url);
 const MODULES = ['core/time.js', 'core/parser.js', 'core/evaluator.js', 'core/link.js', 'core/compiler.js', 'core/timeline.js', 'runtime/mixer.js', 'runtime/layout.js', 'runtime/player.js',
-  'studio/highlight.js', 'playground/share.js', 'playground/experiments.js', 'playground/diagnostics.js', 'playground/timeline-view.js', 'playground/cue-playground.js'];
-const STUDIO = 'https://chrisrobison.github.io/cue-studio/packages/studio/index.html';
+  'studio/highlight.js', 'playground/share.js', 'playground/experiments.js', 'playground/diagnostics.js', 'playground/timeline-view.js', 'playground/qew-playground.js'];
+const STUDIO = 'https://chrisrobison.github.io/qew-studio/packages/studio/index.html';
 
 const parts = [];
 for (const path of MODULES) {
@@ -24,7 +24,7 @@ for (const path of MODULES) {
 const { version, name } = JSON.parse(await readFile(new URL('playground/package.json', root), 'utf8'));
 const body = `(() => {\n'use strict';\n${parts.join('\n\n')}\n})();`;
 new Function(body); // syntax check: catches duplicate top-level names between modules
-const out = `/*! ${name} ${version} | MIT | https://github.com/chrisrobison/cue-studio */\n${body}\n`;
+const out = `/*! ${name} ${version} | MIT | https://github.com/chrisrobison/qew-studio */\n${body}\n`;
 await mkdir(new URL('playground/dist/', root), { recursive: true });
-await writeFile(new URL('playground/dist/cue-playground.js', root), out);
-console.log(`dist/cue-playground.js  ${(out.length / 1024).toFixed(1)} KB (${(gzipSync(out).length / 1024).toFixed(1)} KB gzip)`);
+await writeFile(new URL('playground/dist/qew-playground.js', root), out);
+console.log(`dist/qew-playground.js  ${(out.length / 1024).toFixed(1)} KB (${(gzipSync(out).length / 1024).toFixed(1)} KB gzip)`);

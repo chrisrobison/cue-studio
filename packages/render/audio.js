@@ -1,4 +1,4 @@
-// Cue render: audio for the Node renderer. Decodes each audio/video file with ffmpeg to 48 kHz stereo float PCM and hands
+// Qew render: audio for the Node renderer. Decodes each audio/video file with ffmpeg to 48 kHz stereo float PCM and hands
 // it to the shared core mixdown (packages/core/mixdown.js), the same mix the browser render uses.
 import { spawn, spawnSync } from 'node:child_process';
 import { mixdown as mix, audioSources, SAMPLE_RATE } from '../core/mixdown.js';

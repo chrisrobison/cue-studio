@@ -1,4 +1,4 @@
-// Cue Studio server (Node): serves the project (so Studio and the examples load over http) and a small local API that
+// Qew Studio server (Node): serves the project (so Studio and the examples load over http) and a small local API that
 // the Studio buttons use for things a browser cannot do: thumbnails and offline video renders (headless Chrome + ffmpeg).
 //
 //   GET  /api/capabilities            -> { thumb, render, chrome, ffmpeg, library }
@@ -38,7 +38,7 @@ async function readJson(req) {
  */
 export async function startStudio({ root = process.cwd(), port = 0, host = '127.0.0.1', allowedHosts = [] } = {}) {
   const base = resolve(root);
-  const outDir = await mkdtemp(join(tmpdir(), 'cue-studio-'));
+  const outDir = await mkdtemp(join(tmpdir(), 'qew-studio-'));
   const files = new Map(); // name -> { path, type }
   let rendering = false, boundPort = port;
   const loopback = LOOPBACK.has(host) || host === 'localhost';

@@ -1,16 +1,16 @@
-// <cue-player>: a standards-based custom element around the shared Cue renderer (player.js).
+// <qew-player>: a standards-based custom element around the shared Qew renderer (player.js).
 //
-//   <script type="module" src="cue-player.js"></script>
-//   <cue-player src="show.cue" controls autoplay loop muted></cue-player>
-//   <cue-player controls><script type="text/cue"> ... </script></cue-player>
-//   <cue-player controls><script type="application/cue-timeline+json"> {compiled timeline} </script></cue-player>
-//   (optional <script type="application/cue-assets+json"> {"media/a.mp4": "data:...|url"} </script> maps paths to URLs)
+//   <script type="module" src="qew-player.js"></script>
+//   <qew-player src="show.qew" controls autoplay loop muted></qew-player>
+//   <qew-player controls><script type="text/qew"> ... </script></qew-player>
+//   <qew-player controls><script type="application/qew-timeline+json"> {compiled timeline} </script></qew-player>
+//   (optional <script type="application/qew-assets+json"> {"media/a.mp4": "data:...|url"} </script> maps paths to URLs)
 //
 // Also usable with a precompiled timeline: `el.timeline = compileTimeline(src)` or `el.load(timeline)`.
-import { CuePlayer } from './player.js';
+import { QewPlayer } from './player.js';
 
 /*@source-start*/
-// Compiling Cue source needs the parser. Exported presentations omit this block (they ship compiled
+// Compiling Qew source needs the parser. Exported presentations omit this block (they ship compiled
 // timelines only), so the parser is imported lazily and never loaded when a timeline is supplied.
 async function compileSource(text) {
   const { compileTimeline } = await import('../core/timeline.js');
@@ -44,7 +44,7 @@ const dedent = t => {
   return lines.map(l => l.slice(Number.isFinite(ind) ? ind : 0)).join('\n');
 };
 
-export class CuePlayerElement extends HTMLElement {
+export class QewPlayerElement extends HTMLElement {
   static observedAttributes = ['src', 'controls', 'loop', 'muted', 'autohide'];
 
   constructor() {
@@ -85,9 +85,9 @@ export class CuePlayerElement extends HTMLElement {
 
   _autoload() {
     const src = this.getAttribute('src');
-    const inline = this.querySelector('script[type="text/cue"]');
-    const json = this.querySelector('script[type="application/cue-timeline+json"]');
-    const assetTag = this.querySelector('script[type="application/cue-assets+json"]');
+    const inline = this.querySelector('script[type="text/qew"]');
+    const json = this.querySelector('script[type="application/qew-timeline+json"]');
+    const assetTag = this.querySelector('script[type="application/qew-assets+json"]');
     if (assetTag && !this._assets) this._assets = JSON.parse(assetTag.textContent);
     let job;
     if (this._timeline) job = this.load(this._timeline);
@@ -105,7 +105,7 @@ export class CuePlayerElement extends HTMLElement {
   get autohide() { return this.hasAttribute('autohide'); } set autohide(v) { this.toggleAttribute('autohide', !!v); }
   get autoplay() { return this.hasAttribute('autoplay'); } set autoplay(v) { this.toggleAttribute('autoplay', !!v); }
   get loop() { return this.hasAttribute('loop'); } set loop(v) { this.toggleAttribute('loop', !!v); }
-  /** The underlying CuePlayer (renderer), or null before a timeline is loaded. Used by the offline renderer. */
+  /** The underlying QewPlayer (renderer), or null before a timeline is loaded. Used by the offline renderer. */
   get player() { return this._player; }
   get webaudio() { return this.hasAttribute('webaudio'); } set webaudio(v) { this.toggleAttribute('webaudio', !!v); }
   get muted() { return this.hasAttribute('muted'); } set muted(v) { this.toggleAttribute('muted', !!v); }
@@ -123,7 +123,7 @@ export class CuePlayerElement extends HTMLElement {
 
   /**
    * load(url) | load({source}) | load(timeline). Resolves once the timeline is ready.
-   * Relative media paths resolve against the .cue URL, or the document base for inline source.
+   * Relative media paths resolve against the .qew URL, or the document base for inline source.
    */
   async load(input) {
     const gen = ++this._gen; this._loading = true;
@@ -141,7 +141,7 @@ export class CuePlayerElement extends HTMLElement {
         timeline = await compileSource(input.source);
       } else timeline = input;
       if (gen !== this._gen) return;
-      if (timeline?.format !== 'cue-timeline') throw new Error('Not a Cue timeline (expected format "cue-timeline")');
+      if (timeline?.format !== 'qew-timeline' && timeline?.format !== 'cue-timeline') throw new Error('Not a Qew timeline (expected format "qew-timeline")'); // "cue-timeline" is what versions up to 0.4 wrote, before the rename
       if (!/^0\.[2-5]/.test(String(timeline.version))) throw new Error(`Unsupported timeline version ${timeline.version}`);
       const fresh = await this._resolveAssets(this._assets);
       if (gen !== this._gen) { fresh.urls.forEach(u => URL.revokeObjectURL(u)); return; }
@@ -165,7 +165,7 @@ export class CuePlayerElement extends HTMLElement {
 
   // --- internals -------------------------------------------------------------------------------
   _mount(timeline, base, assets) {
-    const p = this._player = new CuePlayer(this._stage, timeline, { baseUrl: base, assets, webAudio: this.hasAttribute('webaudio') });
+    const p = this._player = new QewPlayer(this._stage, timeline, { baseUrl: base, assets, webAudio: this.hasAttribute('webaudio') });
     p.setMuted(this.muted); if (this._vol != null) p.setVolume(this._vol);
     const fwd = type => p.on(type, d => { this._updateUi(); this.dispatchEvent(new CustomEvent(type, { detail: d })); });
     ['play', 'pause', 'seeked', 'timeupdate', 'stalled', 'resumed'].forEach(fwd);
@@ -236,4 +236,4 @@ export class CuePlayerElement extends HTMLElement {
   }
 }
 
-if (typeof customElements !== 'undefined' && !customElements.get('cue-player')) customElements.define('cue-player', CuePlayerElement);
+if (typeof customElements !== 'undefined' && !customElements.get('qew-player')) customElements.define('qew-player', QewPlayerElement);

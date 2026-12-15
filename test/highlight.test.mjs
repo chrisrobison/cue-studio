@@ -11,7 +11,7 @@ const SKIP = !chromePath() ? 'Chrome not found (set CHROME_BIN)' : false;
 const classes = line => Object.fromEntries(tokenizeLine(line).filter(t => t.s.trim()).map(t => [t.s, t.c]));
 
 test('tokens always concatenate back to the original line', () => {
-  for (const f of readdirSync(`${ROOT}examples`).filter(f => f.endsWith('.cue'))) {
+  for (const f of readdirSync(`${ROOT}examples`).filter(f => f.endsWith('.qew'))) {
     for (const line of readFileSync(`${ROOT}examples/${f}`, 'utf8').split('\n')) {
       assert.equal(tokenizeLine(line).map(t => t.s).join(''), line, `${f}: ${line}`);
     }
@@ -36,7 +36,7 @@ test('the vocabulary covers every parser option', () => {
 });
 
 test('the VS Code grammar uses the same vocabulary', () => {
-  const g = JSON.parse(readFileSync(`${ROOT}editors/vscode/syntaxes/cue.tmLanguage.json`, 'utf8')).repository;
+  const g = JSON.parse(readFileSync(`${ROOT}editors/vscode/syntaxes/qew.tmLanguage.json`, 'utf8')).repository;
   const words = re => new Set(re.match(/\(([\w|-]+)\)/)?.[1].split('|'));
   const same = (rule, list) => assert.deepEqual([...words(rule.match)].sort(), [...list].sort());
   same(g.block, BLOCKS); same(g.clip, CLIPS); same(g.toplevel, TOP); same(g.option, OPTIONS); same(g.constant, CONSTANTS);
@@ -57,7 +57,7 @@ test('Studio editor highlights and stays aligned', { skip: SKIP, timeout: 120_00
   t.after(async () => { await chrome.close(); server.close(); });
   const page = await chrome.page(`${server.url}/packages/studio/index.html`);
   await page.viewport(1500, 1000);
-  await page.eval(`new Promise(r => { const f = () => window.cueStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
+  await page.eval(`new Promise(r => { const f = () => window.qewStudio?.player.duration ? r() : setTimeout(f, 100); f(); })`);
   // programmatic value changes (examples, undo, timeline edits) must re-highlight
   await page.eval(`document.querySelector('#editor').value = 'show "x"\\nduration 4s\\nat 0s\\n  text "hi" duration 2s # c'`);
   const r = await page.eval(`(() => {

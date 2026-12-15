@@ -1,5 +1,5 @@
 # Runs the test suite on every push and pull request; publishes the static site (landing page, examples gallery, docs,
-# Cue Studio) to GitHub Pages only from main, and only after the tests pass. There is no build step.
+# Qew Studio) to GitHub Pages only from main, and only after the tests pass. There is no build step.
 name: Test and deploy
 on:
   push:
@@ -52,7 +52,7 @@ jobs:
           mkdir _site
           cp index.html _site/
           cp -r examples packages assets docs _site/
-          rm -f _site/examples/.cue-render-*.cue
+          rm -f _site/examples/.qew-render-*.qew
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

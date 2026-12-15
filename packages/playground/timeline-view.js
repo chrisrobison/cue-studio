@@ -1,4 +1,4 @@
-// Cue Playground: compact, read-only timeline generated from a compiled Cue timeline (SPEC.md §5).
+// Qew Playground: compact, read-only timeline generated from a compiled Qew timeline (SPEC.md §5).
 // Tracks as rows, clips as bars (start and length to scale), fades and crossfades as edge ramps, fade automation as a
 // line under its clip, and a playhead you can click, drag or move with the arrow keys. Plain DOM, no dependencies.
 // Full timeline *editing* belongs to Studio; this view only seeks.

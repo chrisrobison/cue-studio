@@ -44,7 +44,7 @@ test('mixdown: equal-power crossfade keeps constant power through the overlap', 
 
 const SKIP = !hasFfmpeg() ? 'ffmpeg not found' : !chromePath() ? 'Chrome not found (set CHROME_BIN)' : false;
 test('Node (ffmpeg) and browser (decodeAudioData) produce the same mix from the same file', { skip: SKIP, timeout: 60_000 }, async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'cue-mixparity-'));
+  const dir = await mkdtemp(join(tmpdir(), 'qew-mixparity-'));
   await symlink(new URL('../packages', import.meta.url).pathname, join(dir, 'packages'));
   const wav = join(dir, 'tone.wav'), mono = join(dir, 'mono.wav');
   const run = a => assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', ...a]).status, 0);

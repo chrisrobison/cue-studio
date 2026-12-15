@@ -1,4 +1,4 @@
-// Cue Core: offline audio mixdown. Pure computation on decoded PCM: no DOM, no I/O, no decoding.
+// Qew Core: offline audio mixdown. Pure computation on decoded PCM: no DOM, no I/O, no decoding.
 // Mixes every audio clip (and every video's soundtrack) of a timeline into one 48 kHz stereo buffer using the
 // evaluator's levels, so a rendered soundtrack matches what the player does: in-points, rate, loops, fades,
 // crossfades (linear or equal-power), fade automation and pan. Node (ffmpeg decode) and the browser

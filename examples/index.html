@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cue examples</title>
+<title>Qew examples</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23e7b958%27/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:dark;--bg:#11141a;--pane:#1a1f29;--edge:#313947;--fg:#e8edf5;--muted:#9da9b9;--accent:#e7b958}
@@ -25,7 +25,7 @@ main{max-width:1200px;margin:0 auto;padding:0 24px 64px}
 .shot .play{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(transparent 55%,rgba(0,0,0,.5));opacity:0;transition:opacity .15s}
 .shot:hover .play,.shot:focus-visible .play{opacity:1}
 .play i{width:54px;height:54px;border-radius:50%;background:rgba(231,185,88,.95);display:grid;place-items:center;color:#16191e;font-style:normal;font-size:20px;padding-left:4px}
-.shot cue-player{display:block;width:100%;height:100%}
+.shot qew-player{display:block;width:100%;height:100%}
 .badge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.65);border-radius:6px;padding:1px 7px;font-size:11px;color:#dfe6f0;pointer-events:none}
 .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .cat{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700}
@@ -46,20 +46,20 @@ footer{max-width:1200px;margin:0 auto;padding:0 24px 48px;color:var(--muted);fon
 .close{background:none;border:1px solid var(--edge);color:var(--muted);border-radius:7px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer;display:none;margin-left:auto}
 .card.open .close{display:inline-block}
 .bodyhead{display:flex;gap:10px;align-items:baseline}
-.live cue-playground{--radius:10px}
+.live qew-playground{--radius:10px}
 .card.open .tags{margin-bottom:4px}
 </style>
 </head>
 <body>
 <header>
-  <h1><span>◉</span> Cue examples</h1>
+  <h1><span>◉</span> Qew examples</h1>
   <p>Each one is a short plain-text script. Open one to edit its source and watch the composition change, try a suggested experiment, or send your version to Studio.</p>
   <div class="bar" id="filters"><input type="search" id="q" placeholder="Search examples…" aria-label="Search examples"></div>
 </header>
 <main><div class="grid" id="grid"></div><div class="empty" id="empty" hidden>No examples match.</div></main>
-<footer>Every example is a short <code>.cue</code> text file in <a href="https://github.com/chrisrobison/cue-studio/tree/main/examples">examples/</a>, described in <code>examples/index.json</code> (title, features, suggested experiments). Run <code>node packages/bin/cue.js studio --open</code> from a checkout to use Studio with server-side thumbnails and video render.</footer>
+<footer>Every example is a short <code>.qew</code> text file in <a href="https://github.com/chrisrobison/qew-studio/tree/main/examples">examples/</a>, described in <code>examples/index.json</code> (title, features, suggested experiments). Run <code>node packages/bin/qew.js studio --open</code> from a checkout to use Studio with server-side thumbnails and video render.</footer>
 <script type="module">
-import '../packages/playground/cue-playground.js';
+import '../packages/playground/qew-playground.js';
 
 const el = (tag, attrs = {}, ...kids) => { const n = Object.assign(document.createElement(tag), attrs); n.append(...kids.filter(Boolean)); return n; };
 let list = [];
@@ -72,7 +72,7 @@ const filters = document.getElementById('filters'), q = document.getElementById(
 const chips = ['All', ...cats].map(c => { const b = el('button', { className: 'chip', textContent: c, type: 'button' }); b.onclick = () => { active = c; draw(); }; return b; });
 filters.prepend(...chips);
 q.oninput = () => { query = q.value.trim().toLowerCase(); draw(); };
-const nameOf = e => e.file.replace(/\.cue$/, '');
+const nameOf = e => e.file.replace(/\.qew$/, '');
 
 // Only one playground exists at a time: opening a card removes the previous instance (and so its media elements).
 function setOpen(card, e, on) {
@@ -80,7 +80,7 @@ function setOpen(card, e, on) {
   const live = card.querySelector('.live');
   live.replaceChildren();
   if (!on) return;
-  const pg = el('cue-playground', { id: nameOf(e) });
+  const pg = el('qew-playground', { id: nameOf(e) });
   pg.setAttribute('src', e.file);
   for (const a of ['editable', 'show-toolbar', 'show-timeline']) pg.setAttribute(a, '');
   pg.setAttribute('autoplay', '');
@@ -132,7 +132,7 @@ function draw() {
   document.getElementById('empty').hidden = shown.length > 0 || !list.length;
 }
 draw();
-// Deep link: #pg=NAME (also the form <cue-playground> shares: #pg=NAME&cue=…) or #NAME
+// Deep link: #pg=NAME (also the form <qew-playground> shares: #pg=NAME&qew=…) or #NAME
 {
   const h = new URLSearchParams(location.hash.slice(1)), name = h.get('pg') ?? (/^[\w-]+$/.test(location.hash.slice(1)) ? location.hash.slice(1) : null);
   if (name) open(name, { hash: false });
