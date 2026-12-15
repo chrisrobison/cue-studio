@@ -1,10 +1,11 @@
 // Cue Studio server (Node): serves the project (so Studio and the examples load over http) and a small local API that
 // the Studio buttons use for things a browser cannot do: thumbnails and offline video renders (headless Chrome + ffmpeg).
 //
-//   GET  /api/capabilities            -> { thumb, render, chrome, ffmpeg }
+//   GET  /api/capabilities            -> { thumb, render, chrome, ffmpeg, library }
 //   POST /api/thumb   {source, base, at, format?, seed?}                  -> image/png | image/jpeg
 //   POST /api/render  {source, base, format?, fps?, crf?, audio?, seed?}  -> application/x-ndjson progress stream:
 //        {type:'progress', frame, frames} ... {type:'done', url, name, size, ...} | {type:'error', message}
+//   GET  /api/library?base=/examples/ -> { files: [{ path, kind, size }] }  media under that folder, paths relative to it (Library panel)
 //   GET  /api/files/NAME              -> a finished render (Range supported)
 // `base` is the URL folder the script's media paths are relative to (e.g. /examples/); it must stay inside the served root.
 // Bound to 127.0.0.1 by default. Every request is checked against the Host header (DNS-rebinding defence) and, when the
@@ -17,6 +18,7 @@ import { join, resolve, sep, extname } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { serve, chromePath, sendFile } from '../render/chrome.js';
 import { renderStill, renderVideo, hasFfmpeg } from '../render/render.js';
+import { scanMedia } from './library-scan.js';
 
 const MAX_BODY = 4 * 1024 * 1024;
 const KEEP_RENDERS = 3;   // finished renders kept for download; older ones are deleted so the temp folder cannot grow without bound
@@ -83,7 +85,10 @@ export async function startStudio({ root = process.cwd(), port = 0, host = '127.
     try {
       if (req.method === 'GET' && url.pathname === '/api/capabilities') {
         const chrome = !!chromePath(), ffmpeg = hasFfmpeg();
-        return json(res, 200, { thumb: chrome, render: chrome && ffmpeg, chrome, ffmpeg, busy: rendering }), true;
+        return json(res, 200, { thumb: chrome, render: chrome && ffmpeg, chrome, ffmpeg, library: true, busy: rendering }), true;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/library') {
+        return json(res, 200, { files: await scanMedia(baseDir(url.searchParams.get('base'))) }), true;
       }
       if (req.method === 'GET' && url.pathname.startsWith('/api/files/')) {
         const f = files.get(decodeURIComponent(url.pathname.slice('/api/files/'.length)));

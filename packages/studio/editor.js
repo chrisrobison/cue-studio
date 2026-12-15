@@ -2,6 +2,7 @@
 // (core/edit.js) and handed to `apply(text, {line})`, so the .cue source stays the single source of truth.
 import * as E from '../core/edit.js';
 import { APPLIES } from '../core/parser.js';
+import { ASSET_MIME } from './library.js';
 
 const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);
@@ -31,6 +32,8 @@ const MEDIA_RE = { video: /\.(mp4|webm|mov|m4v)$/i, audio: /\.(mp3|wav|ogg|m4a|a
  * @param {() => number} o.getTime     playhead
  * @param {(text:string, isError?:boolean) => void} o.notify
  * @param {() => string[]} [o.knownMedia] file names offered when adding media clips
+ * @param {(id:string) => object|null} [o.getAsset] resolve a library tile's id (what a drag carries) to {kind, source|text, options, duration, label}
+ * @param {(files:File[]) => Promise<object[]>} [o.onFiles] register media files dropped from the desktop; resolves to library assets
  * @param {{undo:Function, redo:Function, canUndo:Function, canRedo:Function}} o.history
  * @param {(line:number) => void} [o.reveal]  show a source line in the text editor
  */
@@ -255,14 +258,66 @@ export function createEditor(o) {
     let n = 1; while (tl().tracks.some(t => t.id === `track${n}`)) n++;
     edit(() => E.setTrackLayer(o.getText(), `track${n}`, Math.max(0, ...tl().tracks.map(t => t.layer)) + 1), 'Add track');
   }
+  // The track a new clip of this type goes on: the selected clip's track if it fits, else the topmost visual track for text
+  // and the first track of the right kind for everything else (undefined when there is none: the compiler then makes one).
+  function defaultTrack(type) {
+    const kind = type === 'audio' ? 'audio' : 'visual', sel = selected != null ? clipByLine(selected) : null;
+    const ofKind = tl().tracks.filter(t => t.kind === kind), top = [...ofKind].sort((a, b) => b.layer - a.layer)[0]?.id;
+    return (sel && ofKind.find(t => t.id === sel.track)?.id) ?? (type === 'text' ? top : ofKind[0]?.id);
+  }
   function addClip(type) {
     const known = [...new Set([...tl().clips.filter(c => c.type === type).map(c => c.source), ...(o.knownMedia?.() ?? []).filter(f => MEDIA_RE[type]?.test(f))])];
-    const kind = type === 'audio' ? 'audio' : 'visual', sel = selected != null ? clipByLine(selected) : null;
-    const ofKind = tl().tracks.filter(t => t.kind === kind), top = [...ofKind].sort((a, b) => b.layer - a.layer)[0]?.id; // text goes on the topmost visual track, the rest on the first
-    const track = (sel && ofKind.find(t => t.id === sel.track)?.id) ?? (type === 'text' ? top : ofKind[0]?.id);
+    const track = defaultTrack(type);
     const start = Math.min(o.getTime(), Math.max(0, D() - 0.5));
     edit(() => E.addClip(o.getText(), { type, text: 'New text', source: known[0] ?? `media/${type}.${{ video: 'mp4', audio: 'mp3', image: 'jpg' }[type]}`, start, track, duration: type === 'text' ? 3 : 4 }, { bpm: bpm() }), `Add ${type}`);
   }
+  /**
+   * Add a library asset ({kind: image|video|audio|text, source | text, options, duration, label}) as a clip.
+   * at.start defaults to the playhead; at.track is honoured only when its kind fits the asset (audio on audio tracks, the rest on visual ones).
+   */
+  function addAsset(a, at = {}) {
+    const type = a?.kind;
+    if (!['image', 'video', 'audio', 'text'].includes(type)) return false;
+    const kind = type === 'audio' ? 'audio' : 'visual';
+    const track = (at.track && tl().tracks.find(t => t.id === at.track && t.kind === kind)?.id) ?? defaultTrack(type);
+    const start = r2(Math.max(0, Math.min(at.start ?? o.getTime(), Math.max(0, D() - 0.5))));
+    const duration = a.duration > 0 ? Math.max(0.5, r2(a.duration)) : type === 'text' ? 3 : 4;
+    return edit(() => E.addClip(o.getText(), { type, text: a.text, source: a.source, start, track, duration, options: a.options }, { bpm: bpm() }), `Add ${a.label ?? a.name ?? type}`);
+  }
+
+  // --- drag and drop from the Library (or files from the desktop) onto the timeline ----------------------------------------
+  const droppable = e => { const t = [...(e.dataTransfer?.types ?? [])]; return t.includes(ASSET_MIME) || (!!o.onFiles && t.includes('Files')); };
+  /** Where a drop landed: the time under the pointer (snapped) and the track bar it is over, if any. */
+  function dropPoint(e) {
+    const bar = e.target?.closest?.('.bar');
+    if (!bar) return { start: o.getTime(), track: undefined };
+    const r = bar.getBoundingClientRect(), pps = r.width / D();
+    const s = snap(Math.max(0, (e.clientX - r.left) / pps), snapTargets(null), pps, e.shiftKey);
+    return { start: s.t, track: bar.dataset.track, hit: s.hit };
+  }
+  timelineEl.addEventListener('dragover', e => {
+    if (!tl() || !droppable(e)) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+    const bar = e.target?.closest?.('.bar');
+    for (const b of timelineEl.querySelectorAll('.bar.target')) if (b !== bar) b.classList.remove('target');
+    bar?.classList.add('target');
+    showSnap(bar ? dropPoint(e).start : null);
+  });
+  const endDrop = () => { for (const b of timelineEl.querySelectorAll('.bar.target')) b.classList.remove('target'); showSnap(null); };
+  timelineEl.addEventListener('dragleave', e => { if (!timelineEl.contains(e.relatedTarget)) endDrop(); });
+  timelineEl.addEventListener('drop', async e => {
+    if (!tl() || !droppable(e)) return;
+    e.preventDefault();
+    const at = dropPoint(e); endDrop();
+    let list = [];
+    const id = e.dataTransfer.getData(ASSET_MIME);
+    if (id) { try { const a = o.getAsset?.(JSON.parse(id).id); if (a) list = [a]; } catch { /* not ours */ } }
+    else if (e.dataTransfer.files?.length) {
+      try { list = await o.onFiles([...e.dataTransfer.files]); } catch (err) { return o.notify(`Could not add the dropped files: ${err.message}`, true); }
+    }
+    let t = at.start;
+    for (const a of list) { if (!addAsset(a, { start: t, track: at.track })) break; t += a.duration > 0 ? a.duration : 4; }
+  });
   function addFade() {
     const sel = selected != null ? clipByLine(selected) : null, track = sel?.track ?? tl().tracks.at(-1)?.id;
     if (!track) return o.notify('Add a clip first; a fade needs a track', true);
@@ -462,5 +517,5 @@ export function createEditor(o) {
   buildToolbar();
 
   return { render, placePlayhead, select, get selected() { return selected; }, set selected(l) { selected = l; },
-    ops: { addClip, addFade, split, duplicate, remove, addTrack, moveTrack, renameTrack } };
+    ops: { addClip, addAsset, addFade, split, duplicate, remove, addTrack, moveTrack, renameTrack } };
 }

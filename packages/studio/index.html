@@ -9,7 +9,7 @@
 </head>
 <body>
 <header>
-  <div class="brand"><span>◉</span> Cue Studio <small>MULTIMEDIA TIMELINE DSL · v0.3</small></div>
+  <div class="brand"><span>◉</span> Cue Studio <small>MULTIMEDIA TIMELINE DSL · v0.5</small></div>
   <div class="actions">
     <select id="examples" aria-label="Load example"></select>
     <label class="file" for="open">Open .cue</label><input id="open" type="file" accept=".cue,.txt">
@@ -24,10 +24,17 @@
 </header>
 <div class="layout">
   <aside>
-    <div class="panelhead"><h2>Source</h2><span id="message">Ready</span></div>
+    <div class="panelhead">
+      <div class="tabs" role="tablist" aria-label="Left panel">
+        <button role="tab" id="tab-source" aria-selected="true" aria-controls="editor">Source</button>
+        <button role="tab" id="tab-library" aria-selected="false" aria-controls="library">Library <span id="libcount"></span></button>
+      </div>
+      <span id="message">Ready</span>
+    </div>
     <textarea id="editor" spellcheck="false" aria-label="Cue source"></textarea>
+    <div id="library" role="tabpanel" aria-labelledby="tab-library" hidden></div>
     <div id="problems" class="problems" hidden></div>
-    <footer>Spaces for indentation · <kbd>⌘/Ctrl</kbd>+<kbd>Enter</kbd> compiles · Relative media paths resolve against the example folder, or use “Add media”.</footer>
+    <footer>Spaces for indentation · <kbd>⌘/Ctrl</kbd>+<kbd>Enter</kbd> compiles · Relative media paths resolve against the example folder, or use “Add media”. Drag from the Library tab onto the timeline.</footer>
   </aside>
   <main>
     <div class="panelhead"><h2>Preview</h2><label id="showname"></label></div>

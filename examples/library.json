@@ -1,0 +1,89 @@
+{
+ "files": [
+  {
+   "path": "media/beep.mp3",
+   "kind": "audio",
+   "size": 1997
+  },
+  {
+   "path": "media/bg-cafe.jpg",
+   "kind": "image",
+   "size": 148881
+  },
+  {
+   "path": "media/bg-deck.jpg",
+   "kind": "image",
+   "size": 116247
+  },
+  {
+   "path": "media/bg-launch.jpg",
+   "kind": "image",
+   "size": 339513
+  },
+  {
+   "path": "media/bg-lobby.jpg",
+   "kind": "image",
+   "size": 163859
+  },
+  {
+   "path": "media/bg-vertical.jpg",
+   "kind": "image",
+   "size": 251367
+  },
+  {
+   "path": "media/intro.mp4",
+   "kind": "video",
+   "size": 417258
+  },
+  {
+   "path": "media/logo.png",
+   "kind": "image",
+   "size": 2960
+  },
+  {
+   "path": "media/music.mp3",
+   "kind": "audio",
+   "size": 240788
+  },
+  {
+   "path": "media/photo-1.jpg",
+   "kind": "image",
+   "size": 112572
+  },
+  {
+   "path": "media/photo-2.jpg",
+   "kind": "image",
+   "size": 426915
+  },
+  {
+   "path": "media/photo-3.jpg",
+   "kind": "image",
+   "size": 267864
+  },
+  {
+   "path": "media/photo-4.jpg",
+   "kind": "image",
+   "size": 234597
+  },
+  {
+   "path": "media/photo-5.jpg",
+   "kind": "image",
+   "size": 155000
+  },
+  {
+   "path": "media/reporter.mp4",
+   "kind": "video",
+   "size": 721528
+  },
+  {
+   "path": "media/scene2.mp4",
+   "kind": "video",
+   "size": 1719380
+  },
+  {
+   "path": "media/voice.mp3",
+   "kind": "audio",
+   "size": 39671
+  }
+ ]
+}

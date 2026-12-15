@@ -12,6 +12,8 @@ import { renderStill as paintStill } from '../runtime/painter.js';
 import { renderVideo as browserRender, videoSupport } from '../runtime/video-render.js';
 import { createEditor } from './editor.js';
 import { attachHighlight } from './highlight.js';
+import { createLibrary } from './library.js';
+import { kindOf } from './media-kinds.js';
 
 const $ = s => document.querySelector(s);
 const editor = $('#editor');
@@ -73,6 +75,7 @@ function compile(explicit = false) {
   if (lastText != null && lastText !== editor.value && !internalEdit) { past.push(lastText); future.length = 0; } // a hand edit in the source is one undo step
   lastText = editor.value;
   tle.render();
+  refreshLibrary();
   return true;
 }
 function loadPlayer() {
@@ -142,6 +145,7 @@ const tle = createEditor({
   timelineEl: $('#timeline'), inspectorEl: $('#inspector'), toolbarEl: $('#tltools'), history,
   getTimeline: () => timeline, getText: () => editor.value, getTime: () => player.currentTime, seek: t => player.seek(t),
   notify: (text, isError) => msg(text, isError), reveal: gotoLine, knownMedia: () => [...localMedia.keys()],
+  getAsset: id => library.get(id), onFiles: async files => addLocalFiles(files),
   apply(text, { label }) {
     past.push(editor.value); future.length = 0;
     internalEdit = true;
@@ -158,7 +162,7 @@ editor.addEventListener('click', selectFromCaret);
 editor.addEventListener('keyup', e => { if (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End' || e.key.startsWith('Page')) selectFromCaret(); });
 
 // --- files ---------------------------------------------------------------------------------------------
-function setSource(text, base) { editor.value = text; baseUrl = base; history.reset(); tle.selected = null; compile(); }
+function setSource(text, base) { editor.value = text; baseUrl = base; history.reset(); tle.selected = null; folderMedia = []; compile(); loadFolderMedia(); }
 async function loadExample(name) {
   const entry = EXAMPLES.find(e => e.file === name);
   try {
@@ -192,13 +196,23 @@ $('#open').onchange = async e => {
   baseUrl = location.href; setSource(await f.text(), location.href); $('#exdesc').hidden = true;
   msg('Opened. Use “Add media” for local files the script references.');
 };
-$('#media').onchange = e => {
-  for (const f of e.target.files) localMedia.set(f.name, f);
+// Register local files (picked, or dropped on the Library or the timeline) and return them as library assets.
+function addLocalFiles(files) {
+  const added = [];
+  for (const f of files) {
+    const kind = kindOf(f.name) ?? (/^(image|video|audio)\//.exec(f.type)?.[1] ?? null);
+    if (!kind) continue;
+    localMedia.set(f.name, f); added.push(f.name);
+  }
+  if (!added.length) throw new Error('none of those files is an image, video or audio file');
   for (const u of Object.values(blobUrls)) URL.revokeObjectURL(u);
   blobUrls = Object.fromEntries([...localMedia].map(([n, f]) => [n, URL.createObjectURL(f)]));
   $('#mediacount').textContent = `(${localMedia.size})`;
+  refreshLibrary();
   if (timeline) compile();
-};
+  return added.map(n => library.get(`media:${n}`)).filter(Boolean);
+}
+$('#media').onchange = e => { try { addLocalFiles([...e.target.files]); } catch (err) { msg(err.message, true); } e.target.value = ''; };
 function download(name, data, type) {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
@@ -206,6 +220,49 @@ function download(name, data, type) {
 }
 $('#save').onclick = () => download(`${slug()}.cue`, editor.value, 'text/plain');
 const slug = () => (timeline?.composition.title || 'presentation').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'presentation';
+
+// --- library ---------------------------------------------------------------------------------------------
+// Media the project can use: what the script already references, files added from this computer, and the media folder
+// next to the script (listed by `cue studio`, or by examples/library.json on static hosting). Text styles come with the panel.
+let folderMedia = [];
+const library = createLibrary({
+  root: $('#library'),
+  onAdd: a => tle.ops.addAsset(a),
+  onFiles: files => { try { addLocalFiles(files); } catch (err) { msg(err.message, true); } },
+});
+const urlFor = source => blobUrls[source] ?? blobUrls[source.split('/').pop()] ?? new URL(source, baseUrl).href;
+function refreshLibrary() {
+  const by = new Map(), used = new Set();
+  const put = (source, kind, extra = {}) => { if (kind && !by.has(source)) by.set(source, { id: `media:${source}`, source, name: source.split('/').pop(), kind, url: urlFor(source), ...extra }); };
+  for (const c of timeline?.clips ?? []) if (c.source) { used.add(c.source); put(c.source, c.type === 'text' ? null : c.type, { origin: 'script' }); }
+  for (const f of localMedia.values()) put(f.name, kindOf(f.name) ?? f.type.split('/')[0], { origin: 'local', size: f.size });
+  for (const f of folderMedia) put(f.path, f.kind, { origin: 'folder', size: f.size });
+  library.setItems([...by.values()]);
+  library.setUsed(used);
+  $('#libcount').textContent = library.count ? `(${library.count})` : '';
+}
+async function loadFolderMedia() {
+  const base = baseUrl;
+  let list = [];
+  if (!caps?.library && base === location.href) return; // a file opened from disk has no folder to list
+  try {
+    const res = await fetch(caps?.library ? api(`/api/library?base=${encodeURIComponent(mediaBase())}`) : new URL('library.json', base));
+    if (res.ok && (res.headers.get('content-type') ?? '').includes('json')) list = (await res.json()).files ?? [];
+  } catch { /* no listing available: the library still shows the script's media and added files */ }
+  if (base !== baseUrl) return; // another example was opened meanwhile
+  folderMedia = list.filter(f => typeof f?.path === 'string' && f.kind);
+  refreshLibrary();
+}
+const setTab = name => {
+  const lib = name === 'library';
+  $('aside').classList.toggle('show-library', lib);
+  $('#library').hidden = !lib;
+  $('#tab-source').setAttribute('aria-selected', String(!lib)); $('#tab-library').setAttribute('aria-selected', String(lib));
+  try { localStorage.setItem('cue-studio-tab', name); } catch { /* storage blocked */ }
+};
+$('#tab-source').onclick = () => setTab('source');
+$('#tab-library').onclick = () => setTab('library');
+try { if (localStorage.getItem('cue-studio-tab') === 'library') setTab('library'); } catch { /* storage blocked */ }
 
 // --- export ----------------------------------------------------------------------------------------------
 async function fetchAsset(source) {
@@ -272,6 +329,7 @@ async function detectServer() {
     } catch { /* no server: everything that can run in the browser still works */ }
   }
   if (caps) $('#thumb-engine option[value=server]').disabled = !caps.thumb;
+  if (caps?.library) loadFolderMedia(); // the server lists the real folder, not just the examples' library.json
   await detectRender();
 }
 async function errorText(res) { try { return (await res.json()).error ?? res.statusText; } catch { return res.statusText; } }
@@ -419,7 +477,7 @@ $('#render-go').onclick = async () => {
 };
 
 // Test hook: lets browser tests drive Studio without synthesizing clicks.
-window.cueStudio = { editor: tle, history, player, compile, get timeline() { return timeline; } };
+window.cueStudio = { editor: tle, history, player, compile, library, addLocalFiles, get timeline() { return timeline; } };
 window.cueStudio.setMixer = setMixer; Object.defineProperty(window.cueStudio, 'server', { get: () => caps });
 await loadExampleList();
 const wanted = new URLSearchParams(location.search).get('example'); // deep link from the examples gallery
