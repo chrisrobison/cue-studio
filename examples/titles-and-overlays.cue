@@ -44,6 +44,10 @@ at 12s
     duration 3s
     fade in 300ms out 300ms
 
+# the last two chords of the overture, as an outro: `from` starts the sound 1.52 s in
+at 14.5s
+  audio "media/cue-overture.mp3" on track sting from 1.52s duration 1.3s volume 0.8
+
 at 5s
   text "Styled text" on track styled
     position top
