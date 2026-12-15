@@ -12,7 +12,7 @@ pool headlines
   "SPORT: Late goal seals the derby"
 
 at 0s
-  video "media/intro.mp4" on track video duration 24s loop
+  video "media/reporter.mp4" on track video duration 24s loop fit cover volume 0
   audio "media/music.mp3" on track music volume 0.25 fade in 2s
   text "● LIVE" on track live position top-left size 44 weight bold color "#ff4d4d" outline "#000" 3 duration 24s
 
@@ -27,7 +27,7 @@ with lt2
 at 17.5s
   text "Priya Raman" on track name as lt3 position 5% 76% size 64 weight bold outline "#000" 4 duration 5s fade in 300ms out 300ms
 with lt3
-  text "Reporting from the waterfront" on track role position 5% 84% size 36 weight 300 color "#f1d9aa" outline "#000" 3 duration 5s fade in 500ms out 300ms
+  text "Reporting from downtown" on track role position 5% 84% size 36 weight 300 color "#f1d9aa" outline "#000" 3 duration 5s fade in 500ms out 300ms
 
 # ticker: a new headline every 6 s, along the bottom edge, whenever no lower third is up
 every 6s
