@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+* **`scroll N`** (text): scrolls a line right to left at N px per second, entering at the right frame edge. The news example's ticker is now one scrolling line instead of fading headlines.
+* **`css "file.css"`** (top of the main file, optional, repeatable) and **`class NAME`** on any clip: style clips from your own stylesheet. The file is loaded by the player, copied or embedded by `qew build` / Studio export, and applied in `qew render`, thumbnails and Studio's browser render. Script options win over the class; Qew still owns position, opacity and fades.
+
 ## v0.5.0 (2026-12-15)
 
 ### Renamed: Cue is now Qew

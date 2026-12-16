@@ -10,7 +10,7 @@ import { chromePath, serve, launch } from './chrome.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const SKIP = !chromePath() ? 'Chrome not found (set CHROME_BIN)' : !hasFfmpeg() ? 'ffmpeg not found' : false;
-const SRC = 'show "v"\nsize 320x180\nfps 10\nduration 2s\nat 0s\n  image "media/photo-1.jpg" on track bg fit cover duration 2s\n  audio "media/beep.mp3" on track sfx\n  audio "media/music.mp3" on track music volume 0.5\nat 0.5s\n  text "Hello" size 48 outline "#000" 2 duration 1.5s fade in 500ms';
+const SRC = 'show "v"\nsize 320x180\nfps 10\nduration 2s\nat 0s\n  image "media/photo-1.jpg" on track bg fit cover duration 2s\n  audio "media/qew-overture.mp3" on track sfx\n  audio "media/music.mp3" on track music volume 0.5\nat 0.5s\n  text "Hello" size 48 outline "#000" 2 duration 1.5s fade in 500ms';
 const probe = f => JSON.parse(spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-show_streams', '-show_format', '-of', 'json', f], { encoding: 'utf8' }).stdout);
 const decodeErrors = f => spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-f', 'null', '-'], { encoding: 'utf8' }).stderr.trim();
 
@@ -49,7 +49,7 @@ test('browser render writes valid WebM and MP4 files', { skip: SKIP, timeout: 18
       // the picture is the painted frame: the middle of the video is not black
       const px = spawnSync('ffmpeg', ['-v', 'error', '-ss', '1', '-i', file, '-frames:v', '1', '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { encoding: 'buffer' }).stdout;
       assert.ok(px.length === 3 && px[0] + px[1] + px[2] > 60, `frame colour ${[...px]}`);
-      // seeking works (Qews / stss): decoding from 1.5 s gives frames
+      // seeking works (Cues / stss): decoding from 1.5 s gives frames
       const log = spawnSync('ffmpeg', ['-hide_banner', '-ss', '1.5', '-i', file, '-an', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
       const tail = [...log.matchAll(/frame=\s*(\d+)/g)].at(-1)?.[1];
       assert.ok(+tail >= 3 && +tail <= 8, `frames after seek: ${tail}`);

@@ -6,9 +6,9 @@ import { isTime } from '../core/time.js';
 
 export const BLOCKS = ['at', 'every', 'after', 'with'];
 export const CLIPS = ['video', 'audio', 'image', 'text'];
-export const TOP = ['show', 'size', 'fps', 'duration', 'bpm', 'key', 'seed', 'track', 'pool', 'stop', 'fade'];
+export const TOP = ['show', 'size', 'fps', 'duration', 'bpm', 'key', 'seed', 'track', 'pool', 'stop', 'fade', 'css'];
 export const OPTIONS = ['on', 'as', 'duration', 'volume', 'loop', 'fade', 'crossfade', 'position', 'size', 'width', 'height', 'color',
-  'opacity', 'fit', 'from', 'rate', 'pan', 'curve', 'font', 'weight', 'italic', 'outline'];
+  'opacity', 'fit', 'from', 'rate', 'pan', 'curve', 'font', 'weight', 'italic', 'outline', 'scroll', 'class'];
 export const CONSTANTS = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right',
   'contain', 'cover', 'fill', 'linear', 'equal-power', 'fixed', 'daily', 'per-airing', 'session', 'normal', 'bold'];
 const MINOR = ['choose', 'layer', 'in', 'out', 'to', 'over', 'track'];

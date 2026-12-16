@@ -94,9 +94,10 @@ export const APPLIES = {
   size: ['text'], color: ['text'],
   position: ['video', 'image', 'text'], opacity: ['video', 'image', 'text'],
   from: ['audio', 'video'], rate: ['audio', 'video'], pan: ['audio'], curve: ['audio', 'video'],
-  font: ['text'], weight: ['text'], italic: ['text'], outline: ['text'],
+  font: ['text'], weight: ['text'], italic: ['text'], outline: ['text'], scroll: ['text'],
 };
-const OPTIONS = new Set(['on', 'as', 'duration', 'volume', 'loop', 'fade', 'crossfade', 'position', 'size', 'width', 'height', 'color', 'opacity', 'fit', 'from', 'rate', 'pan', 'curve', 'font', 'weight', 'italic', 'outline']);
+const OPTIONS = new Set(['on', 'as', 'duration', 'volume', 'loop', 'fade', 'crossfade', 'position', 'size', 'width', 'height', 'color', 'opacity', 'fit', 'from', 'rate', 'pan', 'curve', 'font', 'weight', 'italic', 'outline', 'scroll', 'class']);
+const CLASS_LIST = /^-?[A-Za-z_][\w-]*(?:\s+-?[A-Za-z_][\w-]*)*$/;
 
 function parseOptions(node, args, line) {
   const set = (key, v, label = key) => {
@@ -121,6 +122,13 @@ function parseOptions(node, args, line) {
       case 'volume': set('volume', num(args[i++], line, w, 0, 1)); break;
       case 'opacity': set('opacity', num(args[i++], line, w, 0, 1)); break;
       case 'size': set('size', num(args[i++], line, w, 1)); break;
+      case 'scroll': set('scroll', num(args[i++], line, w, 1)); break; // pixels per second, right to left
+      case 'class': {
+        const c = str(args[i++] ?? '', line).trim();
+        if (!CLASS_LIST.test(c)) fail(line, "expected a CSS class name (or \"two names\") after 'class'");
+        set('class', c.split(/\s+/).join(' '));
+        break;
+      }
       case 'loop': set('loop', true); break;
       case 'italic': set('italic', true); break;
       case 'from': set('from', time(args[i++], line, w)); break;
@@ -256,13 +264,13 @@ function parseFade(args, line) {
 }
 
 // --- Parser ------------------------------------------------------------------------------------
-const TOP = ['show', 'bpm', 'key', 'seed', 'duration', 'size', 'fps'];
+const TOP = ['show', 'bpm', 'key', 'seed', 'duration', 'size', 'fps', 'css'];
 
 export function parse(source, { module = false } = {}) {
   const doc = {
     title: 'Untitled', bpm: 85, key: 'Am', seed: 'fixed', duration: 120,
     width: 1920, height: 1080, fps: 30, pools: {}, tracks: {}, names: {}, nodes: [],
-    decls: [], includes: [], sequences: {},
+    decls: [], includes: [], sequences: {}, css: [],
   };
   const stack = [{ indent: -1, type: 'root', nodes: doc.nodes }];
   const register = (node, line) => {
@@ -374,6 +382,12 @@ export function parse(source, { module = false } = {}) {
       if (v === undefined) fail(line, `missing ${op} value`);
       if (words.length > 2) fail(line, `unexpected '${words[2]}' after ${op}`);
       if (op === 'show') doc.title = str(v, line);
+      else if (op === 'css') {
+        if (module) fail(line, "'css' belongs in the main file, not in an included file");
+        const path = str(v, line).trim();
+        if (!path || /^\s*javascript:/i.test(path)) fail(line, "expected a stylesheet path after 'css'");
+        if (!doc.css.some(c => c.path === path)) doc.css.push({ path, line });
+      }
       else if (op === 'bpm') { doc.bpm = Number(v); if (!(doc.bpm > 0 && doc.bpm <= 300)) fail(line, 'BPM out of range'); }
       else if (op === 'key') doc.key = str(v, line);
       else if (op === 'seed') { if (!['fixed', 'daily', 'per-airing', 'session'].includes(v)) fail(line, 'unknown seed mode'); doc.seed = v; }

@@ -2,18 +2,24 @@
 export const MIME = {
   mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', ogv: 'video/ogg',
   mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', opus: 'audio/ogg',
+  css: 'text/css',
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', avif: 'image/avif',
 };
 export const mimeOf = p => MIME[String(p).split(/[?#]/)[0].split('.').pop().toLowerCase()] ?? 'application/octet-stream';
 export const isRemote = s => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(s);
 
-/** Unique local media sources of a timeline with the script lines using them. Scenes/text have none. */
+/** Unique local media sources (and stylesheets) of a timeline with the script lines using them. Text has none. */
 export function collectSources(timeline) {
   const m = new Map();
   for (const c of timeline.clips) {
     if (!c.source || isRemote(c.source)) continue;
     if (!m.has(c.source)) m.set(c.source, []);
     m.get(c.source).push(c.line);
+  }
+  for (const { path, line } of timeline.composition.css ?? []) { // stylesheets travel with the media
+    if (isRemote(path)) continue;
+    if (!m.has(path)) m.set(path, []);
+    m.get(path).push(line);
   }
   return [...m].map(([source, lines]) => ({ source, lines }));
 }
@@ -34,6 +40,7 @@ export function assetPaths(sources, folder = 'assets') {
 export function rewriteSources(timeline, map) {
   const t = structuredClone(timeline);
   for (const c of t.clips) if (c.source && map[c.source]) c.source = map[c.source];
+  for (const c of t.composition.css ?? []) if (map[c.path]) c.path = map[c.path];
   return t;
 }
 

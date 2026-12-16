@@ -18,5 +18,7 @@ after f1
   text "Free Wi-Fi." on track copy as f2 position center size 34 weight bold color "#f1d9aa" outline "#1b1008" 2 duration 2.4s fade in 300ms out 300ms
 after f2
   text "Open at 7." on track copy as f3 position 50% 40% size 34 weight bold outline "#1b1008" 2 duration 3s fade in 300ms out 300ms
+# the CTA pulses: a fresh copy fades in and out every 0.9 s from just after frame 3 appears until the end
 with f3 + 0.4s
-  text "TRY US TODAY  ›" on track cta position 50% 80% size 20 weight bold color "#16191e" outline "#e7b958" 9 duration 2.6s fade in 300ms
+  every 0.9s
+    text "TRY US TODAY  ›" on track cta position 50% 80% size 20 weight bold color "#16191e" outline "#e7b958" 9 duration 0.9s fade in 450ms out 450ms

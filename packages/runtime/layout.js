@@ -7,6 +7,7 @@ export const ANCHORS = { // [x%, y%, text-align]
   center: [50, 50, 'center'], top: [50, 0, 'center'], bottom: [50, 100, 'center'], left: [0, 50, 'left'], right: [100, 50, 'right'],
   'top-left': [0, 0, 'left'], 'top-right': [100, 0, 'right'], 'bottom-left': [0, 100, 'left'], 'bottom-right': [100, 100, 'right'],
 };
+export const TEXT_DEFAULTS = { size: 48, color: '#ffffff', weight: 700 };
 export const TEXT = { lineHeight: 1.1, maxWidth: 0.9, fallback: 'system-ui, sans-serif', shadow: { x: 0, y: 2, blur: 14, color: 'rgba(0,0,0,.55)' } };
 const MARGIN = 0.03; // of the shorter side: where an edge anchor (0% or 100%) sits relative to the frame edge
 
@@ -37,10 +38,10 @@ export function textSpec(clip, { width: W }) {
   const p = clip.props;
   const [, , alignNamed] = typeof p.position === 'string' ? ANCHORS[p.position] : [0, 0, 'center'];
   return {
-    size: p.size, color: p.color, align: alignNamed, weight: p.weight ?? 700, italic: !!p.italic,
+    size: p.size, color: p.color, align: p.scroll ? 'left' : alignNamed, scroll: p.scroll ?? null, weight: p.weight ?? 700, italic: !!p.italic,
     family: p.font ? `${JSON.stringify(p.font)}, ${TEXT.fallback}` : TEXT.fallback,
     outline: p.outline ?? null, shadow: p.outline ? null : TEXT.shadow,
-    lineHeight: TEXT.lineHeight, maxWidth: W * TEXT.maxWidth,
+    lineHeight: TEXT.lineHeight, maxWidth: p.scroll ? Infinity : W * TEXT.maxWidth,
   };
 }
 
@@ -61,3 +62,9 @@ export function wrapPlan(text, maxWidth, measure) {
   }
   return { lines, width: Math.min(natural, maxWidth) };
 }
+
+/** Left edge of a scrolling text clip `t` seconds after it appears: it enters at the right edge of the frame and moves left. */
+export const scrollX = (pxPerSecond, { width: W }, t) => W - pxPerSecond * t;
+
+/** Zero-specificity defaults for text clips that carry a class, so the stylesheet's own rules always win over them. */
+export const textBaseCss = () => `:where(.qew-text){font-size:${TEXT_DEFAULTS.size}px;color:${TEXT_DEFAULTS.color};font-weight:${TEXT_DEFAULTS.weight};font-style:normal;font-family:${TEXT.fallback};text-shadow:${TEXT.shadow.x}px ${TEXT.shadow.y}px ${TEXT.shadow.blur}px ${TEXT.shadow.color}}`;

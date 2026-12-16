@@ -129,9 +129,10 @@ const APPLIES = {
   size: ['text'], color: ['text'],
   position: ['video', 'image', 'text'], opacity: ['video', 'image', 'text'],
   from: ['audio', 'video'], rate: ['audio', 'video'], pan: ['audio'], curve: ['audio', 'video'],
-  font: ['text'], weight: ['text'], italic: ['text'], outline: ['text'],
+  font: ['text'], weight: ['text'], italic: ['text'], outline: ['text'], scroll: ['text'],
 };
-const OPTIONS = new Set(['on', 'as', 'duration', 'volume', 'loop', 'fade', 'crossfade', 'position', 'size', 'width', 'height', 'color', 'opacity', 'fit', 'from', 'rate', 'pan', 'curve', 'font', 'weight', 'italic', 'outline']);
+const OPTIONS = new Set(['on', 'as', 'duration', 'volume', 'loop', 'fade', 'crossfade', 'position', 'size', 'width', 'height', 'color', 'opacity', 'fit', 'from', 'rate', 'pan', 'curve', 'font', 'weight', 'italic', 'outline', 'scroll', 'class']);
+const CLASS_LIST = /^-?[A-Za-z_][\w-]*(?:\s+-?[A-Za-z_][\w-]*)*$/;
 
 function parseOptions(node, args, line) {
   const set = (key, v, label = key) => {
@@ -156,6 +157,13 @@ function parseOptions(node, args, line) {
       case 'volume': set('volume', num(args[i++], line, w, 0, 1)); break;
       case 'opacity': set('opacity', num(args[i++], line, w, 0, 1)); break;
       case 'size': set('size', num(args[i++], line, w, 1)); break;
+      case 'scroll': set('scroll', num(args[i++], line, w, 1)); break; // pixels per second, right to left
+      case 'class': {
+        const c = str(args[i++] ?? '', line).trim();
+        if (!CLASS_LIST.test(c)) fail(line, "expected a CSS class name (or \"two names\") after 'class'");
+        set('class', c.split(/\s+/).join(' '));
+        break;
+      }
       case 'loop': set('loop', true); break;
       case 'italic': set('italic', true); break;
       case 'from': set('from', time(args[i++], line, w)); break;
@@ -291,13 +299,13 @@ function parseFade(args, line) {
 }
 
 // --- Parser ------------------------------------------------------------------------------------
-const TOP = ['show', 'bpm', 'key', 'seed', 'duration', 'size', 'fps'];
+const TOP = ['show', 'bpm', 'key', 'seed', 'duration', 'size', 'fps', 'css'];
 
 function parse(source, { module = false } = {}) {
   const doc = {
     title: 'Untitled', bpm: 85, key: 'Am', seed: 'fixed', duration: 120,
     width: 1920, height: 1080, fps: 30, pools: {}, tracks: {}, names: {}, nodes: [],
-    decls: [], includes: [], sequences: {},
+    decls: [], includes: [], sequences: {}, css: [],
   };
   const stack = [{ indent: -1, type: 'root', nodes: doc.nodes }];
   const register = (node, line) => {
@@ -409,6 +417,12 @@ function parse(source, { module = false } = {}) {
       if (v === undefined) fail(line, `missing ${op} value`);
       if (words.length > 2) fail(line, `unexpected '${words[2]}' after ${op}`);
       if (op === 'show') doc.title = str(v, line);
+      else if (op === 'css') {
+        if (module) fail(line, "'css' belongs in the main file, not in an included file");
+        const path = str(v, line).trim();
+        if (!path || /^\s*javascript:/i.test(path)) fail(line, "expected a stylesheet path after 'css'");
+        if (!doc.css.some(c => c.path === path)) doc.css.push({ path, line });
+      }
       else if (op === 'bpm') { doc.bpm = Number(v); if (!(doc.bpm > 0 && doc.bpm <= 300)) fail(line, 'BPM out of range'); }
       else if (op === 'key') doc.key = str(v, line);
       else if (op === 'seed') { if (!['fixed', 'daily', 'per-airing', 'session'].includes(v)) fail(line, 'unknown seed mode'); doc.seed = v; }
@@ -1171,6 +1185,7 @@ function buildTimeline(events, source) {
     const { e } = c, type = e.kind;
     const props = { ...DEFAULTS[type] };
     for (const k of Object.keys(props)) if (e[k] !== undefined) props[k] = e[k];
+    if (e.scroll != null) props.scroll = e.scroll;
     const clip = {
       id: e.id, line: e.line, track: c.track, type,
       source: type === 'text' ? null : e.source,
@@ -1181,6 +1196,7 @@ function buildTimeline(events, source) {
       automation: automation.get(c).sort((a, b) => a.start - b.start),
     };
     if (e.name) clip.name = e.name;
+    if (e.class) { clip.class = e.class; clip.set = Object.keys(DEFAULTS[type]).filter(k => e[k] !== undefined); } // `set`: the properties the script gave explicitly; the rest are left to the stylesheet
     if (e.bind) clip.bind = e.bind;
     if (e.file) clip.file = e.file;
     return clip;
@@ -1188,7 +1204,7 @@ function buildTimeline(events, source) {
 
   return {
     format: TIMELINE_FORMAT, version: TIMELINE_VERSION,
-    composition: { title: doc.title, width: doc.width, height: doc.height, fps: doc.fps, duration: D, bpm: doc.bpm, key: doc.key, stopAt },
+    composition: { title: doc.title, width: doc.width, height: doc.height, fps: doc.fps, duration: D, bpm: doc.bpm, key: doc.key, stopAt, ...(doc.css?.length ? { css: doc.css.map(({ path, line }) => ({ path, line })) } : {}) },
     variables: doc.variables ?? {}, tracks, clips, warnings,
   };
 }
@@ -1305,7 +1321,7 @@ return { WebAudioMixer };
 })();
 
 // --- runtime/layout.js
-const { ANCHORS, TEXT, boxSpec, textSpec, wrapPlan } = (() => {
+const { ANCHORS, TEXT_DEFAULTS, TEXT, boxSpec, textSpec, wrapPlan, scrollX, textBaseCss } = (() => {
 // Qew Web Runtime: layout shared by every way of drawing a clip. Pure functions of a Timeline IR clip and the
 // composition size, in composition pixels; no DOM, no canvas. The live DOM player (player.js) turns the spec
 // into CSS, and the canvas painter (painter.js, used for file renders and thumbnails) turns the same spec into
@@ -1315,6 +1331,7 @@ const ANCHORS = { // [x%, y%, text-align]
   center: [50, 50, 'center'], top: [50, 0, 'center'], bottom: [50, 100, 'center'], left: [0, 50, 'left'], right: [100, 50, 'right'],
   'top-left': [0, 0, 'left'], 'top-right': [100, 0, 'right'], 'bottom-left': [0, 100, 'left'], 'bottom-right': [100, 100, 'right'],
 };
+const TEXT_DEFAULTS = { size: 48, color: '#ffffff', weight: 700 };
 const TEXT = { lineHeight: 1.1, maxWidth: 0.9, fallback: 'system-ui, sans-serif', shadow: { x: 0, y: 2, blur: 14, color: 'rgba(0,0,0,.55)' } };
 const MARGIN = 0.03; // of the shorter side: where an edge anchor (0% or 100%) sits relative to the frame edge
 
@@ -1345,10 +1362,10 @@ function textSpec(clip, { width: W }) {
   const p = clip.props;
   const [, , alignNamed] = typeof p.position === 'string' ? ANCHORS[p.position] : [0, 0, 'center'];
   return {
-    size: p.size, color: p.color, align: alignNamed, weight: p.weight ?? 700, italic: !!p.italic,
+    size: p.size, color: p.color, align: p.scroll ? 'left' : alignNamed, scroll: p.scroll ?? null, weight: p.weight ?? 700, italic: !!p.italic,
     family: p.font ? `${JSON.stringify(p.font)}, ${TEXT.fallback}` : TEXT.fallback,
     outline: p.outline ?? null, shadow: p.outline ? null : TEXT.shadow,
-    lineHeight: TEXT.lineHeight, maxWidth: W * TEXT.maxWidth,
+    lineHeight: TEXT.lineHeight, maxWidth: p.scroll ? Infinity : W * TEXT.maxWidth,
   };
 }
 
@@ -1369,7 +1386,13 @@ function wrapPlan(text, maxWidth, measure) {
   }
   return { lines, width: Math.min(natural, maxWidth) };
 }
-return { ANCHORS, TEXT, boxSpec, textSpec, wrapPlan };
+
+/** Left edge of a scrolling text clip `t` seconds after it appears: it enters at the right edge of the frame and moves left. */
+const scrollX = (pxPerSecond, { width: W }, t) => W - pxPerSecond * t;
+
+/** Zero-specificity defaults for text clips that carry a class, so the stylesheet's own rules always win over them. */
+const textBaseCss = () => `:where(.qew-text){font-size:${TEXT_DEFAULTS.size}px;color:${TEXT_DEFAULTS.color};font-weight:${TEXT_DEFAULTS.weight};font-style:normal;font-family:${TEXT.fallback};text-shadow:${TEXT.shadow.x}px ${TEXT.shadow.y}px ${TEXT.shadow.blur}px ${TEXT.shadow.color}}`;
+return { ANCHORS, TEXT_DEFAULTS, TEXT, boxSpec, textSpec, wrapPlan, scrollX, textBaseCss };
 })();
 
 // --- runtime/player.js
@@ -1442,6 +1465,7 @@ class QewPlayer {
     this.stage.style.width = `${width}px`; this.stage.style.height = `${height}px`;
     this.viewport.style.aspectRatio = `${width} / ${height}`;
     this.time = Math.min(this.time, this.duration); this.ended = false;
+    this._loadCss(timeline.composition.css ?? []);
     this.layout();
     this._render();
   }
@@ -1485,6 +1509,7 @@ class QewPlayer {
   async renderAt(t, { timeout = 15000, paint = true } = {}) {
     if (this.playing) this.pause();
     this.opts.audio = false;
+    if (this._cssReady) await Promise.race([this._cssReady, new Promise(r => setTimeout(r, Math.min(timeout, 5000)))]); // stylesheets decide text metrics
     this.layout();
     this.time = clamp(+t || 0, 0, this.duration); this.ended = false;
     const deadline = Date.now() + timeout;
@@ -1566,8 +1591,23 @@ class QewPlayer {
     this.stage = d.createElement('div');
     Object.assign(this.stage.style, { position: 'absolute', left: '0', top: '0', transformOrigin: '0 0' });
     this.viewport.append(this.stage);
+    this.base = d.createElement('style'); this.base.textContent = textBaseCss(); this.viewport.append(this.base);
     this.container.append(this.viewport);
     if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(this.viewport); }
+  }
+  /** The script's `css "file.css"` lines: one <link> each, inside the player so it also works in a shadow root. */
+  _loadCss(list) {
+    for (const l of this.cssLinks ?? []) l.remove?.();
+    this.cssLinks = []; this._cssReady = null;
+    const waits = list.map(({ path }) => {
+      const link = this.doc.createElement('link');
+      link.rel = 'stylesheet'; link.href = this._url(path);
+      this.cssLinks.push(link);
+      const done = new Promise(r => { link.addEventListener?.('load', r); link.addEventListener?.('error', () => { this.emit('mediaerror', { source: path, url: link.href, kind: 'css' }); r(); }); });
+      this.viewport.append(link);
+      return typeof link.addEventListener === 'function' ? done : null;
+    }).filter(Boolean);
+    if (waits.length) this._cssReady = Promise.all(waits);
   }
   _schedule() { if (this.opts.raf) this._frame = this.opts.raf(() => { this.update(); if (this.playing) this._schedule(); }); }
   _cancel() { if (this._frame && this.opts.caf) this.opts.caf(this._frame); this._frame = 0; }
@@ -1597,6 +1637,7 @@ class QewPlayer {
       el = d.createElement('div');
       el.textContent = clip.text;
     }
+    if (clip.class) el.className = `${type === 'text' ? 'qew-text ' : ''}${clip.class}`;
     if (type !== 'audio') this._style(el, clip);
     entry.el = el; entry.media = media;
     return entry;
@@ -1614,10 +1655,15 @@ class QewPlayer {
     s.transform = `translate(${-spec.origin[0]}%, ${-spec.origin[1]}%)`; // anchor the element's own matching point
     if (clip.type === 'text') {
       const t = textSpec(clip, this.timeline.composition);
-      Object.assign(s, { fontSize: `${t.size}px`, color: t.color, textAlign: t.align, whiteSpace: 'pre-wrap', width: 'max-content', maxWidth: `${t.maxWidth}px`,
+      Object.assign(s, { fontSize: `${t.size}px`, color: t.color, textAlign: t.align, whiteSpace: t.scroll ? 'pre' : 'pre-wrap', width: 'max-content', maxWidth: t.scroll ? 'none' : `${t.maxWidth}px`,
         fontFamily: t.family, fontWeight: String(t.weight), fontStyle: t.italic ? 'italic' : 'normal', lineHeight: String(t.lineHeight),
         textShadow: t.shadow ? `${t.shadow.x}px ${t.shadow.y}px ${t.shadow.blur}px ${t.shadow.color}` : 'none' });
       if (t.outline) { s.webkitTextStroke = `${t.outline.width * 2}px ${t.outline.color}`; s.paintOrder = 'stroke fill'; }
+      if (clip.class) { // a classed clip only pins what the script set itself; everything else comes from the class (or the zero-specificity defaults)
+        for (const [prop, key] of [['fontSize', 'size'], ['color', 'color'], ['fontWeight', 'weight'], ['fontStyle', 'italic'], ['fontFamily', 'font']]) if (!clip.set.includes(key)) s[prop] = '';
+        if (!clip.set.includes('outline')) s.textShadow = '';
+      }
+      if (t.scroll) { s.left = '0'; s.transform = `translate(${scrollX(t.scroll, this.timeline.composition, 0)}px, ${-spec.origin[1]}%)`; }
     } else {
       Object.assign(s, { width: spec.width == null ? 'auto' : `${spec.width}px`, height: spec.height == null ? 'auto' : `${spec.height}px`, objectFit: spec.fit });
     }
@@ -1666,6 +1712,7 @@ class QewPlayer {
       if (e.clip.type !== 'audio') {
         e.el.style.opacity = String(layer.opacity);
         e.el.style.zIndex = String(paint++); // evaluate() lists layers in paint order: track layer, then start time
+        if (e.clip.props.scroll) e.el.style.transform = `translate(${scrollX(e.clip.props.scroll, this.timeline.composition, layer.localTime)}px, ${-boxSpec(e.clip, this.timeline.composition).origin[1]}%)`;
       }
       this._sync(e, layer, strict);
     }
@@ -1704,9 +1751,9 @@ const { BLOCKS, CLIPS, TOP, OPTIONS, CONSTANTS, tokenizeLine, highlightHTML, att
 
 const BLOCKS = ['at', 'every', 'after', 'with'];
 const CLIPS = ['video', 'audio', 'image', 'text'];
-const TOP = ['show', 'size', 'fps', 'duration', 'bpm', 'key', 'seed', 'track', 'pool', 'stop', 'fade'];
+const TOP = ['show', 'size', 'fps', 'duration', 'bpm', 'key', 'seed', 'track', 'pool', 'stop', 'fade', 'css'];
 const OPTIONS = ['on', 'as', 'duration', 'volume', 'loop', 'fade', 'crossfade', 'position', 'size', 'width', 'height', 'color',
-  'opacity', 'fit', 'from', 'rate', 'pan', 'curve', 'font', 'weight', 'italic', 'outline'];
+  'opacity', 'fit', 'from', 'rate', 'pan', 'curve', 'font', 'weight', 'italic', 'outline', 'scroll', 'class'];
 const CONSTANTS = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right',
   'contain', 'cover', 'fill', 'linear', 'equal-power', 'fixed', 'daily', 'per-airing', 'session', 'normal', 'bold'];
 const MINOR = ['choose', 'layer', 'in', 'out', 'to', 'over', 'track'];

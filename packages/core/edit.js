@@ -12,12 +12,12 @@ import { seconds, isTime } from './time.js';
 export class EditError extends Error { constructor(m) { super(m); this.name = 'EditError'; } }
 const bad = m => { throw new EditError(m); };
 
-const TOP = new Set(['show', 'bpm', 'key', 'seed', 'duration', 'size', 'fps']);
+const TOP = new Set(['show', 'bpm', 'key', 'seed', 'duration', 'size', 'fps', 'css']);
 const CLIPS = new Set(['video', 'audio', 'image', 'text']);
 const BLOCKS = new Set(['every', 'at', 'after', 'with']);
 const POSITIONS = new Set(['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right']);
 const NUM = /^-?(?:\d+\.?\d*|\.\d+)$/;
-const ARITY = { on: 2, as: 1, duration: 1, volume: 1, opacity: 1, size: 1, crossfade: 1, color: 1, fit: 1, width: 1, height: 1, from: 1, rate: 1, pan: 1, curve: 1, font: 1, weight: 1, loop: 0, italic: 0 };
+const ARITY = { on: 2, as: 1, duration: 1, volume: 1, opacity: 1, size: 1, crossfade: 1, color: 1, fit: 1, width: 1, height: 1, from: 1, rate: 1, pan: 1, curve: 1, font: 1, weight: 1, scroll: 1, class: 1, loop: 0, italic: 0 };
 const REF = /^([A-Za-z_]\w*)(?:\.(start|end))?(?:\s*([+-])\s*(\d+(?:\.\d+)?(?:ms|s|m|h|bars?)))?$/;
 const quote = s => JSON.stringify(String(s));
 const simple = s => /^[A-Za-z_][\w-]*$/.test(s);

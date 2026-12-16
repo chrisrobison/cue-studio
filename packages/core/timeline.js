@@ -113,6 +113,7 @@ export function buildTimeline(events, source) {
     const { e } = c, type = e.kind;
     const props = { ...DEFAULTS[type] };
     for (const k of Object.keys(props)) if (e[k] !== undefined) props[k] = e[k];
+    if (e.scroll != null) props.scroll = e.scroll;
     const clip = {
       id: e.id, line: e.line, track: c.track, type,
       source: type === 'text' ? null : e.source,
@@ -123,6 +124,7 @@ export function buildTimeline(events, source) {
       automation: automation.get(c).sort((a, b) => a.start - b.start),
     };
     if (e.name) clip.name = e.name;
+    if (e.class) { clip.class = e.class; clip.set = Object.keys(DEFAULTS[type]).filter(k => e[k] !== undefined); } // `set`: the properties the script gave explicitly; the rest are left to the stylesheet
     if (e.bind) clip.bind = e.bind;
     if (e.file) clip.file = e.file;
     return clip;
@@ -130,7 +132,7 @@ export function buildTimeline(events, source) {
 
   return {
     format: TIMELINE_FORMAT, version: TIMELINE_VERSION,
-    composition: { title: doc.title, width: doc.width, height: doc.height, fps: doc.fps, duration: D, bpm: doc.bpm, key: doc.key, stopAt },
+    composition: { title: doc.title, width: doc.width, height: doc.height, fps: doc.fps, duration: D, bpm: doc.bpm, key: doc.key, stopAt, ...(doc.css?.length ? { css: doc.css.map(({ path, line }) => ({ path, line })) } : {}) },
     variables: doc.variables ?? {}, tracks, clips, warnings,
   };
 }

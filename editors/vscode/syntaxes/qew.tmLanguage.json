@@ -42,7 +42,7 @@
       "captures": { "1": { "name": "entity.name.function.clip.qew-timeline" } }
     },
     "toplevel": {
-      "match": "^\\s*(show|size|fps|duration|bpm|key|seed|track|pool|stop|fade)(?![\\w-])",
+      "match": "^\\s*(show|size|fps|duration|bpm|key|seed|track|pool|stop|fade|css)(?![\\w-])",
       "captures": { "1": { "name": "keyword.other.command.qew-timeline" } }
     },
     "time": {
@@ -67,7 +67,7 @@
     },
     "option": {
       "name": "variable.parameter.option.qew-timeline",
-      "match": "(?<![\\w.#-])(on|as|duration|volume|loop|fade|crossfade|position|size|width|height|color|opacity|fit|from|rate|pan|curve|font|weight|italic|outline)(?![\\w.-])"
+      "match": "(?<![\\w.#-])(on|as|duration|volume|loop|fade|crossfade|position|size|width|height|color|opacity|fit|from|rate|pan|curve|font|weight|italic|outline|scroll|class)(?![\\w.-])"
     },
     "minor": {
       "name": "keyword.operator.word.qew-timeline",

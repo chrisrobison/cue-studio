@@ -6,7 +6,7 @@
 // QewPlayer (see renderStill below); the painter borrows its <video>/<img> elements through `media(layerId)`.
 import { evaluate } from '../core/evaluator.js';
 import { QewPlayer } from './player.js';
-import { boxSpec, textSpec, wrapPlan } from './layout.js';
+import { boxSpec, textSpec, wrapPlan, scrollX, textBaseCss } from './layout.js';
 
 /** Where a source of natural size iw x ih lands inside a box, like CSS object-fit / object-position. */
 export function fitRect(fit, iw, ih, box, pos = [50, 50]) {
@@ -28,7 +28,7 @@ export class CanvasPainter {
    * @param {Document} [o.document]
    */
   constructor(timeline, { canvas, document: doc = globalThis.document } = {}) {
-    this.timeline = timeline;
+    this.timeline = timeline; this.doc = doc; this.probes = new Map();
     const { width, height } = timeline.composition;
     const make = () => canvas?.constructor?.name === 'OffscreenCanvas' ? new OffscreenCanvas(width, height) : doc.createElement('canvas');
     this.canvas = canvas ?? make(); this.canvas.width = width; this.canvas.height = height;
@@ -69,8 +69,33 @@ export class CanvasPainter {
     ctx.restore();
   }
 
+  /** What the page's stylesheet gives a classed text clip: measured on a hidden element, so file renders honour `class` too. */
+  _classStyle(clip) {
+    let r = this.probes.get(clip.class);
+    if (r) return r;
+    const d = this.doc, cs0 = d?.defaultView?.getComputedStyle;
+    if (!d?.body || !cs0) return null;
+    if (!this.baseStyle) { this.baseStyle = d.createElement('style'); this.baseStyle.textContent = textBaseCss(); d.head.append(this.baseStyle); }
+    const el = d.createElement('div');
+    el.className = `qew-text ${clip.class}`; el.textContent = 'x';
+    el.style.cssText = 'position:fixed;left:-10000px;top:0;visibility:hidden';
+    d.body.append(el);
+    const cs = d.defaultView.getComputedStyle(el), sh = /^(.*?)\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px$/.exec(cs.textShadow);
+    const stroke = parseFloat(cs.webkitTextStrokeWidth) || 0;
+    r = { size: parseFloat(cs.fontSize), color: cs.color, weight: +cs.fontWeight || 400, italic: cs.fontStyle === 'italic', family: cs.fontFamily,
+      shadow: sh ? { color: sh[1], x: +sh[2], y: +sh[3], blur: +sh[4] } : null, outline: stroke > 0 ? { color: cs.webkitTextStrokeColor, width: stroke / 2 } : null };
+    el.remove();
+    this.probes.set(clip.class, r);
+    return r;
+  }
+
   _text(clip, layer) {
     const comp = this.timeline.composition, spec = boxSpec(clip, comp), t = textSpec(clip, comp), c = this.lctx;
+    if (clip.class) {
+      const css = this._classStyle(clip);
+      if (css) for (const k of ['size', 'color', 'weight', 'italic', 'family']) if (!clip.set.includes(k === 'family' ? 'font' : k)) t[k] = css[k];
+      if (css && !clip.set.includes('outline')) { t.outline = css.outline; t.shadow = css.outline ? null : css.shadow; }
+    }
     c.clearRect(0, 0, comp.width, comp.height);
     c.font = `${t.italic ? 'italic ' : ''}${t.weight} ${t.size}px ${t.family}`;
     c.textBaseline = 'alphabetic'; c.textAlign = t.align === 'center' ? 'center' : t.align;
@@ -79,7 +104,7 @@ export class CanvasPainter {
     // the browser's text layout rounds font ascent/descent to whole pixels before centring the line box
     const asc = Math.round(m.fontBoundingBoxAscent ?? t.size * 0.9), desc = Math.round(m.fontBoundingBoxDescent ?? t.size * 0.25);
     const w = plan.width, h = plan.lines.length * lh;
-    const left = spec.anchor.x - w * spec.origin[0] / 100, top = spec.anchor.y - h * spec.origin[1] / 100;
+    const left = t.scroll ? scrollX(t.scroll, comp, layer.localTime) : spec.anchor.x - w * spec.origin[0] / 100, top = spec.anchor.y - h * spec.origin[1] / 100;
     const x = t.align === 'left' ? left : t.align === 'right' ? left + w : left + w / 2;
     if (t.outline) { c.lineWidth = t.outline.width * 2; c.lineJoin = 'miter'; c.miterLimit = 4; c.strokeStyle = t.outline.color; } // like -webkit-text-stroke + paint-order: stroke fill
     // Baselines follow CSS: each line box top is snapped to a whole pixel, the half-leading around the font's

@@ -4,7 +4,7 @@
 import { evaluate, mediaPosition } from '../core/evaluator.js';
 import { clamp } from '../core/time.js';
 import { WebAudioMixer } from './mixer.js';
-import { boxSpec, textSpec } from './layout.js';
+import { boxSpec, textSpec, scrollX, textBaseCss } from './layout.js';
 
 /** Clip source -> URL: an `assets` entry (full path, then file name) wins, otherwise the path resolves against baseUrl. */
 export function resolveMediaUrl(src, { assets, baseUrl, baseURI } = {}) {
@@ -67,6 +67,7 @@ export class QewPlayer {
     this.stage.style.width = `${width}px`; this.stage.style.height = `${height}px`;
     this.viewport.style.aspectRatio = `${width} / ${height}`;
     this.time = Math.min(this.time, this.duration); this.ended = false;
+    this._loadCss(timeline.composition.css ?? []);
     this.layout();
     this._render();
   }
@@ -110,6 +111,7 @@ export class QewPlayer {
   async renderAt(t, { timeout = 15000, paint = true } = {}) {
     if (this.playing) this.pause();
     this.opts.audio = false;
+    if (this._cssReady) await Promise.race([this._cssReady, new Promise(r => setTimeout(r, Math.min(timeout, 5000)))]); // stylesheets decide text metrics
     this.layout();
     this.time = clamp(+t || 0, 0, this.duration); this.ended = false;
     const deadline = Date.now() + timeout;
@@ -191,8 +193,23 @@ export class QewPlayer {
     this.stage = d.createElement('div');
     Object.assign(this.stage.style, { position: 'absolute', left: '0', top: '0', transformOrigin: '0 0' });
     this.viewport.append(this.stage);
+    this.base = d.createElement('style'); this.base.textContent = textBaseCss(); this.viewport.append(this.base);
     this.container.append(this.viewport);
     if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(this.viewport); }
+  }
+  /** The script's `css "file.css"` lines: one <link> each, inside the player so it also works in a shadow root. */
+  _loadCss(list) {
+    for (const l of this.cssLinks ?? []) l.remove?.();
+    this.cssLinks = []; this._cssReady = null;
+    const waits = list.map(({ path }) => {
+      const link = this.doc.createElement('link');
+      link.rel = 'stylesheet'; link.href = this._url(path);
+      this.cssLinks.push(link);
+      const done = new Promise(r => { link.addEventListener?.('load', r); link.addEventListener?.('error', () => { this.emit('mediaerror', { source: path, url: link.href, kind: 'css' }); r(); }); });
+      this.viewport.append(link);
+      return typeof link.addEventListener === 'function' ? done : null;
+    }).filter(Boolean);
+    if (waits.length) this._cssReady = Promise.all(waits);
   }
   _schedule() { if (this.opts.raf) this._frame = this.opts.raf(() => { this.update(); if (this.playing) this._schedule(); }); }
   _cancel() { if (this._frame && this.opts.caf) this.opts.caf(this._frame); this._frame = 0; }
@@ -222,6 +239,7 @@ export class QewPlayer {
       el = d.createElement('div');
       el.textContent = clip.text;
     }
+    if (clip.class) el.className = `${type === 'text' ? 'qew-text ' : ''}${clip.class}`;
     if (type !== 'audio') this._style(el, clip);
     entry.el = el; entry.media = media;
     return entry;
@@ -239,10 +257,15 @@ export class QewPlayer {
     s.transform = `translate(${-spec.origin[0]}%, ${-spec.origin[1]}%)`; // anchor the element's own matching point
     if (clip.type === 'text') {
       const t = textSpec(clip, this.timeline.composition);
-      Object.assign(s, { fontSize: `${t.size}px`, color: t.color, textAlign: t.align, whiteSpace: 'pre-wrap', width: 'max-content', maxWidth: `${t.maxWidth}px`,
+      Object.assign(s, { fontSize: `${t.size}px`, color: t.color, textAlign: t.align, whiteSpace: t.scroll ? 'pre' : 'pre-wrap', width: 'max-content', maxWidth: t.scroll ? 'none' : `${t.maxWidth}px`,
         fontFamily: t.family, fontWeight: String(t.weight), fontStyle: t.italic ? 'italic' : 'normal', lineHeight: String(t.lineHeight),
         textShadow: t.shadow ? `${t.shadow.x}px ${t.shadow.y}px ${t.shadow.blur}px ${t.shadow.color}` : 'none' });
       if (t.outline) { s.webkitTextStroke = `${t.outline.width * 2}px ${t.outline.color}`; s.paintOrder = 'stroke fill'; }
+      if (clip.class) { // a classed clip only pins what the script set itself; everything else comes from the class (or the zero-specificity defaults)
+        for (const [prop, key] of [['fontSize', 'size'], ['color', 'color'], ['fontWeight', 'weight'], ['fontStyle', 'italic'], ['fontFamily', 'font']]) if (!clip.set.includes(key)) s[prop] = '';
+        if (!clip.set.includes('outline')) s.textShadow = '';
+      }
+      if (t.scroll) { s.left = '0'; s.transform = `translate(${scrollX(t.scroll, this.timeline.composition, 0)}px, ${-spec.origin[1]}%)`; }
     } else {
       Object.assign(s, { width: spec.width == null ? 'auto' : `${spec.width}px`, height: spec.height == null ? 'auto' : `${spec.height}px`, objectFit: spec.fit });
     }
@@ -291,6 +314,7 @@ export class QewPlayer {
       if (e.clip.type !== 'audio') {
         e.el.style.opacity = String(layer.opacity);
         e.el.style.zIndex = String(paint++); // evaluate() lists layers in paint order: track layer, then start time
+        if (e.clip.props.scroll) e.el.style.transform = `translate(${scrollX(e.clip.props.scroll, this.timeline.composition, layer.localTime)}px, ${-boxSpec(e.clip, this.timeline.composition).origin[1]}%)`;
       }
       this._sync(e, layer, strict);
     }

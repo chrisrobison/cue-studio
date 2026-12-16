@@ -214,12 +214,11 @@
   "category": "Broadcast",
   "thumbAt": 4,
   "loop": false,
-  "description": "Lower-third name cards, a LIVE bug and a headline ticker over video.",
+  "description": "Lower-third name cards, a LIVE bug and a scrolling headline ticker over video.",
   "features": [
    "with NAME",
    "outline",
-   "every",
-   "pools",
+   "scroll",
    "video"
   ],
   "experiments": [
@@ -244,7 +243,7 @@
   "loop": false,
   "description": "A ten-second countdown with beeps and a music bed that swells to liftoff.",
   "features": [
-   "audio qews",
+   "audio cues",
    "fade automation",
    "text colour"
   ],
@@ -453,7 +452,7 @@
    "with NAME + T",
    "multiple tracks",
    "video + image",
-   "audio qews"
+   "audio cues"
   ],
   "experiments": [
    {
